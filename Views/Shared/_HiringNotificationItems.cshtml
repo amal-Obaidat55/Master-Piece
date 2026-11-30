@@ -1,0 +1,21 @@
+@model IReadOnlyList<AdminNotification>
+@foreach (var item in Model)
+{
+  var url = item.Url;
+  var canOpen = url is not null && !url.StartsWith("//") && !url.Contains('\\') && !url.Split('/', '?', '#')[0].Contains(':');
+  <article class="notification-item @(item.Read ? "" : "is-unread")" data-notification data-read="@(item.Read ? "yes" : "no")">
+    <span class="notification-icon">✦</span>
+    <div>
+      @if (canOpen) { <a class="link" href="@url"><strong>@item.Title</strong></a> }
+      else { <strong>@item.Title</strong> }
+      <p>@item.Message</p><small>@AdminText.Date(item.Created)</small>
+    </div>
+    <form method="post" action="/dismiss-notification">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="notification" value="@item.Id">
+      <input type="hidden" name="returnUrl" value="@Context.Request.Path">
+      <button type="submit" aria-label="Dismiss">×</button>
+    </form>
+  </article>
+}
+@if (Model.Count == 0) { <div class="notification-item"><p class="muted">No notifications yet.</p></div> }

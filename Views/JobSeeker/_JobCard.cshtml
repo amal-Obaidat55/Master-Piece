@@ -1,0 +1,19 @@
+@model Job
+<article class="job-card" data-search-text="@Model.Company @Model.Title @Model.Location @Model.Requirements">
+  <div class="company-logo">@(Model.Company?.FirstOrDefault())</div>
+  <div class="job-card-main">
+    <a href="job-details.html?job=@Model.Id"><h3>@Model.Title</h3></a>
+    <p class="muted">@string.Join(" · ", new[] { Model.Company, Model.Location, Model.WorkplaceLabel }.Where(value => !string.IsNullOrWhiteSpace(value)))</p>
+  </div>
+  <div class="job-card-side">
+    <form method="post" action="/Job%20seeker/save-job">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="job" value="@Model.Id">
+      <input type="hidden" name="save" value="@((!Model.Saved).ToString().ToLowerInvariant())">
+      <input type="hidden" name="page" value="@ViewData["ReturnPage"]">
+      <button type="submit" class="iconBtn @(Model.Saved ? "is-saved" : "")"
+              aria-label="@(Model.Saved ? "Remove saved job" : "Save job")" aria-pressed="@(Model.Saved ? "true" : "false")">@(Model.Saved ? "★" : "☆")</button>
+    </form>
+    <a class="btn btnOutline" href="job-details.html?job=@Model.Id">View job</a>
+  </div>
+</article>

@@ -559,7 +559,6 @@ INSERT InterviewOptions (OptionType, OptionValue, DisplayLabel, SortOrder) VALUE
 ('interview_type', 'general', 'General', 4), ('difficulty', 'easy', 'Easy', 1), ('difficulty', 'medium', 'Medium', 2), ('difficulty', 'hard', 'Hard', 3);
 
 INSERT ScoringCriteria (Name, Description, Weight) VALUES
-('Problem solving', 'Approach to analyzing and resolving challenges.', 1.00),
 ('Role knowledge', 'Knowledge of the skills needed for the role.', 1.00),
 ('Examples', 'Use of relevant examples from past experience.', 1.00);
 

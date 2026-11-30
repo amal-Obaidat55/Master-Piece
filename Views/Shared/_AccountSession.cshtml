@@ -1,0 +1,44 @@
+@using System.Security.Claims
+@inject AdminStore Platform
+@inject JobSeekerStore Seeker
+@if (User.Identity?.IsAuthenticated == true)
+{
+  <form id="session-logout" method="post" action="/logout" hidden
+        data-name="@User.Identity.Name" data-email="@User.FindFirstValue(ClaimTypes.Email)">
+    @Html.AntiForgeryToken()
+  </form>
+  if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var id))
+  {
+    var notifications = ViewData["Notifications"] as IReadOnlyList<AdminNotification> ?? Platform.Notifications(id,10);
+    var announcement = !User.IsInRole("job_seeker") || Seeker.WantsUpdates(id)
+      ? Platform.Content("announcement:").Where(item=>item.Published).OrderByDescending(item=>item.Id).FirstOrDefault() : null;
+    <template id="workspace-notifications" data-unread="@(notifications.Any(item=>!item.Read) ? "yes" : "no")">
+      @if (announcement is not null)
+      {
+        <a class="notif__item" href="@(announcement.Link ?? "#")"><span>@announcement.Title</span></a>
+      }
+      @foreach (var item in notifications)
+      {
+        var link = item.Url;
+        if (link is not null && (link.StartsWith("//") || link.Contains('\\') || link.Split('/', '?', '#')[0].Contains(':'))) link = null;
+        <a class="notif__item @(item.Read ? "" : "is-unread")" href="@(link ?? "#")">
+          <span>@item.Message</span><time class="small faint">@AdminText.Date(item.Created)</time>
+        </a>
+      }
+      @if (announcement is null && notifications.Count==0)
+      {
+        <div class="notif__item"><span>No notifications yet.</span></div>
+      }
+    </template>
+    <form id="workspace-read-notifications" method="post" action="/read-notifications" hidden>
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}{Context.Request.QueryString}")">
+    </form>
+  }
+  <script src="/js/account-session.js" defer></script>
+}
+@if (TempData["PageMessage"] is string message)
+{
+  <span data-page-message="@message" hidden></span>
+  <script src="/js/page-message.js" defer></script>
+}
