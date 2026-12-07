@@ -126,9 +126,6 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -148,6 +145,8 @@
         <div class="section-head">
           <h2 class="h2-sm">Recommended for you</h2><a class="link" href="saved-jobs.html">View saved jobs</a>
         </div>
+        @if (ViewData["HasMatchingCv"] is false)
+        { <p class="muted"><a class="link" href="cv-analyzer.html">Analyze your CV</a> to see a match score for open roles.</p> }
         <div class="job-list">
           @if (Model is null)
           {
@@ -198,11 +197,7 @@
               <div class="panel empty-state"><h2>No open jobs yet</h2></div>
             }
           }
-          <aside class="panel tip-panel">
-            <h3>Profile match</h3><strong class="big-number">82%</strong>
-            <p>Add your portfolio to improve your visibility.</p><a class="btn btnOutline" href="profile.html">Update
-              profile</a>
-          </aside>
+        </div>
       </main>
     </div>
   </div>

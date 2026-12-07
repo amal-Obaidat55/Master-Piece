@@ -3,6 +3,7 @@
   var completed = Model.Interviews.Where(item => item.Status == "completed").ToArray();
   var scores = completed.Where(item => item.Score.HasValue).ToArray();
   var average = scores.Length == 0 ? (int?)null : (int)Math.Round(scores.Average(item => item.Score!.Value));
+  var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
   var minutes = (int)Math.Ceiling(completed.Sum(item => item.Seconds ?? (item.Duration ?? 0) * 60) / 60m);
   var day = DateTime.Today;
   var days = completed.Select(item => DateTime.SpecifyKind(item.Date, DateTimeKind.Utc).ToLocalTime().Date).ToHashSet();
@@ -14,6 +15,7 @@
   var points = scores.Where(item => item.Date >= since).OrderBy(item => item.Date).TakeLast(35).ToArray();
   var chart = string.Join(", ", points.Select(item => $"{AdminText.Date(item.Date,"MMM d")}:{item.Score!.Value.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)}"));
   var upcoming = Model.Interviews.Where(item => item.Status == "scheduled" && item.Scheduled > DateTime.UtcNow).OrderBy(item => item.Scheduled).Take(3).ToArray();
+  var starCoverage = Model.CompleteStarCoverage?.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 }
 <!doctype html>
 <html lang="en" dir="ltr">
@@ -29,7 +31,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
-  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/app.css" asp-append-version="true">
   <script>
     document.documentElement.classList.add('js');
     try {
@@ -89,9 +91,6 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -103,7 +102,7 @@
         <div class="page-head">
           <div class="page-head__title">
             <h1 class="h1"><span data-greeting>Good morning</span>, @Model.Profile.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()</h1>
-            <p class="lead">@((string?)ViewData["Welcome"] ?? "Your practice at a glance.")</p>
+            <p class="lead">@((string?)ViewData["Welcome"] ?? AdminText.DefaultWelcome("job_seeker"))</p>
           </div>
           <div class="page-head__actions">
             <a class="btn btnOutline" href="cv-analyzer.html"><svg class="icon" aria-hidden="true">
@@ -129,6 +128,7 @@
                   <use href="#i-target" />
                 </svg></span></div>
             <div class="kpi__value tnum"><span data-count="@average">@(average?.ToString() ?? "—")</span><small>/100</small></div>
+            <p class="small muted" translate="no">@(arabic ? $"المقابلات المُقيّمة: {scores.Length}" : $"Scored interviews: {scores.Length}")</p>
           </div>
           <div class="kpi">
             <div class="kpi__top"><span class="kpi__label">Practice time</span><span class="kpi__icon"><svg class="icon"
@@ -146,6 +146,16 @@
           </div>
         </section>
 
+        @if (ViewData["Journey"] is CandidateJourney journey)
+        {
+          @await Html.PartialAsync("~/Views/JobSeeker/_CandidateJourney.cshtml", journey)
+        }
+
+        @if (ViewData["TodayActions"] is IReadOnlyList<CandidateAction> actions)
+        {
+          @await Html.PartialAsync("./_CandidateToday.cshtml", actions)
+        }
+
         <div class="dash">
           <section class="panel dash__trend" aria-labelledby="t-trend">
             <div class="panel__head">
@@ -153,7 +163,8 @@
               <div class="seg" role="group" aria-label="Time range">
                 @foreach (var (value, label) in new[] { ("7", "7 days"), ("30", "30 days"), ("all", "All time") })
                 {
-                  <button type="button" class="@((range == value || range == "" && value == "30") ? "is-on" : "")" onclick="location.href='?range=@value'">@label</button>
+                  var active = range == value || range == "" && value == "30";
+                  <a class="@(active ? "is-on" : "")" aria-current="@(active ? "page" : null)" href="?range=@value">@label</a>
                 }
               </div>
             </div>
@@ -172,11 +183,48 @@
               <div class="meter-list">
                 @foreach (var skill in Model.Scores)
                 {
-                  var value = skill.Score.ToString("0",System.Globalization.CultureInfo.InvariantCulture);
-                  <div class="meter"><div class="meter__top"><span>@skill.Name</span><span>@value</span></div>
-                    <div class="bar"><div class="bar__fill bar__fill--ok" style="--w:@(value)%"></div></div></div>
+                  var value = skill.Score.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+                  var description = skill.Name.Trim().ToLowerInvariant() switch
+                  {
+                    "relevance" => "How directly your answer addresses the question.",
+                    "specificity" => "How well you support your answer with concrete details.",
+                    "structure" => "How easy it is to follow the order of your ideas.",
+                    "clarity" => "How easy it is to understand your answer.",
+                    "communication" => "How clearly you explain ideas and respond to the interviewer.",
+                    "confidence" => "How composed and steady you are during the interview.",
+                    "technical knowledge" => "How accurately you explain concepts relevant to the role.",
+                    "problem solving" => "How you work through a problem and explain your choices.",
+                    _ => string.IsNullOrWhiteSpace(skill.Description)
+                        ? "Average score for this criterion across completed interviews."
+                        : skill.Description
+                  };
+                  <div class="meter">
+                    <div class="meter__top"><span>@skill.Name</span><span>@value</span></div>
+                    <div class="bar" aria-hidden="true"><div class="bar__fill bar__fill--ok" style="--w:@(value)%"></div></div>
+                    <p class="small muted meter__description" dir="auto">@description</p>
+                  </div>
                 }
                 @if (Model.Scores.Count == 0) { <p class="muted">Your practice indicators will appear here.</p> }
+                <div class="meter">
+                  <div class="meter__top">
+                    <span>Complete STAR examples</span>
+                    @if (starCoverage is not null) { <span dir="ltr">@(starCoverage)%</span> }
+                    else { <span>Not assessed yet</span> }
+                  </div>
+                  @if (starCoverage is not null)
+                  {
+                    <div class="bar" aria-hidden="true"><div class="bar__fill bar__fill--ok" style="--w:@(starCoverage)%"></div></div>
+                  }
+                  <p class="small muted meter__description">How often your examples cover the situation, task, action, and result in your latest practice.</p>
+                </div>
+                <div class="meter">
+                  <div class="meter__top">
+                    <span>Language use</span>
+                    <span>@(Model.LanguageLevel switch
+                      { "strong" => "Strong", "developing" => "Room to improve", _ => "Not assessed yet" })</span>
+                  </div>
+                  <p class="small muted meter__description">How clear and precise your wording was in your latest practice.</p>
+                </div>
               </div>
             </div>
           </section>
@@ -253,6 +301,17 @@
             </section>
           </div>
         </div>
+
+        <section class="comparison" id="practice-comparison" aria-labelledby="t-practice-comparison">
+          <h2 class="h2 comparison__title" id="t-practice-comparison">
+            <span class="comparison__icon"><svg class="icon" aria-hidden="true"><use href="#i-compare" /></svg></span>
+            Compare your last two practice interviews
+          </h2>
+          @if (ViewData["PracticeComparison"] is PracticeComparison comparison)
+          { @await Html.PartialAsync("./_PracticeComparison.cshtml", comparison) }
+          else
+          { <div class="panel panel__body"><p class="muted">Complete two practice interviews to compare your STAR and answer clarity.</p></div> }
+        </section>
       </main>
     </div>
   </div>
@@ -300,6 +359,9 @@
     <symbol id="i-calendar" viewBox="0 0 24 24">
       <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
       <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24">
+      <rect x="3" y="10" width="5" height="11" rx="1"/><rect x="9.5" y="3" width="5" height="18" rx="1"/><rect x="16" y="7" width="5" height="14" rx="1"/>
     </symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9" />

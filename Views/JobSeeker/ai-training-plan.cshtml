@@ -1,7 +1,31 @@
-@model IReadOnlyList<TrainingItem>
+@model TrainingDashboard
+@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.LinkTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
-  var progress = Model.Count == 0 ? 0 : Model.Count(item => item.Status == "completed") * 100 / Model.Count;
-  var next = Model.FirstOrDefault(item => item.Status != "completed");
+  var tasks = Model.Tasks;
+  var done = tasks.Count(item => item.Status == "completed");
+  var progress = TrainingPlanSummary.PercentComplete(done, tasks.Count);
+  var next = tasks.FirstOrDefault(item => item.Status != "completed");
+  var journey = Model.Journey;
+  var preferredLanguage = UiLanguage.Preference(Context);
+  var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
+  string T(string en, string ar) => arabic ? ar : en;
+  string JourneyAction(CandidateJourney value) => value.Step switch
+  {
+    CandidateJourneyStep.Cv => T("Analyze your CV", "حلّل سيرتك الذاتية"),
+    CandidateJourneyStep.Interview when value.TrainingComplete => T("Take follow-up interview", "أعد المقابلة وقارن نتيجتك"),
+    CandidateJourneyStep.Interview => T("Start mock interview", "ابدأ مقابلة تدريبية"),
+    CandidateJourneyStep.Training => T("Open next task", "افتح المهمة التالية"),
+    _ => T("Find matching jobs", "ابحث عن وظائف مناسبة")
+  };
+  var culture = System.Globalization.CultureInfo.GetCultureInfo(arabic ? "ar-JO" : "en-US");
+  var selected = Model.Selected;
+  var independent = T("Independent training", "تدريب مستقل");
+  var metrics = new[] {
+    (T("Completed tasks","المهام المكتملة"), Model.History.Sum(p => p.Completed), "check-circle"),
+    (T("In progress","قيد التنفيذ"), Model.History.Sum(p => p.InProgress), "clock"),
+    (T("Not started","لم تبدأ بعد"), Model.History.Sum(p => p.Tasks - p.Completed - p.InProgress), "calendar"),
+    (T("Interview reports","تقارير المقابلات"), Model.History.Count(p => p.HasReport), "file")
+  };
 }
 <!doctype html>
 <html lang="en" dir="ltr">
@@ -19,6 +43,7 @@
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../css/jobs.css">
+  <link rel="stylesheet" href="~/css/training-quiz.css" asp-append-version="true">
   <script>document.documentElement.classList.add('js'); try { document.documentElement.dataset.theme = localStorage.getItem('hr_theme') || 'light' } catch (e) { }</script>
   <link rel="stylesheet" href="../css/candidate-navigation.css">
 </head>
@@ -131,96 +156,183 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
           </div>
         </div>
       </header>
-      <main class="page page-in jobs-page" id="main">
-        <div class="page-head">
+      <main class="page page-in jobs-page training-dashboard" id="main">
+        <div class="page-head training-hero">
+          <span class="training-hero__icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 18 19-9 19 9-19 9zM13 22v12c7 6 15 6 22 0V22M43 18v15"/></svg></span>
           <div class="page-head__title">
-            <h1 class="h1">Your training plan</h1>
-            <p class="lead">Review practice tasks and track your progress.</p>
+            <h1 class="h1">@T("Training History & Reports","سجل التدريب والتقارير")</h1>
+            <p class="lead">@T("Choose the plan you want to work on.","اختر الخطة التي تريد العمل عليها.")</p>
           </div>
+          @if (selected is not null) { <a class="btn btnOutline" href="ai-training-plan.html#training-history">@T("Choose another plan","اختَر خطة أخرى")</a> }
         </div>
-        <div class="training-summary panel">
-          <div><span class="eyebrow">PRACTICE PLAN</span>
-            <h2>Build confidence, one practice at a time.</h2>
-            <p class="muted">Tasks come from your saved practice sessions.</p>
+        <section hidden class="kpis" aria-label="@T("Overall training progress","التقدّم الإجمالي في التدريب")">
+          @foreach (var (label, value, icon) in metrics)
+          {
+            <div class="kpi"><div class="kpi__top"><span class="kpi__label">@label</span><span class="kpi__icon"><svg class="icon" aria-hidden="true"><use href="#i-@icon"/></svg></span></div>
+              <div class="kpi__value tnum">@value</div></div>
+          }
+        </section>
+        @if (selected is not null)
+        {
+        <div class="training-summary panel" id="selected-plan">
+          <div><span class="eyebrow">@T("SELECTED TRAINING PLAN","خطة التدريب المعروضة")</span>
+            <h2 dir="auto">@(selected.Title ?? independent)</h2>
+            <p class="muted" data-training-summary-count translate="no">@(tasks.Count > 0 ? T($"{done} of {tasks.Count} tasks completed",$"أكملت {done} من أصل {tasks.Count} مهام") :
+              T("No training tasks yet.","لا توجد مهام تدريبية بعد."))</p>
+            @if (selected?.HasReport == true) { <a class="training-report-link" href="report.html?interview=@selected.InterviewId">@T("View interview report","عرض تقرير المقابلة")</a> }
           </div>
-          <div class="progress-ring" style="--v:@progress"><strong>@(progress)%</strong><small>complete</small></div>
+          <div class="progress-ring" data-training-ring style="--v:@progress"><strong>@(progress)%</strong><small>@T("complete","مكتمل")</small></div>
         </div>
         <div class="training-layout">
           <section>
-            <h2>This week</h2>
+            <h2>Training schedule</h2>
+            @if (next is not null)
+            { <p class="small muted" translate="no">@T("Pass the activity quiz to count it as complete.", "اجتز اختبار النشاط حتى ينحسب ضمن الأنشطة المكتملة.")</p> }
             <div class="timeline">
-              @foreach (var item in Model)
+              @foreach (var item in tasks)
               {
-                <article class="training-day">
-                  <div class="day-bubble">@(item.Due?.ToString("ddd").ToUpperInvariant() ?? "—")</div>
-                  <div><strong>@item.Title</strong><p>@item.Description</p>
-                    @if (item.InterviewId.HasValue) { <a href="report.html?interview=@item.InterviewId" class="link">Review</a> }
+                var quiz = TrainingQuiz.For(item, preferredLanguage);
+                var video = quiz.Resource;
+                var resourceArabic = quiz.Language == "ar";
+                <article class="training-day" id="training-task-@item.Id">
+                  <div class="day-bubble">@(item.Due?.ToString("dd MMM", culture) ?? "—")</div>
+                  <div>
+                    @if (item.Category is "Language practice" or "Speaking practice") { <p class="eyebrow">@item.Category</p> }
+                    <strong>@item.Title</strong><p>@item.Description</p>
+                    <p lang="@quiz.Language" dir="@(resourceArabic ? "rtl" : "ltr")" translate="no">
+                      <a class="link" href="@video.Url" target="_blank" rel="noopener noreferrer">@video.Title</a>
+                      @if (video.Guide is not null)
+                      { <span> · </span><a class="link" href="@video.Guide" target="_blank" rel="noopener noreferrer">@(resourceArabic ? "اقرأ الدليل" : "Read the guide")</a> }
+                    </p>
+                    @if (selected?.HasReport == true) { <a href="report.html?interview=@item.InterviewId" class="link">Review</a> }
                     else { <a href="interview-setup.html" class="link">Practice</a> }
                   </div>
-                  <form method="post" action="/Job%20seeker/training-status">
+                  <form method="post" action="@Url.Content("~/Job%20seeker/training-status")" data-training-status="@item.Status">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="item" value="@item.Id">
-                    <select class="select select--sm" name="status" aria-label="Progress for @item.Title" onchange="this.form.requestSubmit()">
+                    <input type="hidden" name="interview" value="@selected?.InterviewId">
+                    @if (selected?.InterviewId is null) { <input type="hidden" name="independent" value="true"> }
+                    <select class="select select--sm" name="status" aria-label="Progress for @item.Title">
                       <option value="not_started" selected="@(item.Status == "not_started")">Upcoming</option>
                       <option value="in_progress" selected="@(item.Status == "in_progress")">In progress</option>
-                      <option value="completed" selected="@(item.Status == "completed")">Done</option>
+                      <option value="completed" selected="@(item.Status == "completed")" disabled>Done</option>
                     </select><noscript><button class="link" type="submit">Save</button></noscript>
+                    <button class="btn btnOutline btn--sm" type="button" data-training-quiz-open hidden translate="no">@T("Take quiz", "ابدأ الاختبار")</button>
                   </form>
+                  <template data-training-quiz="@quiz.Language" translate="no">
+                    <p><a class="link" href="@quiz.SourceUrl" target="_blank" rel="noopener noreferrer">@(resourceArabic ? "راجع مصدر المهمة" : "Review the lesson source")</a></p>
+                    @for (var questionIndex = 0; questionIndex < quiz.Questions.Count; questionIndex++)
+                    {
+                      var question = quiz.Questions[questionIndex];
+                      <fieldset class="training-quiz__question">
+                        <legend>@(questionIndex + 1). @question.Text</legend>
+                        @for (var choiceIndex = 0; choiceIndex < question.Choices.Count; choiceIndex++)
+                        {
+                          <label class="training-quiz__choice">
+                            <input type="radio" name="answers[@questionIndex]" value="@choiceIndex" required>
+                            <span>@question.Choices[choiceIndex]</span>
+                          </label>
+                        }
+                      </fieldset>
+                    }
+                  </template>
                 </article>
               }
-              @if (Model.Count == 0) { <p class="muted">Complete a practice interview to get your first task.</p> }
+              @if (tasks.Count == 0) { <p class="muted">@T("This report has no training tasks.","لا توجد مهام مرتبطة بهذا التقرير.")</p> }
             </div>
           </section>
           <aside class="panel tip-panel"><span class="eyebrow">NEXT PRACTICE</span>
-            <h3>@(next?.Title ?? "Start a practice interview")</h3>
-            <p>@(next?.Description ?? "Choose a role and practise with the question bank.")</p>
-            <a class="btn btnAccent" href="interview-setup.html">Start mock interview</a>
+            <h3>@(next?.Title ?? (journey.HasCv ? T("Start a practice interview","ابدأ مقابلة تدريبية") : T("Analyze your CV","حلّل سيرتك الذاتية")))</h3>
+            <p>@(next?.Description ?? journey.NextMessage)</p>
+            @if (journey.PreviousScore is decimal before && journey.LatestScore is decimal latest)
+            {
+              var change = latest - before;
+              var changeLabel = change > 0 ? $"+{change:0.#}" : change.ToString("0.#", culture);
+              <p class="small muted" translate="no">@T($"Follow-up interview: {latest:0.#}% · Previous: {before:0.#}% · Change: {changeLabel} points", $"المقابلة الجديدة: {latest:0.#}% · السابقة: {before:0.#}% · التغيّر: {changeLabel} نقطة")</p>
+            }
+            @if (next is not null) { <a class="btn btnAccent" href="#training-task-@next.Id">@T("Open next task","افتح المهمة التالية")</a> }
+            else { <a class="btn btnAccent" href="@journey.NextPage">@JourneyAction(journey)</a> }
             <hr>
-            <h3>Expert guidance</h3><a class="video-link" href="../Expert/find-experts.html">Find an expert</a>
-          </aside>
-        </div><span class="badge">Done</span>
-              </article>
-              <article class="training-day">
-                <div class="day-bubble">TUE</div>
-                <div><strong>Design challenge</strong>
-                  <p>Work through a product prompt.</p><a href="interview-setup.html" class="link">Review</a>
-                </div><span class="badge">Done</span>
-              </article>
-              <article class="training-day">
-                <div class="day-bubble">WED</div>
-                <div><strong>Mock interview</strong>
-                  <p>Practice behavioral questions with AI.</p><a href="interview-setup.html" class="link">Start now</a>
-                </div><span class="badge">Today</span>
-              </article>
-              <article class="training-day">
-                <div class="day-bubble">THU</div>
-                <div><strong>Expert session</strong>
-                  <p>Get portfolio feedback.</p><a href="interview-setup.html" class="link">Prepare</a>
-                </div><span class="badge">Upcoming</span>
-              </article>
-            </div>
-          </section>
-          <aside class="panel tip-panel"><span class="eyebrow">AI PICK FOR YOU</span>
-            <h3>Tell a clear design story</h3>
-            <p>Storytelling is a strong signal for your target roles.</p><a class="btn btnAccent"
-              href="interview-setup.html">Start mock interview</a>
-            <hr>
-            <h3>Suggested videos</h3><a class="video-link" href="#video-1">▶ Present a design case study · 12 min</a><a
-              class="video-link" href="#video-2">▶ Behavioral interview answers · 8 min</a>
+            @if (journey.Unlocked)
+            {
+              <h3>Next steps</h3>
+              <a class="video-link" href="../Expert/find-experts.html">Find an expert</a>
+              <a class="video-link" href="find-jobs.html">Find matching jobs</a>
+            }
+            else { <p>@T("Expert booking and job applications unlock after a follow-up score of 75% or higher.", "يتاح حجز الخبير والتقديم للوظائف بعد الحصول على ٧٥٪ أو أكثر في المقابلة الجديدة.")</p> }
           </aside>
         </div>
+        }
+        <section class="panel training-history" id="training-history" aria-labelledby="training-history-title">
+          <h2 id="training-history-title" class="sr-only">@T("Training history & reports","سجلّ التدريب والتقارير")</h2>
+          <div class="training-history__head" aria-hidden="true"><span>▣ &nbsp; @T("Plan","الخطة")</span><span>⚑ &nbsp; @T("Training completion","إنجاز التدريب")</span><span>◎ &nbsp; @T("Interview score","علامة المقابلة")</span><span>@T("Actions","الإجراءات")</span></div>
+          @if (Model.History.Count == 0) {
+            <div class="panel__body"><p class="muted">@T("Your interview reports and training plans will appear here after your first practice.","بعد أول مقابلة تدريبية، بتلاقي هون تقاريرك وخطط التدريب المرتبطة فيها.")</p>
+            <a class="link" href="@(journey.HasCv ? "interview-setup.html" : "cv-analyzer.html")">@(journey.HasCv ? T("Start a practice interview","ابدأ مقابلة تدريبية") : T("Analyze your CV","حلّل سيرتك الذاتية"))</a></div>
+          }
+          @foreach (var plan in Model.History)
+          {
+            <article class="training-history__row" data-training-plan-current="@(plan.InterviewId == selected?.InterviewId && selected is not null ? "true" : null)">
+              <div class="training-history__plan"><span class="training-plan-icon" aria-hidden="true"><svg class="icon"><use href="#i-@(plan.InterviewId is null ? "bolt" : "file")"/></svg></span><div><h3 dir="auto">@(plan.Title ?? independent)</h3>
+                @if (plan.Date is DateTime date) { <time class="small muted" datetime="@date.ToString("yyyy-MM-dd")">@TrainingSchedule.CalendarDate(DateTime.SpecifyKind(date, DateTimeKind.Utc)).ToString("dd MMM yyyy", culture)</time> }
+              </div></div>
+              <div class="training-history__progress">
+                <span class="training-history__mobile-label small muted">@T("Training completion","إنجاز التدريب")</span>
+                @if (plan.Tasks > 0)
+                {
+                  <div class="training-history__progress-label">
+                    <span class="small" data-training-history-count translate="no">@T($"{plan.Completed}/{plan.Tasks} activities complete",$"{plan.Completed}/{plan.Tasks} أنشطة مكتملة")</span>
+                    <strong class="small tnum" data-training-history-percent dir="ltr">@(plan.CompletionPercent)%</strong>
+                  </div>
+                  <progress value="@plan.CompletionPercent" max="100" aria-label="@T("Training completion","إنجاز التدريب")"></progress>
+                }
+                else
+                { <span class="small muted" translate="no">@T("No activities yet", "لا توجد أنشطة بعد")</span> }
+              </div>
+              <div class="training-history__score">
+                <span class="training-history__mobile-label small muted">@T("Interview score","علامة المقابلة")</span>
+                @if (plan.Score is decimal score)
+                {
+                  <strong class="tnum" dir="ltr">@score.ToString("0.#")/100</strong>
+                  <meter min="0" max="100" value="@score.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="@T("Interview score","علامة المقابلة")"></meter>
+                }
+                else { <span class="small muted">@T("No score yet","لا توجد علامة بعد")</span> }
+              </div>
+              <div class="training-history__links">
+                @if (plan.Tasks > 0) { <a class="btn @(plan.Completed == plan.Tasks ? "training-review" : "training-continue")" href="@plan.Link#selected-plan"><span aria-hidden="true">@(plan.Completed == plan.Tasks ? "◎" : "▷")</span> @(plan.Completed == plan.Tasks ? T("Review plan","مراجعة الخطة") : T("Continue training","متابعة التدريب"))</a> }
+                @if (plan.HasReport) { <a class="training-report" href="report.html?interview=@plan.InterviewId"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>@T("View report","عرض التقرير")</a> }
+              </div>
+            </article>
+          }
+        </section>
       </main>
     </div>
   </div>
+  <dialog id="training-quiz" class="training-quiz modal__dialog" aria-labelledby="training-quiz-title"
+          aria-describedby="training-quiz-intro" translate="no">
+    <div class="modal__head">
+      <h2 class="h3" id="training-quiz-title"></h2>
+      <p class="muted small" id="training-quiz-intro"></p>
+    </div>
+    <form method="post" action="@Url.Content("~/Job%20seeker/training-quiz")">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="item">
+      <div class="modal__body training-quiz__body">
+        <div data-quiz-questions></div>
+        <p class="training-quiz__result" role="status" data-quiz-result hidden></p>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btnGhost" type="button" data-quiz-close></button>
+        <button class="btn btnAccent" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
   <div class="scrim"></div><svg xmlns="http://www.w3.org/2000/svg"
     style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
     <symbol id="i-logo" viewBox="0 0 32 32">
@@ -320,6 +432,7 @@
   <script src="../js/jobs.js"></script>
   <script src="../js/navigation.js"></script>
   <script src="../js/candidate-navigation.js"></script>
+  <script src="~/js/training-quiz.js" asp-append-version="true" defer></script>
 </body>
 
 </html>

@@ -41,7 +41,9 @@ public class Job
     public string? Company { get; set; }
     public string Status { get; set; } = "draft";
     public bool Saved { get; set; }
-    public bool Applied { get; set; }
+    public int? ApplicationId { get; set; }
+    public bool Applied => ApplicationId.HasValue;
+    public JobFit? Fit { get; set; }
     public int Applicants { get; set; }
     public int Views { get; set; }
     public bool IsOpen => Status == "open" && (Deadline is null || Deadline.Value.Date >= DateTime.UtcNow.Date);
@@ -70,6 +72,8 @@ public class Job
         _ => Workplace
     };
 }
+
+public record JobFit(decimal Score, decimal CvScore, decimal? PracticeScore, int Demonstrated, int Total);
 
 public record ApplicationRow(int JobId, string Title, string Company, string Status, DateTime Date,
     string Candidate, string? Headline, decimal? Match, int Id, DateTime Updated)

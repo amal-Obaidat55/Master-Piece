@@ -1,0 +1,71 @@
+@model CandidateJourney
+@{
+  var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
+  string T(string en, string ar) => arabic ? ar : en;
+  var steps = new[]
+  {
+    (CandidateJourneyStep.Cv, "Analyze your CV"),
+    (CandidateJourneyStep.Interview, "Practice interview"),
+    (CandidateJourneyStep.Training, "Complete training"),
+    (CandidateJourneyStep.Apply, "Apply for jobs")
+  };
+  string Action(CandidateJourney journey) => journey.Step switch
+  {
+    CandidateJourneyStep.Cv => T("Analyze your CV", "حلّل سيرتك الذاتية"),
+    CandidateJourneyStep.Interview when journey.TrainingComplete => T("Take follow-up interview", "أعد المقابلة وقارن نتيجتك"),
+    CandidateJourneyStep.Interview => T("Start mock interview", "ابدأ مقابلة تدريبية"),
+    CandidateJourneyStep.Training => T("Open next training task", "افتح مهمة التدريب التالية"),
+    _ => T("Apply for jobs", "قدّم على الوظائف")
+  };
+  string Message(CandidateJourney journey)
+  {
+    if (journey.Step == CandidateJourneyStep.Training && journey.PreviousScore is decimal && journey.LatestScore is decimal score && score < 75)
+      return T($"Your follow-up score was {score:0.#}%, below the 75% goal. Complete this new plan with different topics, then try again.",
+        $"نتيجتك في المقابلة الجديدة {score:0.#}%، وهي أقل من الهدف ٧٥٪. أكمل الخطة الجديدة بمواضيع مختلفة ثم أعد المقابلة.");
+    return journey.Step switch
+    {
+      CandidateJourneyStep.Cv => T("Analyze a saved CV to start your preparation.", "حلّل سيرة محفوظة لتبدأ رحلة الاستعداد."),
+      CandidateJourneyStep.Interview when journey.TrainingComplete => T("You completed 100% of your training. Take another interview to compare your results.", "أكملت ١٠٠٪ من التدريب. أعد المقابلة وقارن نتيجتك."),
+      CandidateJourneyStep.Interview => T("Complete a practice interview with your analyzed CV.", "أكمل مقابلة تدريبية باستخدام سيرتك المحللة."),
+      CandidateJourneyStep.Apply => T("Your follow-up score is at least 75%. Expert sessions and job applications are unlocked.", "نتيجتك في المقابلة الجديدة ٧٥٪ أو أكثر. أصبح بإمكانك حجز خبير والتقديم للوظائف."),
+      _ => T("Complete every task in your current training plan.", "أكمل كل مهمة في خطتك التدريبية الحالية.")
+    };
+  }
+}
+<section class="panel journey-card" aria-labelledby="journey-title">
+  <div class="panel__head"><h2 class="panel__title" id="journey-title">Your preparation journey</h2></div>
+  <div class="panel__body">
+    <ol class="journey-card__steps">
+      @foreach (var (step, label) in steps)
+      {
+        var completed = step < Model.Step;
+        var current = step == Model.Step;
+        <li class="journey-card__step" data-step="@(completed ? "done" : current ? "current" : "upcoming")"
+            aria-current="@(current ? "step" : null)">
+          @if (completed) { <span class="journey-card__check" aria-hidden="true">✓</span> }
+          <span><strong>@label</strong><span class="small muted">@(completed ? "Done" : current ? "Next step" : "Upcoming")</span></span>
+        </li>
+      }
+    </ol>
+    <div class="journey-card__next">
+      <div>
+        @if (Model.PreviousScore is decimal before && Model.LatestScore is decimal latest)
+        {
+          var change = latest - before;
+          var changeLabel = change > 0 ? $"+{change:0.#}" : change.ToString("0.#");
+          <p class="small" translate="no">@T($"Follow-up score: {latest:0.#}% (previously {before:0.#}%, {changeLabel} points).", $"نتيجة المقابلة الجديدة: {latest:0.#}% (السابقة {before:0.#}%، التغيّر {changeLabel} نقطة).")</p>
+        }
+        @if (Model.Step == CandidateJourneyStep.Training && Model.NextTaskTitle is { } task)
+        {
+          <p><strong dir="auto" translate="no">@task</strong></p>
+          <p class="small muted">@Model.CompletedTasks of @Model.TotalTasks training tasks complete</p>
+        }
+        else
+        {
+          <p class="muted">@Message(Model)</p>
+        }
+      </div>
+      <a class="btn btnAccent" href="@Model.NextPage">@Action(Model)</a>
+    </div>
+  </div>
+</section>

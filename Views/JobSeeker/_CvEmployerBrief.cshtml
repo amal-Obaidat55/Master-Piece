@@ -1,0 +1,78 @@
+@model (EmployerResearch? Brief, IReadOnlyDictionary<string, bool>? Matches)
+@{
+  var brief = Model.Brief;
+  var matches = Model.Matches;
+  var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
+  string T(string en, string ar) => arabic ? ar : en;
+}
+<article class="cv-company" lang="@(arabic ? "ar" : "en")" dir="@(arabic ? "rtl" : "ltr")" translate="no">
+  <header class="cv-company__header">
+    <span class="cv-company__icon" aria-hidden="true"><svg class="icon"><use href="#i-file" /></svg></span>
+    <div>
+      <h3 data-company-name dir="auto">@(string.IsNullOrWhiteSpace(brief?.CompanyName) ? T("Company research", "بحث الشركة") : brief.CompanyName)</h3>
+      <p data-company-overview dir="auto" hidden="@(string.IsNullOrWhiteSpace(brief?.Overview))">@brief?.Overview</p>
+    </div>
+  </header>
+
+  <div class="cv-company__content">
+    <section class="cv-company__card" data-company-keywords hidden="@(brief?.Keywords.Length is not > 0)">
+      <h4>@T("Role keywords", "الكلمات المرتبطة بالدور")</h4>
+      <p data-company-match-count class="cv-company__caption" hidden="@(matches is not { Count: > 0 })">
+        @if (matches is { Count: > 0 })
+        {
+          @T($"{matches.Count(item => item.Value)} of {matches.Count} keywords found in your CV",
+             $"ظهر {matches.Count(item => item.Value)} من أصل {matches.Count} كلمات في سيرتك")
+        }
+      </p>
+      <ul class="cv-company__keywords" data-company-list>
+        @foreach (var keyword in brief?.Keywords.Distinct(StringComparer.OrdinalIgnoreCase) ?? [])
+        {
+          bool? found = matches is not null && matches.TryGetValue(keyword, out var value) ? value : null;
+          <li class="cv-company__keyword" data-match="@(found is true ? "found" : found is false ? "missing" : null)">
+            <span dir="auto">@keyword</span>
+            @if (found.HasValue)
+            {
+              <small>@(found.Value ? T("Found", "موجودة") : T("Not found", "لم تظهر"))</small>
+            }
+          </li>
+        }
+      </ul>
+      <p data-company-cv-hint class="cv-company__caption" hidden>@T("Select a saved CV to compare keywords. Uploaded files are compared after analysis.", "اختر سيرة محفوظة لمقارنة الكلمات. تُقارن الملفات المرفوعة بعد التحليل.")</p>
+    </section>
+
+    <section class="cv-company__card" data-company-tips hidden="@(brief?.PreparationTips.Length is not > 0)">
+      <h4>@T("Application and interview tips", "نصائح للتقديم والمقابلة")</h4>
+      <ul class="cv-company__tips" data-company-list>
+        @foreach (var tip in brief?.PreparationTips ?? []) { <li dir="auto">@tip</li> }
+      </ul>
+    </section>
+
+    <section class="cv-company__card cv-company__wide" data-company-questions hidden="@(brief?.Questions.Length is not > 0)">
+      <h4>@T("Likely interview questions", "أسئلة مقابلة متوقعة")</h4>
+      <ol class="cv-company__questions" data-company-list>
+        @foreach (var question in brief?.Questions ?? [])
+        {
+          <li><strong dir="auto">@question.Question</strong><p dir="auto">@question.Rationale</p></li>
+        }
+      </ol>
+    </section>
+
+    <section class="cv-company__card cv-company__wide" data-company-sources hidden="@(brief?.Sources.Length is not > 0)">
+      <h4>@T("Sources", "المصادر")</h4>
+      <ol class="cv-company__sources" data-company-list>
+        @foreach (var source in brief?.Sources ?? [])
+        {
+          <li><a href="@source.Url" dir="auto" target="_blank" rel="noopener noreferrer">@source.Title<span aria-hidden="true"> ↗</span></a></li>
+        }
+      </ol>
+      @if (brief?.ResearchedAt is { } researchedAt)
+      {
+        var date = TrainingSchedule.CalendarDate(researchedAt).ToString("yyyy-MM-dd");
+        <p class="cv-company__date">@T("Researched on", "تاريخ البحث") <time datetime="@date" dir="ltr">@date</time></p>
+      }
+    </section>
+  </div>
+
+  <p class="cv-company__note" data-company-limitations dir="auto" hidden="@(string.IsNullOrWhiteSpace(brief?.Limitations))">@brief?.Limitations</p>
+  <div class="cv-company__actions" data-company-actions hidden></div>
+</article>

@@ -30,7 +30,7 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
+                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
@@ -78,10 +78,7 @@
                     </svg><span class="side-label">Settings</span></a>
             </nav>
             <div class="side-foot">
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
-                        <use href="#i-arrow-left" />
-                    </svg><span class="side-label">Back to app</span></a>
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
                     </svg><span class="side-label">Log out</span></a>
             </div>
@@ -92,7 +89,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
+                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
                         aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
@@ -114,9 +111,7 @@
                         <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small"
                                 type="button" id="notif-read">Mark all read</button></div>
                         <div class="notif__list">
-                            <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your
-                                    demo workspace is
-                                    ready.</span><time class="small faint">Today</time></a>
+                            <div class="notif__item"><span>No notifications yet.</span></div>
                         </div>
                     </div>
                 </div>
@@ -131,27 +126,37 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
-                            </svg> Profile</a>
-                        <a class="menu-item" href="admin.html"><svg class="icon" aria-hidden="true">
-                                <use href="#i-shield" />
-                            </svg> Admin panel</a><!-- يظهر للأدمن فقط -->
-                        <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                            </svg> Manage users</a>
+                        <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
                                 <use href="#i-logout" />
                             </svg> Log out</a>
                     </div>
                 </div>
             </header>
 
-            <main class="page" id="main">
- <div class="page-head view-in"><div class="page-head__title"><h1 class="h1">Platform settings</h1><p class="lead">Manage role access, product defaults, and the AI question workflow.</p></div><span class="pill">Configuration · Draft</span></div>
- <form method="post" action="/Admin/save-settings">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="platform"><div class="settings-admin-grid">
-  <section class="panel"><div class="panel__head"><div><h2 class="h3">Role access</h2><p class="muted small">Set default platform capabilities for each account type.</p></div></div><div class="panel__body"><div class="access-row access-row--head"><span>Capability</span><span>Job seeker</span><span>Employer</span><span>Expert</span></div><div class="access-row"><strong>Practice interviews · job seekers only</strong><label class="switch"><input type="checkbox" name="seeker-practice" checked="@Model.On("seeker-practice",true)" aria-label="Job seeker practice"><span></span></label><label class="switch"><input type="checkbox" disabled aria-label="Employer practice is unavailable"><span></span></label><label class="switch"><input type="checkbox" disabled aria-label="Expert practice is unavailable"><span></span></label></div><div class="access-row"><strong>CV analyzer</strong><label class="switch"><input type="checkbox" name="seeker-cv" checked="@Model.On("seeker-cv",true)" aria-label="Job seeker CV analyzer"><span></span></label><label class="switch"><input type="checkbox" name="employer-cv" checked="@Model.On("employer-cv",true)" aria-label="Employer CV analyzer"><span></span></label><label class="switch"><input type="checkbox" name="expert-cv" checked="@Model.On("expert-cv",false)" aria-label="Expert CV analyzer"><span></span></label></div><div class="access-row"><strong>AI candidate matching</strong><label class="switch"><input type="checkbox" name="seeker-matching" checked="@Model.On("seeker-matching",false)" aria-label="Job seeker matching"><span></span></label><label class="switch"><input type="checkbox" name="employer-matching" checked="@Model.On("employer-matching",true)" aria-label="Employer matching"><span></span></label><label class="switch"><input type="checkbox" name="expert-matching" checked="@Model.On("expert-matching",false)" aria-label="Expert matching"><span></span></label></div><div class="access-row"><strong>Expert bookings</strong><label class="switch"><input type="checkbox" name="seeker-bookings" checked="@Model.On("seeker-bookings",true)" aria-label="Job seeker bookings"><span></span></label><label class="switch"><input type="checkbox" name="employer-bookings" checked="@Model.On("employer-bookings",false)" aria-label="Employer bookings"><span></span></label><label class="switch"><input type="checkbox" name="expert-bookings" checked="@Model.On("expert-bookings",true)" aria-label="Expert bookings management"><span></span></label></div></div></section>
-  <section class="panel"><div class="panel__head"><div><h2 class="h3">Interview generation</h2><p class="muted small">Defaults used by the question generation workflow.</p></div><a class="btn btnOutline btn--sm" href="admin-questions.html">Open prompt studio</a></div><div class="panel__body"><div class="field"><label class="field__label" for="default-language">Default language</label><select class="select" id="default-language" name="default-language"><option selected="@(Model.Get("default-language","English") == "English")">English</option><option selected="@(Model.Get("default-language","English") == "Arabic")">Arabic</option><option selected="@(Model.Get("default-language","English") == "Match user's language")">Match user's language</option></select></div><div class="field"><label class="field__label" for="question-count">Questions per interview</label><select class="select" id="question-count" name="question-count"><option selected="@(Model.Get("question-count","8 questions") == "8 questions")">8 questions</option><option selected="@(Model.Get("question-count","8 questions") == "10 questions")">10 questions</option><option selected="@(Model.Get("question-count","8 questions") == "12 questions")">12 questions</option></select></div><div class="field"><label class="field__label" for="fallback-bank">Fallback question set</label><select class="select" id="fallback-bank" name="fallback-bank"><option selected="@(Model.Get("fallback-bank","General interview · v1.6") == "General interview · v1.6")">General interview · v1.6</option><option selected="@(Model.Get("fallback-bank","General interview · v1.6") == "Technical interview · v2.0")">Technical interview · v2.0</option><option selected="@(Model.Get("fallback-bank","General interview · v1.6") == "Behavioral interview · v1.3")">Behavioral interview · v1.3</option></select></div><label class="check"><input type="checkbox" name="review-generated" checked="@Model.On("review-generated",true)"> Require admin review before publishing AI generated questions</label></div></section>
-  <section class="panel"><div class="panel__head"><div><h2 class="h3">Platform defaults</h2><p class="muted small">Shared behavior across all role pages.</p></div></div><div class="panel__body"><div class="field"><label class="field__label" for="timezone">Default time zone</label><select class="select" id="timezone" name="timezone"><option selected="@(Model.Get("timezone","Asia/Amman (UTC+03:00)") == "Asia/Amman (UTC+03:00)")">Asia/Amman (UTC+03:00)</option><option selected="@(Model.Get("timezone","Asia/Amman (UTC+03:00)") == "UTC")">UTC</option><option selected="@(Model.Get("timezone","Asia/Amman (UTC+03:00)") == "Use account time zone")">Use account time zone</option></select></div><div class="field"><label class="field__label" for="default-theme">Default appearance</label><select class="select" id="default-theme" name="default-theme"><option selected="@(Model.Get("default-theme","Follow device") == "Follow device")">Follow device</option><option selected="@(Model.Get("default-theme","Follow device") == "Light")">Light</option><option selected="@(Model.Get("default-theme","Follow device") == "Dark")">Dark</option></select></div><div class="field"><label class="field__label" for="support-email">Support contact</label><input class="input" id="support-email" name="support-email" type="email" value="@Model.Get("support-email","support@speakup.example")"></div><label class="check"><input type="checkbox" name="maintenance-controls" checked="@Model.On("maintenance-controls",true)"> Show maintenance notice controls to administrators</label></div></section>
-  <section class="panel"><div class="panel__head"><div><h2 class="h3">Review & publishing</h2><p class="muted small">Choose which admin changes require an extra review step.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" name="review-prompts" checked="@Model.On("review-prompts",true)"> Require review for AI prompts and generated questions</label><label class="check"><input type="checkbox" name="review-access" checked="@Model.On("review-access",true)"> Require review for role page visibility changes</label><label class="check"><input type="checkbox" name="review-copy" checked="@Model.On("review-copy",false)"> Require review for dashboard copy</label><div class="settings-note"><strong>Backend integration</strong><p class="muted small">Saved platform configuration.</p></div></div></section>
- </div><div class="savebar"><span class="muted small">Platform settings</span><button class="btn btnAccent" type="submit">Save platform settings</button></div></form>
+            <main class="page settings-platform" id="main">
+  <header class="settings-platform__hero">
+    <div>
+      <h1 class="h1">Platform settings</h1>
+      <p class="lead">Manage access, interview defaults, and email delivery.</p>
+    </div>
+    <nav aria-label="Settings sections">
+      <a href="#platform-access">Workspace settings</a>
+      <a href="#admin-email">Email delivery</a>
+      <a href="#admin-email-history">Email history</a>
+      <a href="admin-content.html">Page controls</a>
+      <a href="admin.html#settings">General settings</a>
+    </nav>
+  </header>
+  @await Html.PartialAsync("_PlatformSettings", Model)
+  @if (ViewData["EmailSettings"] is EmailDeliverySettings emailSettings)
+  {
+    <div class="settings-platform__email">
+      @await Html.PartialAsync("_EmailSettings", emailSettings)
+    </div>
+  }
 </main>
         </div>
         <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden"
@@ -282,6 +287,7 @@
 
         @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
+  <script src="/js/admin-email.js" defer></script>
     </div>
 </body>
 

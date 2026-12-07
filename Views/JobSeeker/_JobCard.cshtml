@@ -4,6 +4,11 @@
   <div class="job-card-main">
     <a href="job-details.html?job=@Model.Id"><h3>@Model.Title</h3></a>
     <p class="muted">@string.Join(" · ", new[] { Model.Company, Model.Location, Model.WorkplaceLabel }.Where(value => !string.IsNullOrWhiteSpace(value)))</p>
+    @if (Model.Fit is { } fit)
+    {
+      <span class="badge">@fit.Score.ToString("0.#")% match</span>
+      <span class="small muted">@fit.Demonstrated of @fit.Total requirements evidenced@(fit.PracticeScore.HasValue ? " · Includes relevant mock interview" : "")</span>
+    }
   </div>
   <div class="job-card-side">
     <form method="post" action="/Job%20seeker/save-job">

@@ -1,0 +1,32 @@
+@model string
+@{
+  var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
+  string T(string en, string ar) => arabic ? ar : en;
+}
+<!doctype html>
+<html lang="@(arabic ? "ar" : "en")" dir="@(arabic ? "rtl" : "ltr")">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>@T("Confirm your email", "تأكيد بريدك الإلكتروني") · SpeakUp</title>
+  <link rel="stylesheet" href="@Url.Content("~/css/base.css")">
+  <link rel="stylesheet" href="@Url.Content("~/css/auth.css")">
+</head>
+<body data-shell="none">
+  <main class="auth" style="min-height:100vh;display:grid;grid-template-columns:1fr;place-items:center;padding:24px">
+    <form method="post" action="@Url.Action("ApplyEmailConfirmationCode", "Account")" class="stack panel" style="width:min(100%,480px);padding:32px;--gap:20px">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="returnUrl" value="@(ViewData["ReturnUrl"] ?? "")">
+      <div><h1 class="h2 auth__h">@T("Check your email", "تحقّق من بريدك الإلكتروني")</h1>
+        <p class="muted">@T("Enter the 6-digit code we sent to activate your account.", "أدخل الرمز المكوّن من ٦ أرقام الذي أرسلناه لتفعيل حسابك.")</p></div>
+      @if (ViewData["ConfirmationNotice"] is string notice) { <p class="panel__body muted" role="status">@notice</p> }
+      @if (ViewData["ConfirmationError"] is string error) { <p class="auth__alert" role="alert">@error</p> }
+      <input type="hidden" name="email" value="@Model">
+      <div class="field"><label class="field__label" for="code">@T("Confirmation code", "رمز التأكيد")</label>
+        <input class="input" id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required aria-label="@T("6-digit confirmation code", "رمز التأكيد من ٦ أرقام")"></div>
+      <button class="btn btn--primary btn--block" type="submit">@T("Confirm email", "تأكيد البريد الإلكتروني")</button>
+      <p class="center small muted">@T("If the code expires, log in again to request a new one.", "إذا انتهت صلاحية الرمز، سجّل الدخول مجدداً لطلب رمز جديد.")</p>
+    </form>
+  </main>
+</body>
+</html>

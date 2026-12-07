@@ -126,9 +126,6 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -140,18 +137,27 @@
         <div class="page-head"><div class="page-head__title"><h1 class="h1">My Sessions</h1><p class="lead">Manage upcoming bookings and revisit your past conversations.</p></div></div>
         <div class="seg session-tabs" data-tabs><button type="button" class="is-on" data-status="upcoming">Upcoming</button><button type="button" data-status="past">Past</button></div>
         <div class="session-list">
+          @{ var cancellationHours = (int?)ViewData["CancellationHours"] ?? 24; }
           @foreach (var item in Model)
           {
             var local=item.LocalStart();
-            var upcoming=(item.Status is "booked" or "confirmed") && item.EndsUtc>=DateTime.UtcNow;
+            var upcoming=(item.Status is "booked" or "confirmed") && item.EndsUtc>DateTime.UtcNow;
             <article class="panel session-card" data-session="@(upcoming ? "upcoming" : "past")" hidden="@(!upcoming)">
               <div class="day-bubble">@AdminText.Date(local,"MMM").ToUpperInvariant()<br>@local.Day</div>
               <div><span class="badge @(item.Status=="confirmed" ? "badge-green" : "")">@item.Label</span><h3>@item.Title</h3>
                 <p>@item.ExpertName · @AdminText.Date(local,"ddd, MMM d · h:mm tt")</p></div>
-              @if (upcoming && item.Status=="confirmed" && item.SafeMeetingUrl is string link)
-              { <a class="btn btnOutline" href="@link" rel="noopener noreferrer">Join session</a> }
+              @if (upcoming && item.Status=="confirmed" && item.SafeMeetingUrl is not null)
+              { @await Html.PartialAsync("~/Views/JobSeeker/_JoinSession.cshtml", (item, "btnOutline")) }
               else
               { <a class="btn btnOutline" href="expert-notes.html?session=@item.Id">@(item.Status=="completed" ? "View notes" : "View details")</a> }
+              @if (upcoming && item.StartsUtc >= DateTime.UtcNow.AddHours(cancellationHours))
+              {
+                <form method="post" action="@Url.Action("Cancel", "Coaching")">
+                  @Html.AntiForgeryToken()
+                  <input type="hidden" name="session" value="@item.Id">
+                  <button class="btn btnGhost btn--sm" type="submit">Cancel session</button>
+                </form>
+              }
             </article>
           }
           @if (Model.Count==0) { <div class="panel empty-state"><p>No sessions yet.</p><a class="btn btnOutline" href="/Expert/find-experts.html">Find experts</a></div> }

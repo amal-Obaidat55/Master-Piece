@@ -16,8 +16,27 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
     [HttpGet("")]
     public IActionResult Index() => RedirectToAction(nameof(Page), new { page = "admin" });
 
+    [HttpGet("admin-report.html")]
+    public IActionResult InterviewReport(int interview)
+    {
+        if (interview <= 0 || store.Report(interview, owner: null) is not { } report) return NotFound();
+        Response.Headers.CacheControl = "private, no-store";
+        ViewData["InterviewReport"] = report;
+        return PageView("admin-interviews", Array.Empty<AdminInterview>());
+    }
+
+    [HttpGet("interview-recording")]
+    public IActionResult InterviewRecording(int answer, [FromServices] JobSeekerStore seeker)
+    {
+        if (answer <= 0 || seeker.Recording(answer, user: null) is not { } recording) return NotFound();
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(recording.Content, recording.Type, enableRangeProcessing: true);
+    }
+
     [HttpGet("{page:regex(^[[a-z0-9-]]+$)}.html")]
-    public IActionResult Page(string page, bool preview = false,string? range=null,string? type=null,string? status=null,string? q=null,int p=1)
+    public IActionResult Page(string page, [FromServices] SiteEmail email, bool preview = false,string? range=null,string? type=null,string? status=null,string? q=null,int p=1,int? recipient=null,
+        int emailPage = 1, string? emailOutcome = null)
     {
         ViewData["Notifications"] = store.Notifications(UserId, 10);
         return page switch
@@ -30,9 +49,9 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
             "admin-score" => PageView(page, new AdminConfiguration<AdminCriterion>(store.Criteria(), store.Settings("rubric-draft"))),
             "admin-schedules" => PageView(page, new AdminConfiguration<AdminSchedule>(store.Schedules(), store.Settings("schedule"))),
             "admin-schdules" => RedirectToAction(nameof(Page), new { page = "admin-schedules" }),
-            "admin-cv" => PageView(page, new AdminConfiguration<AdminDocument>(store.Documents(), store.Settings("cv"))),
+            "admin-cv" => CvSettingsPage(page),
             "admin-content" => ContentPage(page),
-            "admin-settings" => PageView(page, store.Settings("platform")),
+            "admin-settings" => EmailSettingsPage(email, recipient, historyPage: emailPage, historyOutcome: emailOutcome),
             _ => NotFound()
         };
     }
@@ -56,7 +75,7 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
             new("Question bank", "admin-questions.html", $"{questions.Count(x => x.Active)} available · {questions.Count(x => !x.Active)} inactive", "Open question bank"),
             new("Interview options", "admin-options.html", $"{options.Count(x => x.Active && x.Type != "duration")} active choices across types, levels, difficulties and languages", "Edit options"),
             new("Scoring criteria", "admin-score.html", $"{criteria.Count(x => x.Active)} active criteria · {criteria.Where(x => x.Active).Sum(x => x.Weight):0.##}% total weight", "Review rubric"),
-            new("Schedules & sessions", "admin-schedules.html", $"{schedules.Count(x => x.Date >= DateTime.UtcNow && x.Status is "scheduled" or "booked" or "confirmed")} upcoming sessions and rules", "Open schedule"),
+            new("Schedules & sessions", "admin-schedules.html", $"{schedules.Count(x => x.Date >= DateTime.UtcNow && x.Status is "scheduled" or "booked" or "confirmed")} upcoming sessions", "Open schedule"),
             new("CVs & job descriptions", "admin-cv.html", $"{documents.Count(x => x.Status == "Pending")} pending · {documents.Count(x => x.Status == "Flagged")} flagged", "Review queue"),
             new("Site content", "admin.html#content/faq", $"{content.Count(x => x.Published && x.Key.StartsWith("faq:"))} published FAQs · {content.Count(x => x.Published && x.Key.StartsWith("announcement:"))} active announcements", "Manage content"),
             new("Role page controls", "admin-content.html", $"{content.Count(x => x.Published && x.Key.StartsWith("access:"))} workspace pages disabled", "Manage page access"),
@@ -131,12 +150,26 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
         var language = settings.Get("prompt-language").StartsWith("Arabic") ? "ar" :
             settings.Get("prompt-language").StartsWith("English") ? "en" : "";
         var difficulty = settings.Get("prompt-difficulty") switch { "Mostly foundational" => "easy", "Mostly advanced" => "hard", _ => "" };
-        var count = int.TryParse(settings.Get("prompt-count","8 questions").Split(' ')[0],out var parsed) ? parsed : 8;
+        var count = CvAnalysisPolicy.ReadLimit(settings, "prompt-count", 8, PracticeDefaults.MinimumQuestions, PracticeDefaults.MaximumQuestions);
+        var role = settings.Get("prompt-role") == "Any role" ? [] : CvText.Terms(settings.Get("prompt-role"));
+        var level = settings.Get("prompt-level") switch
+        {
+            "Entry level" => "beginner", "Mid level" => "intermediate", "Senior" => "advanced", _ => ""
+        };
         var result = questions.Where(q => q.Active && (type == "mixed" || q.Type == type)
             && (language == "" || q.Language is null || q.Language == language))
-            .OrderByDescending(q => difficulty != "" && q.Difficulty == difficulty)
+            .OrderByDescending(q => role.Count(term => EmployerText.MentionsSkill($"{q.Text} {q.Tags}", term)))
+            .ThenByDescending(q => level != "" && q.Seniority == level)
+            .ThenByDescending(q => difficulty != "" && q.Difficulty == difficulty)
             .Take(count).ToArray();
         return PageView(page,new AdminQuestions(questions,store.Options(),settings,result));
+    }
+
+    private IActionResult CvSettingsPage(string page)
+    {
+        var settings = store.Settings("cv");
+        ViewData["CvPolicy"] = new CvAnalysisPolicy(store.Settings("general"), settings);
+        return PageView(page, new AdminConfiguration<AdminDocument>(store.Documents(), settings));
     }
 
     private IActionResult ContentPage(string page)

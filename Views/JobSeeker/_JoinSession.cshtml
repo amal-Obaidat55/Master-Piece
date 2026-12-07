@@ -1,0 +1,11 @@
+@model (ExpertBooking Booking, string ButtonStyle)
+@{
+    var booking = Model.Booking;
+}
+<form class="session-join" method="get" action="@Url.Action("Join", "Coaching")">
+  <input type="hidden" name="session" value="@booking.Id">
+  <button class="btn @Model.ButtonStyle" type="submit"
+          data-session-start="@(new DateTimeOffset(booking.StartsUtc).ToUnixTimeMilliseconds())"
+          data-session-end="@(new DateTimeOffset(booking.EndsUtc).ToUnixTimeMilliseconds())"
+          disabled="@(booking.MeetingLinkAt(DateTime.UtcNow) is null)">Join session</button>
+</form>

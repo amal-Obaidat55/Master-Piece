@@ -64,9 +64,7 @@ forms.signup.addEventListener('submit', function (e) {
 });
 
 forms.forgot.addEventListener('submit', function (e) {
-  e.preventDefault();
-  if (!validateForm(forms.forgot)) return;
-  showToast('Email password reset is unavailable here.', 'info');
+  if (!validateForm(forms.forgot)) e.preventDefault();
 });
 
 const authError = $('#auth-error');

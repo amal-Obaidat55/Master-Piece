@@ -1,0 +1,278 @@
+using System.Text.Json;
+using System.Text;
+using System.Text.RegularExpressions;
+using SpeakUp.Localization;
+using SpeakUp.Models;
+
+namespace SpeakUp.Ai;
+
+public sealed record CoachTurn(string? Question, string? Answer, string[]? VideoUrls = null, string? VideoTopic = null,
+    string? ResourceLanguage = null);
+public sealed record CoachSection(string Heading, IReadOnlyList<string> Points);
+public sealed record CoachReply(string Answer, string Language, IReadOnlyList<TrainingVideo> Resources, IReadOnlyList<CoachSection> Sections,
+    string? VideoSearchUrl = null, string? ResourceLanguage = null, string? VideoTopic = null);
+
+public sealed partial class PracticeAi
+{
+    private static readonly JsonSerializerOptions CoachResponseJson = new(JsonSerializerDefaults.Web);
+    private static readonly JsonElement CoachSchema = JsonDocument.Parse("""
+        {
+          "type": "object",
+          "properties": {
+            "area": {"type": "string", "enum": ["cv", "interview", "training", "job_search", "expert", "about", "clarify", "outside"]},
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {"heading": {"type": "string"}, "points": {"type": "array", "items": {"type": "string"}}},
+                "required": ["heading", "points"],
+                "additionalProperties": false
+              }
+            },
+            "topics": {"type": "array", "items": {"type": "string", "enum": ["interview-basics", "self-introduction", "star", "technical", "sql", "delivery", "language-en", "cv", "job-search", "salary"]}}
+          },
+          "required": ["area", "sections", "topics"],
+          "additionalProperties": false
+        }
+        """).RootElement;
+
+    public async Task<CoachReply?> Coach(string question, string preference, string defaultLanguage,
+        IReadOnlyList<CoachTurn> history, CoachCandidateProfile candidate, bool wantsVideo, IReadOnlyList<string> planVideoUrls,
+        CoachVideoSearch videoSearch, CancellationToken token, Func<CoachSection, string, Task>? onSection = null)
+    {
+        var safeQuestion = RemoveContactDetails(question);
+        var language = ExplicitReplyLanguage(question) ?? DetectCoachLanguage(question.Split('\n', 2)[0]) ?? DetectCoachLanguage(question)
+            ?? (preference is "ar" or "en" ? preference : defaultLanguage);
+        var priorVideo = wantsVideo && AnotherVideo().IsMatch(question) ? history.LastOrDefault() : null;
+        var videoLanguage = ExplicitVideoLanguage(question) ??
+            (priorVideo?.ResourceLanguage is "ar" or "en" ? priorVideo.ResourceLanguage : language);
+        // These are complete, known intents. Never infer one from a keyword in a longer request.
+        var starter = question.Trim().TrimEnd('.', '!', '?', '؟').TrimEnd().ToLowerInvariant();
+        if (starter is "hi" or "hello" or "مرحبا" or "مرحبًا" or "مرحباً" or "أهلًا" or "أهلا" or "اهلا" or "السلام عليكم")
+            return CoachScopeReply("about", language);
+        if (starter is "practice an interview question" or "درّبني على سؤال مقابلة" or "دربني على سؤال مقابلة")
+            return CoachStarter(language, "Practice question", "سؤال للتدريب",
+                "Tell me about a time you solved a problem with a team. What did you personally do, and what changed as a result?",
+                "احكيلي عن مشكلة حلّيتها مع فريق. شو عملت إنت تحديدًا، وشو تغيّر نتيجة تدخّلك؟");
+        if (starter is "explain the star method" or "اشرح طريقة star")
+            return CoachStar(language);
+        if (CvVideoRequest().IsMatch(question))
+        {
+            var videos = await videoSearch.Find(["cv"], videoLanguage,
+                history.SelectMany(turn => turn.VideoUrls ?? []).Concat(planVideoUrls), MultipleVideos().IsMatch(question) ? 2 : 1, token);
+            var practice = CoachStarter(language, "Practice with a CV video", "تدرّب مع فيديو عن السيرة الذاتية",
+                "Pick one bullet from your CV. Rewrite it as an action, what you worked on, and the outcome you can verify. Compare the original and revised versions after watching.",
+                "اختار نقطة من سيرتك. أعد صياغتها بفعل واضح، وبشو اشتغلت تحديدًا، وبالنتيجة اللي بتقدر تثبتها. بعد الفيديو قارن الصياغتين وشوف أي وحدة بتبيّن مساهمتك أسرع.");
+            return practice with { Resources = videos.Videos, VideoSearchUrl = videos.SearchUrl, ResourceLanguage = videoLanguage, VideoTopic = "cv" };
+        }
+        if (starter is "suggest a training video" or "اقترح فيديو للتدريب")
+        {
+            var selection = await videoSearch.Find(["interview-basics"], language,
+                history.SelectMany(turn => turn.VideoUrls ?? []).Concat(planVideoUrls), 1, token);
+            var exercise = CoachStarter(language, "Practice with the video", "تدرّب مع الفيديو",
+                "Pause at the first interview question and answer aloud before comparing your answer with the example.",
+                "وقّف الفيديو عند أول سؤال مقابلة، وجاوب بصوتك قبل ما تقارن إجابتك بالمثال.");
+            return exercise with { Resources = selection.Videos, VideoSearchUrl = selection.SearchUrl,
+                ResourceLanguage = language, VideoTopic = "interview-basics" };
+        }
+        var recent = history.TakeLast(6).ToArray();
+        var candidateContext = candidate with
+        {
+            TargetRole = CoachProfileText(candidate.TargetRole, 100),
+            ProfileSummary = CoachProfileText(candidate.ProfileSummary, 300),
+            LatestPracticeRole = CoachProfileText(candidate.LatestPracticeRole, 100),
+            LatestLanguageLevel = candidate.LatestLanguageLevel is "strong" or "developing" or "insufficient"
+                ? candidate.LatestLanguageLevel : null
+        };
+        var sentSections = 0;
+        async Task StreamCompletedSections(string partial)
+        {
+            foreach (var section in CompletedCoachSections(partial).Skip(sentSections))
+            {
+                await onSection!(section, language);
+                sentSections++;
+            }
+        }
+
+        var result = await ollama.Generate<CoachOutput>(CoachSchema, InterviewCoachPolicy.Answer, new
+        {
+            replyLanguage = language, question = safeQuestion, candidate = candidateContext, videoRequest = wantsVideo, videoLanguage,
+            priorVideoTopic = CoachVideoSearch.IsKnownTopic(priorVideo?.VideoTopic) ? priorVideo!.VideoTopic : null,
+            history = recent.Select(turn => new
+            {
+                question = Limit(RemoveContactDetails(turn.Question), 1_200),
+                answer = Limit(RemoveContactDetails(turn.Answer), 1_600)
+            })
+        }, token, outputBudget: 1_650, timeoutSeconds: 105, preferredModel: ollama.CoachModel,
+            onProgress: onSection is null ? null : StreamCompletedSections);
+        var area = result?.Output.Area;
+        if (area is "about" or "clarify" or "outside") return CoachScopeReply(area, language);
+        if (!IsCareerArea(area)) return null;
+        var sections = NormalizeCoachSections(result?.Output.Sections);
+        var answer = CoachPlainText(sections);
+        if (answer.Length == 0) return null;
+
+        var topics = result?.Output.Topics ?? [];
+        if (wantsVideo)
+        {
+            var videoTopics = CoachVideoSearch.IsKnownTopic(priorVideo?.VideoTopic) ? [priorVideo!.VideoTopic!]
+                : topics.Where(CoachVideoSearch.IsKnownTopic).ToArray();
+            if (videoTopics.Length == 0) videoTopics = [area == "cv" ? "cv" : area == "job_search" ? "job-search" : "interview-basics"];
+            var seenUrls = history.SelectMany(turn => (turn.VideoUrls ?? []).Take(3)).Concat(planVideoUrls);
+            var videos = await videoSearch.Find(videoTopics, videoLanguage, seenUrls, MultipleVideos().IsMatch(question) ? 2 : 1, token);
+            if (videos.Videos.Count == 0)
+            {
+                var fallback = language == "ar"
+                    ? "هذا رابط بحث عن فيديوهات مناسبة للموضوع واللغة اللي طلبتها."
+                    : "Use this search link to find videos for the topic and language you requested.";
+                sections = [.. sections, new CoachSection(language == "ar" ? "البحث عن فيديو" : "Find a video", [fallback])];
+                answer = CoachPlainText(sections);
+            }
+            return new(answer, language, videos.Videos, sections, videos.SearchUrl, videoLanguage, videoTopics[0]);
+        }
+
+        var resources = (area is "interview" or "training" && RequestsResource().IsMatch(question) ? topics : [])
+            .Where(topic => topic is "star" or "technical" or "delivery" or "language-en")
+            .Distinct().Take(3).Select(topic => TrainingSchedule.Video(topic, language)).OfType<TrainingVideo>().ToArray();
+        return new(answer, language, resources, sections);
+    }
+
+    private static bool IsCareerArea(string? area) => area is "cv" or "interview" or "training" or "job_search" or "expert";
+
+    private static CoachSection[] CompletedCoachSections(string partial)
+    {
+        var sections = new List<CoachSection?>();
+        var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(partial), isFinalBlock: false, state: default);
+        var inSections = false;
+        string? area = null;
+        while (reader.Read())
+        {
+            if (reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1)
+            {
+                var name = reader.GetString();
+                if (!reader.Read()) break;
+                inSections = name == "sections" && reader.TokenType == JsonTokenType.StartArray;
+                if (name == "area" && reader.TokenType == JsonTokenType.String) area = reader.GetString();
+            }
+            else if (inSections && reader.CurrentDepth == 2 && reader.TokenType == JsonTokenType.StartObject)
+            {
+                if (!JsonDocument.TryParseValue(ref reader, out var complete)) break;
+                using (complete)
+                    sections.Add(complete.RootElement.Deserialize<CoachSection>(CoachResponseJson));
+            }
+        }
+        return IsCareerArea(area) ? NormalizeCoachSections(sections) : [];
+    }
+
+    private static CoachReply CoachStarter(string language, string heading, string arabicHeading, string point, string arabicPoint)
+    {
+        CoachSection[] sections = [new(language == "ar" ? arabicHeading : heading, [language == "ar" ? arabicPoint : point])];
+        return new(CoachPlainText(sections), language, [], sections);
+    }
+
+    private static CoachReply CoachStar(string language)
+    {
+        CoachSection[] sections = language == "ar" ?
+        [
+            new("طريقة STAR", ["الموقف: احكِ وين صارت القصة وليش كانت مهمة. المهمة: وضّح شو كان مطلوب منك. الإجراء: اشرح شو عملت إنت وليش. النتيجة: احكي شو تغيّر، وإذا عندك رقم موثوق اذكره."]),
+            new("مثال افتراضي", ["كان موعد تسليم مشروع الفريق قريب، وملفاتنا كانت موزّعة. كان دوري أوحّد النسخة النهائية. عملت قائمة بالملفات الناقصة ووزّعت مسؤولية مراجعتها، وبعدها راجعت النسخة النهائية مع الفريق. سلّمنا نسخة واحدة بالموعد."]),
+            new("جرّبها", ["اختار موقف حقيقي من شغل أو جامعة أو تطوّع. احكِ الإجابة خلال دقيقة، وخلي أغلب الوقت للخطوات اللي أخذتها شخصيًا."])
+        ] :
+        [
+            new("The STAR method", ["Situation: give the context. Task: say what you owned. Action: explain what you personally did and why. Result: describe what changed. Use a number if you can verify it."]),
+            new("Hypothetical example", ["Our team's project deadline was approaching, and files were scattered. I was responsible for the final submission. I listed the missing files, assigned a reviewer to each, and checked the combined version with the team. We submitted one consolidated version on time."]),
+            new("Try it", ["Pick a real experience from work, school, or volunteering. Give yourself one minute and spend most of it explaining your own actions."])
+        ];
+        return new(CoachPlainText(sections), language, [], sections);
+    }
+
+    private static CoachSection[] NormalizeCoachSections(IReadOnlyList<CoachSection?>? sections) => (sections ?? [])
+        .OfType<CoachSection>()
+        .Select(section => new CoachSection(CleanCoachText(section.Heading, 80),
+            (section.Points ?? []).Select(point => CleanCoachText(point, 720)).Where(point => point.Length > 0).Take(4).ToArray()))
+        .Where(section => section.Heading.Length > 0 && section.Points.Count > 0)
+        .Take(5).ToArray();
+
+    private static string CleanCoachText(string? text, int maximum) =>
+        Limit(CoachMarker().Replace(Whitespace().Replace(CoachUrl().Replace(RemoveContactDetails(text), "").Replace("**", ""), " ").Trim(), ""),
+            maximum);
+
+    private static string? CoachProfileText(string? text, int maximum)
+    {
+        var cleaned = Limit(Whitespace().Replace(CoachUrl().Replace(ContactDetails().Replace(text ?? "", ""), ""), " ").Trim(), maximum);
+        return cleaned.Length == 0 ? null : cleaned;
+    }
+
+    private static string CoachPlainText(IEnumerable<CoachSection> sections) =>
+        string.Join("\n\n", sections.Select(section => section.Heading + "\n" +
+            string.Join("\n", section.Points.Select(point => "- " + point))));
+
+    private static string? DetectCoachLanguage(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        text = CoachUrl().Replace(ContactDetails().Replace(text, ""), "");
+        var arabic = text.Count(character => character is >= '\u0620' and <= '\u063f' or >= '\u0641' and <= '\u064a');
+        var latin = text.Count(character => character is >= 'A' and <= 'Z' or >= 'a' and <= 'z');
+        // Short English terms like STAR or SQL frequently appear inside Arabic questions.
+        return arabic >= 2 && arabic * 2 >= latin ? "ar" : latin > 0 ? "en" : arabic > 0 ? "ar" : null;
+    }
+
+    private static CoachReply CoachScopeReply(string area, string language)
+    {
+        var arabic = language == "ar";
+        var answer = (area, arabic) switch
+        {
+            ("clarify", true) => "شو الجزء اللي بدك مساعدة فيه برحلتك المهنية؟ مثلًا، السيرة، مقابلة، أو متابعة طلب توظيف.",
+            ("clarify", false) => "Which part of your job search would you like help with? For example, your CV, an interview, or following up on an application.",
+            ("about", true) => "أهلًا! بقدر أساعدك بالسيرة والتقديم، تدريب المقابلات، خطة التدريب، البحث عن عمل، والتحضير لجلسة مع خبير.",
+            ("about", false) => "Hi! I can help with CVs and applications, interview practice, training plans, job searches, and preparing for an expert session.",
+            (_, true) => "هالطلب خارج نطاق SpeakUp. بقدر أساعدك بالسيرة والتقديم، المقابلات، التدريب، البحث عن عمل، أو التحضير لجلسة مع خبير.",
+            _ => "This request is outside SpeakUp’s scope. I can help with CVs and applications, interviews, training, job searches, or preparing for an expert session."
+        };
+        return new(answer, language, [], []);
+    }
+
+    private sealed record CoachOutput(string? Area, CoachSection?[]? Sections, string[]? Topics);
+
+    internal static bool WantsCoachVideo(string question, IReadOnlyList<CoachTurn> history) => VideoRequest().IsMatch(question) ||
+        (AnotherVideo().IsMatch(question) && history.LastOrDefault()?.VideoUrls?.Any(url => CoachVideoSearch.ResourceKey(url) is not null) == true);
+
+    private static string? ExplicitVideoLanguage(string question)
+    {
+        var match = VideoLanguageMention().Matches(question).LastOrDefault();
+        return match is null ? null : match.Groups["arabic"].Success ? "ar" : "en";
+    }
+
+    private static string? ExplicitReplyLanguage(string question)
+    {
+        var match = ReplyLanguageMention().Matches(question).LastOrDefault();
+        return match is null ? null : match.Groups["arabic"].Success ? "ar" : "en";
+    }
+
+    [GeneratedRegex(@"\b(?:videos?|youtube|clips?)\b|فيديو|يوتيوب|مقطع", RegexOptions.IgnoreCase)]
+    private static partial Regex VideoRequest();
+
+    [GeneratedRegex(@"^\s*(?:(?:(?:بدي|ممكن|اعطيني|أعطيني|هات)\s+)?(?:كمان\s+)?(?:فيديو(?:هات|ين)?|مقطع|مقاطع)\s+(?:(?:بس\s+)?(?:تكون|يكون)\s+)?(?:عن\s+|في\s+|بال\s*|على\s+)?(?:[Cc][Vv]|السيرة الذاتي[ةه]|السيفي|السي في)|(?:please\s+)?(?:suggest\s+|give me\s+)?(?:more\s+)?videos?\s+(?:on|about|for)\s+(?:my\s+|a\s+)?(?:cv|résumé|resume)(?:\s+writing)?)(?:\s+(?:please|in (?:Arabic|English)|بالعربي(?:ة)?|بال[إأا]نجليزي(?:ة)?))?[\s.!?؟]*$", RegexOptions.IgnoreCase)]
+    private static partial Regex CvVideoRequest();
+
+    [GeneratedRegex(@"\b(?:videos|clips)\b|فيديوهات|فيديوين|مقاطع|فيديوات", RegexOptions.IgnoreCase)]
+    private static partial Regex MultipleVideos();
+
+    [GeneratedRegex(@"^\s*(?:(?:(?:طيب|تمام)\s+)?(?:اعطيني|هات|بدي)\s+)?(?:غيره|غيرها|واحد ثاني|واحد تاني|كمان واحد|شي ثاني|شي تاني|شيء آخر|another(?: one)?|one more|a different one|something else)(?:\s+(?:please|(?:باللغة\s+)?ب?العربي(?:ة)?|ب?ال[إأا]نجليزي(?:ة)?|in (?:Arabic|English)))?[\s؟?.!]*$", RegexOptions.IgnoreCase)]
+    private static partial Regex AnotherVideo();
+
+    [GeneratedRegex(@"(?<arabic>\bin Arabic\b|\bArabic[- ]language\b|\bArabic\s+(?:videos?|clips?)\b|بالعربي(?:ة)?|باللغة العربية|فيديو\s+عربي)|(?<english>\bin English\b|\bEnglish[- ]language\b|\bEnglish\s+(?:videos?|clips?)\b|بال[إأا]نجليزي(?:ة)?|باللغة ال[إأا]نجليزية|فيديو\s+[إأا]نجليزي)", RegexOptions.IgnoreCase)]
+    private static partial Regex VideoLanguageMention();
+
+    [GeneratedRegex(@"(?:\b(?:answer|reply|respond|explain)\s+(?:me\s+)?in\s+|(?:جاوبني|ردّ?|اشرحلي)\s+)(?:(?<arabic>Arabic|بالعربي(?:ة)?)|English|بال[إأا]نجليزي(?:ة)?)", RegexOptions.IgnoreCase)]
+    private static partial Regex ReplyLanguageMention();
+
+    [GeneratedRegex(@"(?:videos?|links?|resources?|guides?|youtube)\b|فيديو|يوتيوب|روابط|رابط|مصادر|شاهد|أحضر|احضر|اتفرج|دليل", RegexOptions.IgnoreCase)]
+    private static partial Regex RequestsResource();
+
+    [GeneratedRegex(@"(?:https?://|www\.)\S+", RegexOptions.IgnoreCase)]
+    private static partial Regex CoachUrl();
+
+    [GeneratedRegex(@"^(?:#{1,6}|[-*•]|\d+[.)])\s+")]
+    private static partial Regex CoachMarker();
+}

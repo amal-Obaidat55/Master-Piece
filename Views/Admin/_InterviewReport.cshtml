@@ -1,0 +1,76 @@
+@model AdminReport
+@{
+    var interview = Model.Interview;
+    var feedback = new[] {
+        (Title: "Strengths", Items: AdminReport.Lines(Model.Strengths)),
+        (Title: "Areas to improve", Items: AdminReport.Lines(Model.Improvements)),
+        (Title: "Recommendations", Items: AdminReport.Lines(Model.Recommendations))
+    };
+    string Score(decimal? value) => value is decimal score ? $"{score:0.#}/100" : "—";
+}
+<div class="page-head">
+  <div class="page-head__title">
+    <a class="link small" href="/Admin/admin-interviews.html">← Back to interviews</a>
+    <h1 class="h1">@interview.Title</h1>
+    <p class="lead">@interview.Candidate · @AdminText.Label(interview.Type) · @AdminText.Date(interview.Created)</p>
+  </div>
+  <span class="pill @AdminText.Style(interview.Status)">@AdminText.Label(interview.Status)</span>
+</div>
+<section class="panel" aria-labelledby="admin-report-summary">
+  <div class="panel__head"><h2 class="h3" id="admin-report-summary">Interview report</h2><strong>@Score(interview.Score)</strong></div>
+  <div class="panel__body" dir="auto">
+    <p>@(Model.Summary ?? "No summary was saved for this interview.")</p>
+    @if (!string.IsNullOrWhiteSpace(Model.AiModel)) { <p class="muted small">Model: @Model.AiModel</p> }
+  </div>
+</section>
+@foreach (var group in feedback.Where(group => group.Items.Count > 0))
+{
+  <section class="panel">
+    <div class="panel__head"><h2 class="h3">@group.Title</h2></div>
+    <div class="panel__body"><ul class="bullets">
+      @foreach (var line in group.Items) { <li dir="auto">@line</li> }
+    </ul></div>
+  </section>
+}
+@if (Model.Scores.Count > 0)
+{
+  <section class="panel" aria-labelledby="admin-report-scores">
+    <div class="panel__head"><h2 class="h3" id="admin-report-scores">Score breakdown</h2></div>
+    <div class="panel__body panel__body--flush table-wrap">
+      <table class="table"><thead><tr><th>Criterion</th><th>Score</th><th>Feedback</th></tr></thead><tbody>
+        @foreach (var item in Model.Scores)
+        {
+          <tr><td data-label="Criterion">@AdminText.Label(item.Name)</td><td data-label="Score">@Score(item.Score)</td><td data-label="Feedback" dir="auto">@(item.Feedback ?? "—")</td></tr>
+        }
+      </tbody></table>
+    </div>
+  </section>
+}
+@if (Model.Answers.Count > 0)
+{
+  <section class="panel" aria-labelledby="admin-report-answers">
+    <div class="panel__head"><h2 class="h3" id="admin-report-answers">Questions and answers</h2></div>
+    <div class="panel__body">
+      @foreach (var answer in Model.Answers)
+      {
+        <details class="panel">
+          <summary class="panel__head"><strong dir="auto">@answer.Question</strong><span>@Score(answer.Score)</span></summary>
+          <div class="panel__body" dir="auto">
+            @if (answer.RecordingId is int recording)
+            {
+              <audio controls preload="none" src="@Url.Action("InterviewRecording", "Admin", new { answer = recording })"></audio>
+            }
+            @if (answer.ReviewText is { } response) { <p>@response</p> }
+            else if (answer.RecordingId is null) { <p>No answer saved.</p> }
+            @if (!string.IsNullOrWhiteSpace(answer.Feedback)) { <p><strong>Feedback</strong> @answer.Feedback</p> }
+            @if (answer.HasStarEvidence)
+            {
+              var parts = new[] { ("Situation", answer.Situation), ("Task", answer.Task), ("Action", answer.Action), ("Result", answer.Result) };
+              <dl>@foreach (var (label, value) in parts.Where(part => !string.IsNullOrWhiteSpace(part.Item2))) { <dt>@label</dt><dd>@value</dd> }</dl>
+            }
+          </div>
+        </details>
+      }
+    </div>
+  </section>
+}

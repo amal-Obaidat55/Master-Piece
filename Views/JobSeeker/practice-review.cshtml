@@ -1,0 +1,34 @@
+@model PracticeRoom
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Practice review — SpeakUp</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <main class="page" id="main">
+    <section class="panel" aria-labelledby="review-heading">
+      <div class="panel__body stack">
+        <h1 class="h1" id="review-heading">Your answers are saved</h1>
+        <p>@Model.Interview.Title</p>
+        <p role="status">@(TempData["PageMessage"] as string ?? "Your report is pending. Generate it using your saved answers.")</p>
+        <div class="row">
+          <form method="post" action="/Job%20seeker/retry-practice-review">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="interview" value="@Model.Interview.Id">
+            <button class="btn btnAccent" type="submit">Generate report</button>
+          </form>
+          <a class="btn btnOutline" href="/Job%20seeker/history.html">Back to interviews</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  @if (User.IsInRole("job_seeker"))
+  {
+    @await Html.PartialAsync("_InterviewCoachLauncher")
+  }
+</body>
+</html>

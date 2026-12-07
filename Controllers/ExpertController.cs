@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace SpeakUp.Controllers;
 
 [Route("Expert")]
-public class ExpertController(Profiles profiles, AdminStore admin, ExpertStore experts) : SiteController
+public class ExpertController(Profiles profiles, AdminStore admin, ExpertStore experts, JobSeekerStore seeker) : SiteController
 {
     [HttpGet("")]
     public IActionResult Index() => RedirectToAction(nameof(Page), new { page = "expert-dashboard" });
@@ -25,6 +25,11 @@ public class ExpertController(Profiles profiles, AdminStore admin, ExpertStore e
         }
         if (page is "expert-profile" or "book-a-session")
         {
+            if (page == "book-a-session" && User.IsInRole("job_seeker") && !seeker.Journey(UserId).Unlocked)
+            {
+                TempData["PageMessage"] = "Finish your preparation journey before booking with an expert.";
+                return LocalRedirect("/Job%20seeker/" + seeker.Journey(UserId).NextPage);
+            }
             var id=expert ?? (User.IsInRole("expert") ? UserId : experts.Directory().FirstOrDefault()?.Id);
             if (id is null) return RedirectToAction(nameof(Page),new { page="find-experts" });
             var card=experts.Find(id.Value,page=="expert-profile" && User.IsInRole("expert") && UserId==id);

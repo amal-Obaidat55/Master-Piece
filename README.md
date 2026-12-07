@@ -82,7 +82,7 @@ SpeakUp AI provides a modern and user-friendly interface with:
 
 ### Installation
 
-1. In SQL Server Management Studio, connect to `localhost`. Run `SQLQuery1.sql` only if the `SpeakUpAI` database does not exist. Run `Sql/MvcSetup.sql`, `Sql/AdminSetup.sql`, `Sql/ExpertSetup.sql`, `Sql/EmployerSetup.sql`, and `Sql/JobSeekerSetup.sql` in that order to prepare the existing database.
+1. In SQL Server Management Studio, connect to `localhost`. Run `SQLQuery1.sql` only if the `SpeakUpAI` database does not exist. Run `Sql/MvcSetup.sql`, `Sql/AdminSetup.sql`, `Sql/ExpertSetup.sql`, `Sql/EmployerSetup.sql`, `Sql/JobSeekerSetup.sql`, and `Sql/ApplicationJourneySetup.sql` in that order to prepare the existing database. Run `Sql/ApplicationJourneySetup.sql` when upgrading an already prepared database to enable application details and follow-ups.
 2. For a named SQL Server instance or a different database, put your connection string in `ConnectionStrings:SpeakUp` in `appsettings.Local.json`, or set the `ConnectionStrings__SpeakUp` environment variable.
 3. From the repository folder, start the MVC project.
 
@@ -100,13 +100,78 @@ dotnet run --project SpeakUp.csproj -- --set-password admin@speakup.example.com
 
 Sample employer and expert accounts are `sara.hr@example.com` and `maya.expert@example.com`. The sign-in form routes each account to its own workspace.
 
+### Local CV analysis with Ollama
+
+Run the current `Sql/JobSeekerSetup.sql` on existing databases before starting the updated application. The upgrade also lets saved CV reports stay in CV history after their original files are deleted.
+
+Start Ollama on the same machine as SpeakUp to enable optional CV wording edits. SpeakUp connects to Ollama on port 11434 with no API key or per-request charges. The evidence check and Word export also run locally when the model is unavailable.
+
+```powershell
+ollama pull qwen3.5:9b-q4_K_M
+dotnet run --project SpeakUp.csproj --urls http://localhost:5050
+```
+
+From **CV analyzer**, upload a CV and paste a job posting. The report shows the scoring calculation and the original excerpts for each evaluated requirement. Open **Optimized CV**, review the applied wording edits, and use **Download Word (.docx)** to export the editable draft. The report identifies Ollama when a model edit was accepted. When the configured model is missing, SpeakUp can use the installed `qwen3.5:4b` fallback. To always use the smaller model, set `Ollama__Model=qwen3.5:4b`.
+
+### Local interview setup
+
+The interview uses Ollama `qwen3.5:4b` by default for opening questions, follow-ups and coaching reports. Set `Ollama__InterviewModel` to another installed local model if needed. The CV review can be started without a job posting. Add a posting for a job-specific fit score.
+
+Interview Coach can suggest additional Arabic or English videos from a selection of career resources and link to a topic search on YouTube. To include live video results in the chat, enable YouTube Data API v3 in Google Cloud and set `YouTube:ApiKey` in .NET user secrets or `YouTube__ApiKey` in the server environment. The service sends only a predefined topic and language to YouTube. It filters the returned videos against the account's training plan and recent recommendations before displaying them.
+
+Run the current `Sql/JobSeekerSetup.sql` on an existing database before deploying the communication report. The upgrade adds nullable fields for delivery measurements and communication feedback. Use the language button in the site navigation to switch the platform between English and Arabic. The language selected in interview setup is used for the session's questions, coaching feedback and language exercises.
+
+For spoken interview questions, install [Edge-TTS](https://github.com/rany2/edge-tts) with Python 3.9 or newer on the SpeakUp server. Edge-TTS sends the question text to Microsoft's online speech service. The room reads questions aloud when the option is enabled, and **Hear it again** plays the current question on demand.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+SpeakUp uses `.venv` in its content root when available. If Python is installed elsewhere, set `EdgeTts__Python` to its executable. English defaults to `en-US-JennyNeural` and Arabic to `ar-JO-SanaNeural`. Set `EdgeTts__Voices__ar` or `EdgeTts__Voices__en` to change either voice. For a custom interview language, set the voice under its language code.
+
+When reading is enabled, the room prepares audio for the first question in the lobby and prepares each follow-up while loading the next question. Edge-TTS reads mixed Arabic and English questions in one pass with `en-US-AvaMultilingualNeural`, configurable with `EdgeTts__ArabicMixedVoice`. Arabic-only questions use the Arabic locale selected for the interview. The default Arabic voice is Jordanian, and Egyptian, Saudi, and UAE Arabic locales have their own defaults.
+
+For automatic voice transcription, place the `whisper.cpp` CLI in `.venv/whisper/Release` and a multilingual model in `.venv/whisper`. SpeakUp prefers `ggml-small-q5_1.bin` for previews and can use `ggml-base-q5_1.bin`. With local CLI transcription, install [Whisper Large-v3 Turbo Q5](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) in `.venv/whisper` to use it automatically for final Arabic transcripts. Use `Whisper__ArabicModel` for a separate Arabic model path or `Whisper__Model` to override the general model. A local [whisper.cpp server](https://github.com/ggml-org/whisper.cpp/blob/master/examples/server/README.md) can also handle transcription with the model it has loaded. Use a loopback address and leave file conversion disabled. The room displays a preliminary transcript during recording and updates it after the candidate stops. The candidate can correct the transcript before sending the answer for analysis.
+
+```powershell
+whisper-server --host 127.0.0.1 --port 8091 -m /path/to/ggml-base-q5_1.bin -l auto --no-gpu
+$env:Whisper__Endpoint = 'http://127.0.0.1:8091/inference'
+dotnet run --project SpeakUp.csproj --urls http://localhost:5050
+```
+
+If transcription is unavailable, candidates can use typed answers or supply a transcript alongside a recording. Serve the deployed interview room over HTTPS for microphone access.
+
+The browser estimates speaking time, pauses and pitch variation for recorded answers. Follow-ups use the answer and the available delivery cues. The communication report shows separate language and speaking feedback, including an estimated speaking pace when a transcript is available. The training plan adds language and speaking exercises with videos for the selected interview language.
+
+### Optional OpenAI interview setup
+
+Company research in the CV analyzer uses locally installed Ollama (`Ollama:Model`) and public company/posting pages plus Bing RSS snippets; CV text is never included in web searches. Search snippets are filtered against the company and role. LinkedIn job descriptions are used only when the exact page exposes matching employer and role metadata; a public matching post summary can inform the brief but is not imported as a job description. Private or unverifiable posts require pasting the description. Interview setup uses OpenAI web search when configured and falls back to this local research path if the request fails. Keep the site URL and LinkedIn job link accurate so the sources can be checked.
+
+Run the updated `Sql/JobSeekerSetup.sql` on existing databases before deploying; it adds the interview context field and updates the preparation journey. After the first practice interview, candidates complete 100% of its training plan, take a follow-up interview, and compare the scores. A follow-up below 75% creates a new plan with different exercises and repeats the cycle. A score of 75% or higher unlocks expert booking and job applications. The CV analysis result links to a prefilled interview setup with its CV, job description, company, website, and LinkedIn URL. Research failure does not prevent practice with a pasted description. Restart the application after rebuilding.
+
+For AI interview practice features in a Development run, set the API key from the project directory using .NET User Secrets.
+
+```powershell
+dotnet user-secrets set "OpenAI:ApiKey" "<your OpenAI API key>"
+dotnet run --project SpeakUp.csproj --urls http://localhost:5050
+```
+
+For deployment, provide `OPENAI_API_KEY` through the hosting environment's secret settings. Model IDs can be configured with `OpenAI__TextModel` and `OpenAI__TranscriptionModel`. The defaults are `gpt-6.2-sol` and `gpt-transcribe`. The server calls the Responses and Audio Transcriptions endpoints. API access and billing must be enabled for the project that owns the key.
+
+Use a sample CV and an example job description to verify the integration. Open **Practice for this job**, enter the real interview date and start a mock interview. A follow-up should build on the previous answer. The report should show audio playback, the transcript, evidence from the answer, STAR excerpts, and coaching scores. The Training Plan should show exercises and videos scheduled before the interview date.
+
+Interview generation and review use the selected job context, optional CV text, and interview answers. The UI discloses OpenAI processing for these actions. The server removes email addresses and obvious phone numbers from text inputs. Recorded audio is sent for transcription. Use synthetic data for demonstrations and serve the deployed interview room over HTTPS for microphone access.
+
 ### Admin workspace
 
 Sign in as an admin and open `/Admin/admin.html`. The existing admin screens read and update the SQL records for users, interviews, question bank and preview, interview options, scoring, schedules, the CV review queue, site content, access controls and platform settings.
 
 The dashboard has interview filters, status and type charts, a paged details table, CSV export, and Quick Actions with summaries across the admin workspace.
 
-Question previews use the saved question bank. Report regeneration uses saved answers and, when published and applicable, the scoring criteria. Notifications are delivered inside SpeakUp. Email reset is deferred.
+Run the current `Sql/MvcSetup.sql` on existing databases to add email confirmation, password reset, and notification email queue fields. In **Admin → Platform settings → Email delivery**, enter your SMTP provider's STARTTLS hostname and port, sender address, credentials if required, and the site URL that recipients can open. Enable delivery and use **Send a test email to me** to verify it. New self-service signups require a six-digit email confirmation code that expires after 24 hours. Signing in with the correct password on a pending account resends the code at most once per minute. Password reset links expire after one hour. New in-app notifications are also queued for email delivery. Persist the ASP.NET Data Protection key ring across restarts and replicas so the saved SMTP password and outstanding links remain usable.
+
+Question previews use the saved question bank. Standard report regeneration uses saved answers and, when published and applicable, the scoring criteria. Notifications are delivered inside SpeakUp. Email reset is deferred.
 
 ### Project structure
 
@@ -119,9 +184,9 @@ Account registration, sign-in, all three role workspaces, and the admin workspac
 
 ### Job seeker workspace
 
-Practice questions come from the local question bank. Practice sessions, written answers, recordings, reports and training progress are saved to SQL Server. Typed-answer scores measure response length. Voice answers can be played back from the report. Due reminders appear in SpeakUp when the candidate visits the workspace.
+The mock interview uses an analyzed CV, role, level and job description. SpeakUp saves each answer with the next question as the interview progresses. Completed reports link to their own dated exercises and vetted videos. The current plan is the latest completed mock interview tied to an analyzed CV and at least one answer. Mark every task complete to unlock expert booking and applications. Job recommendations use documented CV evidence and, for a related role with a scored practice report, blend 85% CV fit with 15% practice performance. The percentage is a preparation estimate.
 
-The CV analyzer reads text-based PDF, DOCX, and UTF-8 TXT files. It compares the CV text against the job description and saves keyword matches and formatting suggestions. The existing job and expert booking screens use their own SQL workflows.
+The CV analyzer reads text-based PDF, DOCX, and UTF-8 TXT files. The evidence check distinguishes demonstrated, partial, listed, and missing evidence from the extracted CV and applies a fixed scoring formula. Must-have qualifications carry a weight of 3, responsibilities a weight of 2, and preferred qualifications a weight of 1. Document checks report text extraction, recognizable headings, and detectable DOCX layout features. Optimize CV applies wording edits verified against the original text and exports the entire editable draft as a new Word file. A compatible Word original retains its formatting. PDF, TXT, and complex Word edits export with a clean Word layout. Historical results retain their original scores and can be analyzed again with the current rubric.
 
 ### Expert workspace
 
@@ -150,10 +215,7 @@ Save a company profile, publish a job, and follow applications in Applicants and
 
 ## 🔮 Future Improvements
 
-- Integrate AI services for CV analysis and interview feedback.
-- Add voice recording and speech analysis.
-- Develop real-time interview simulations.
-- Generate personalized interview questions.
+- Develop live conversational audio for interview simulations.
 - Extend SQL-backed workflows to the remaining demo features.
 - Add multilingual support.
 - Improve accessibility and user experience.

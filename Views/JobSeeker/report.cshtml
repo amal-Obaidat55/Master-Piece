@@ -1,5 +1,9 @@
 @model AdminReport
-@{ var reportScore = Model.Interview.Score?.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture) ?? "—"; }
+@{
+  var reportScore = Model.Interview.Score?.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture) ?? "—";
+  var reportPercentage = Model.Interview.Score.HasValue ? reportScore + "%" : reportScore;
+  var firstReviewed = Model.Answers.FirstOrDefault(answer => !string.IsNullOrWhiteSpace(answer.ReviewText) || answer.RecordingId.HasValue);
+}
 <!doctype html>
 <html lang="en" dir="ltr">
 
@@ -15,7 +19,7 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/report.css">
+  <link rel="stylesheet" href="../css/report.css" asp-append-version="true">
   <script>
     document.documentElement.classList.add('js');
     try {
@@ -133,9 +137,6 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -154,6 +155,8 @@
             <p class="lead">@AdminText.Label(Model.Interview.Type) · @Model.Interview.Candidate · @AdminText.Date(Model.Interview.Created,"MMM d, yyyy, h:mm tt")</p>
           </div>
           <div class="page-head__actions no-print">
+            @if (User.IsInRole("job_seeker"))
+            { <a class="btn btnOutline" href="dashboard.html#practice-comparison">Compare last two interviews</a> }
             <button class="btn btnOutline" type="button" data-print><svg class="icon" aria-hidden="true">
                 <use href="#i-download" />
               </svg> Save as PDF</button>
@@ -166,15 +169,25 @@
         <div class="rep">
           <section class="panel rep__score" aria-labelledby="t-overall">
             <div class="panel__body rep__score-in">
-              <div class="ring ring--lg ring--ok" style="--v:@(reportScore == "—" ? "0" : reportScore)" role="img" aria-label="Score @reportScore"><svg
+              <div class="ring ring--lg ring--ok" style="--v:@(reportScore == "—" ? "0" : reportScore)" role="img" aria-label="Score @reportPercentage"><svg
                   viewBox="0 0 120 120" aria-hidden="true">
                   <circle class="ring__track" cx="60" cy="60" r="52" pathLength="100" />
                   <circle class="ring__fill" cx="60" cy="60" r="52" pathLength="100" />
-                </svg><span class="ring__label">@reportScore</span></div>
+                </svg><span class="ring__label ring__label--percentage" dir="ltr">@reportPercentage</span></div>
               <div class="stack" style="--gap:10px">
                 <h2 class="h2" id="t-overall">Overall score</h2>
 
 <p><span class="pill @AdminText.Style(Model.Interview.Status)">@AdminText.Label(Model.Interview.Status)</span></p>
+      @if (Model.AiModel is not null)
+      {
+        <p class="small muted">AI coaching feedback for interview practice</p>
+      }
+      @if (Model.Scores.Any(item => item.Name == "Accuracy and completeness"))
+      {
+        <p class="small muted">@(UiLanguage.IsArabic(UiLanguage.Current(Context))
+            ? "تقييم الإجابة يركّز على صحتها وارتباطها بالسؤال. التفاصيل والترتيب بينحسبوا لما يكونوا مطلوبين."
+            : "Answer grades prioritize correctness and relevance. Detail and structure count when the question calls for them.")</p>
+      }
       <p class="prose muted">@Model.Summary</p>
 
               </div>
@@ -225,6 +238,8 @@
           </section>
         </div>
 
+        @await Html.PartialAsync("./_InterviewCommunication.cshtml", Model)
+
         <section class="panel answers" aria-labelledby="t-ans">
           <div class="panel__head">
             <h2 class="panel__title" id="t-ans">Question by question</h2>
@@ -233,30 +248,54 @@
           <div class="panel__body">
 @for (var index=0; index<Model.Answers.Count; index++) {
       var item=Model.Answers[index];
+      var expanded = ReferenceEquals(item, firstReviewed);
       var score=item.Score?.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture);
       <div class="qa">
-        <button class="qa__btn" type="button" aria-expanded="false" aria-controls="qa-@index">
+        <button class="qa__btn" type="button" aria-expanded="@(expanded ? "true" : "false")" aria-controls="qa-@index">
           <span class="qa__n">@(index+1)</span><span class="qa__q">@item.Question</span>
           <div class="ring ring--sm ring--ok" style="--v:@(score ?? "0")" role="img" aria-label="Score @(score ?? "unavailable")">
             <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring__track" cx="60" cy="60" r="52" pathLength="100" />
             <circle class="ring__fill" cx="60" cy="60" r="52" pathLength="100" /></svg><span class="ring__label">@(score ?? "—")</span>
           </div><svg class="icon qa__chev" aria-hidden="true"><use href="#i-chevron-down" /></svg>
         </button>
-        <div class="qa__body" id="qa-@index"><div><div class="qa__inner">
+        <div class="qa__body @(expanded ? "is-open" : "")" id="qa-@index"><div><div class="qa__inner">
           <div class="qa__col"><span class="qa__label">Your answer</span><div class="qa__box">
-            @if (item.RecordingId is int recording) { <audio controls preload="none" src="/Job%20seeker/practice-recording?answer=@recording"></audio> }
-            else { @(item.Answer ?? "—") }
-          </div></div>
-          <div class="qa__col"><span class="qa__label">Practice feedback</span><div class="qa__box qa__box--ai">@(item.Feedback ?? "—")</div>
-            @if (item.Answer is not null && Model.Interview.Type == "behavioral")
+            @if (item.RecordingId is int recording)
             {
-              var parts = new[] { ("Situation", item.Situation), ("Task", item.Task), ("Action", item.Action), ("Result", item.Result) };
-              <details class="qa__suggest"><summary>Review the STAR structure</summary>
-                <div class="qa__box"><ul>
-                  @foreach (var (label, value) in parts)
-                  { <li><strong>@label</strong> @(value ?? "—")</li> }
-                </ul><p class="small muted">Label each part of your answer to record it here.</p></div>
-              </details>
+              <audio controls preload="none" src="/Job%20seeker/practice-recording?answer=@recording"></audio>
+            }
+            @if (item.Transcript is not null && item.Transcript != item.Answer)
+            { <p><strong>Transcript</strong></p><p dir="auto" translate="no">@item.Transcript</p> }
+            @if (item.Answer is not null) { <p dir="auto" translate="no">@item.Answer</p> }
+            else if (item.Transcript is null && item.RecordingId is null) { <p>—</p> }
+          </div></div>
+          <div class="qa__col"><span class="qa__label">Practice feedback</span><div class="qa__box qa__box--ai" dir="auto">@(item.Feedback ?? "—")</div>
+            @if (item.Evidence is not null) { <p class="small muted">From your answer</p><blockquote class="qa__box" dir="auto">@item.Evidence</blockquote> }
+            @if ((item.RecordingId.HasValue || !string.IsNullOrWhiteSpace(item.ReviewText)) &&
+                 (item.HasStarEvidence || InterviewStar.Applies(Model.Interview.Type, item.Question)))
+            {
+              <section class="qa__box qa__star" aria-labelledby="star-@index">
+                <h3 class="qa__label" id="star-@index">STAR analysis</h3>
+                @if (string.IsNullOrWhiteSpace(item.ReviewText))
+                { <p class="small muted">A transcript or typed answer is needed to review STAR.</p> }
+                else
+                {
+                  var parts = new[] { ("Situation", item.Situation, "Describe the context."), ("Task", item.Task, "Name your goal or responsibility."),
+                                      ("Action", item.Action, "Explain what you did."), ("Result", item.Result, "Say what happened afterward.") };
+                  <dl>
+                    @foreach (var (label, value, tip) in parts)
+                    {
+                      <div>
+                        <dt>@label</dt>
+                        @if (!string.IsNullOrWhiteSpace(value))
+                        { <dd dir="auto" translate="no">@value</dd> }
+                        else
+                        { <dd class="small muted"><span>No supporting excerpt.</span> <span>@tip</span></dd> }
+                      </div>
+                    }
+                  </dl>
+                }
+              </section>
             }
           </div>
         </div></div></div>
@@ -269,6 +308,7 @@
         <section class="panel" aria-labelledby="t-next">
           <div class="panel__head">
             <h2 class="panel__title" id="t-next">Your next steps</h2>
+            @if (User.IsInRole("job_seeker")) { <a class="link no-print" href="ai-training-plan.html?interview=@Model.Interview.Id">Open your training plan</a> }
           </div>
           <div class="panel__body">
 <ul class="bullets">

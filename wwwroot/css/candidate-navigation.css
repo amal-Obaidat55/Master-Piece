@@ -41,7 +41,7 @@ body[data-audience="candidate"] .app-main {
 }
 
 .candidate-nav__brand { white-space: nowrap; }
-.candidate-nav__links { display: flex; min-width: 0; align-items: center; gap: 4px; overflow: hidden; }
+.candidate-nav__links { display: flex; min-width: 0; align-items: center; gap: 4px; }
 .candidate-nav__link {
   display: inline-flex;
   flex: none;
@@ -61,9 +61,34 @@ body[data-audience="candidate"] .app-main {
 .candidate-nav__link.is-active { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 17%, transparent); background: color-mix(in srgb, var(--brand-soft) 76%, var(--surface)); }
 .candidate-nav__link.is-active .icon { opacity: 1; }
 
-.candidate-nav__actions { display: flex; align-items: center; gap: 10px; }
-.candidate-nav__cta { gap: 8px; padding-inline: 17px; white-space: nowrap; box-shadow: 0 8px 18px rgba(101, 28, 155, .16); }
-.candidate-nav__cta .icon { width: 16px; height: 16px; }
+.candidate-nav__more { position: relative; }
+.candidate-nav__more summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+  list-style: none;
+  border-color: var(--line);
+}
+.candidate-nav__more[open] summary { color: var(--brand); background: var(--brand-soft); }
+.candidate-nav__more summary .icon { display: block; width: 21px; height: 21px; opacity: 1; }
+.candidate-nav__more summary::-webkit-details-marker { display: none; }
+.candidate-nav__menu {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-end: 0;
+  display: grid;
+  min-width: min(220px, 80vw);
+  max-height: min(70dvh, 480px);
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(37, 10, 65, .15);
+}
 body[data-audience="candidate"] .topbar {
   position: fixed;
   inset: 82px 0 auto;
@@ -89,9 +114,13 @@ body[data-audience="candidate"] .page { max-width: 1440px; padding: 34px clamp(2
   .candidate-nav { grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; height: 74px; padding-inline: 24px; }
   .candidate-nav__link { gap: 6px; padding: 9px 10px; font-size: 13px; }
   .candidate-nav__link .icon { display: none; }
-  .candidate-nav__cta { padding-inline: 13px; }
   body[data-audience="candidate"] .topbar { inset-block-start: 74px; padding-inline: 24px; }
   body[data-audience="candidate"] .page { padding: 30px 24px 72px; }
+}
+
+@media (max-width: 800px) {
+  .candidate-nav__links .candidate-nav__link > span { display: none; }
+  .candidate-nav__links .candidate-nav__link .icon { display: block; }
 }
 
 @media (max-width: 680px) {
@@ -99,11 +128,8 @@ body[data-audience="candidate"] .page { max-width: 1440px; padding: 34px clamp(2
   .candidate-nav { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; height: 68px; padding: 10px 16px; }
   .candidate-nav__brand { gap: 7px; font-size: 18px; }
   .candidate-nav__brand .brandMark { width: 28px; height: 28px; }
-  .candidate-nav__link { padding: 9px 10px; }
-  .candidate-nav__link span { display: none; }
-  .candidate-nav__link .icon { display: inline-block; }
-  .candidate-nav__cta { width: 40px; height: 40px; justify-content: center; padding: 0; }
-  .candidate-nav__cta span { display: none; }
+  .candidate-nav__links { justify-content: center; }
+  .candidate-nav__links .candidate-nav__link { padding-inline: clamp(6px, 2vw, 10px); }
   body[data-audience="candidate"] .topbar { inset-block-start: 68px; padding-inline: 16px; }
   body[data-audience="candidate"] .page { padding: 24px 16px 56px; }
   body[data-audience="candidate"] .booking-flow-layout,
@@ -112,6 +138,10 @@ body[data-audience="candidate"] .page { max-width: 1440px; padding: 34px clamp(2
   body[data-audience="candidate"] .booking-detail-form,
   body[data-audience="candidate"] .booking-confirm-card { padding: 20px; }
   body[data-audience="candidate"] .booking-confirm-grid { gap: 10px; }
+}
+
+@media (max-width: 400px) {
+  .candidate-nav__brand .brandName { display: none; }
 }
 
 /* Keep card surfaces familiar; add a restrained glass finish and violet light. */
@@ -249,17 +279,15 @@ body[data-audience="candidate"] .expert-card > *,
 body[data-audience="candidate"] .session-card > *,
 body[data-audience="candidate"] .training-day > *,
 body[data-audience="candidate"] .notification-item > * { position: relative; z-index: 1; }
-body[data-audience="candidate"] .job-card:nth-child(3n+2) {
-  color: #fff;
+body[data-audience="candidate"] .page .job-card { background: var(--surface); }
+body[data-audience="candidate"] .job-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   background: linear-gradient(125deg, #8d3eea, #6822b9);
-  border-color: #7628c7;
 }
-body[data-audience="candidate"] .job-card:nth-child(3n+2) h3,
-body[data-audience="candidate"] .job-card:nth-child(3n+2) .muted { color: #fff; }
-body[data-audience="candidate"] .job-card:nth-child(3n+2) .badge { color: #fff; background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); }
-body[data-audience="candidate"] .job-card:nth-child(3n+2) .btnOutline,
-body[data-audience="candidate"] .job-card:nth-child(3n+2) .iconBtn { color: #fff; border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.1); }
-body[data-audience="candidate"] .job-card:nth-child(3n+2)::after,
+body[data-audience="candidate"] .job-card::after,
 body[data-audience="candidate"] .expert-card:nth-child(odd)::after,
 body[data-audience="candidate"] .session-card:nth-child(odd)::after,
 body[data-audience="candidate"] .notification-item:nth-child(odd)::after {
@@ -274,8 +302,28 @@ body[data-audience="candidate"] .notification-item:nth-child(odd)::after {
   border-radius: 50%;
   box-shadow: 0 0 0 12px color-mix(in srgb, var(--brand) 6%, transparent), 0 0 0 25px color-mix(in srgb, var(--brand) 3%, transparent);
 }
-body[data-audience="candidate"] .job-card:nth-child(3n+2)::after { border-color: rgba(255,255,255,.25); box-shadow: 0 0 0 12px rgba(255,255,255,.08), 0 0 0 25px rgba(255,255,255,.04); }
-body[data-audience="candidate"] .job-card:hover { box-shadow: 0 14px 28px rgba(55, 21, 82, .11); }
+body[data-audience="candidate"] .job-card::before,
+body[data-audience="candidate"] .job-card::after {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .38s ease;
+}
+body[data-audience="candidate"] .job-card :is(h3, .muted, .badge, .btnOutline, .iconBtn) {
+  transition: color .38s ease, background-color .38s ease, border-color .38s ease;
+}
+
+@media (hover: hover) {
+  body[data-audience="candidate"] .page .job-card:hover {
+    color: #fff;
+    border-color: #7628c7;
+    box-shadow: 0 14px 28px rgba(55, 21, 82, .11);
+  }
+  body[data-audience="candidate"] .page .job-card:hover::before { opacity: 1; }
+  body[data-audience="candidate"] .page .job-card:hover :is(h3, .muted) { color: #fff; }
+  body[data-audience="candidate"] .page .job-card:hover .badge { color: #fff; background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); }
+  body[data-audience="candidate"] .page .job-card:hover :is(.btnOutline, .iconBtn) { color: #fff; border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.1); }
+  body[data-audience="candidate"] .page .job-card:hover::after { opacity: 1; border-color: rgba(255,255,255,.25); box-shadow: 0 0 0 12px rgba(255,255,255,.08), 0 0 0 25px rgba(255,255,255,.04); }
+}
 
 body[data-audience="candidate"] .booking-flow-page .booking-steps { max-width: 900px; margin: 8px 0 26px; }
 body[data-audience="candidate"] .booking-steps span.complete { color: var(--ok); font-weight: 750; }
@@ -352,12 +400,12 @@ body[data-audience="candidate"] .expert-notes-actions { display: flex; justify-c
 html[data-theme="dark"] body[data-audience="candidate"] {
   background-image: radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--brand-soft) 63%, transparent), transparent 47%);
 }
-html[data-theme="dark"] body[data-audience="candidate"] .page :where(.panel:not(.training-summary):not(.who), .kpi:not(:first-child), .job-card:not(:nth-child(3n+2)), .expert-card, .session-card, .training-day, .notification-item) {
+html[data-theme="dark"] body[data-audience="candidate"] .page :where(.panel:not(.training-summary):not(.who), .kpi:not(:first-child), .job-card, .expert-card, .session-card, .training-day, .notification-item) {
   border-color: var(--line);
   background: var(--surface);
   box-shadow: 0 12px 28px rgba(5, 8, 18, .22);
 }
-html[data-theme="dark"] body[data-audience="candidate"] :is(.kpi:nth-child(1), .training-summary, .page .who, .job-card:nth-child(3n+2), .page .expert-notes-hero) {
+html[data-theme="dark"] body[data-audience="candidate"] :is(.kpi:nth-child(1), .training-summary, .page .who, .page .expert-notes-hero) {
   background: var(--feature-background);
   border-color: var(--feature-line);
 }
@@ -399,8 +447,13 @@ html[data-theme="dark"] body[data-audience="candidate"] .application-state--reje
   body[data-audience="candidate"] .expert-notes-hero { grid-template-columns: minmax(0,1fr); padding: 22px; }
   body[data-audience="candidate"] .expert-notes-hero__expert { grid-column: 1; }
   body[data-audience="candidate"] .expert-notes-hero__copy h2 { font-size: 21px; }
-  body[data-audience="candidate"] .expert-notes-actions > .btn { flex: 1; justify-content: center; }
+  body[data-audience="candidate"] .expert-notes-actions > :is(.btn, .session-join) { flex: 1; }
+  body[data-audience="candidate"] .expert-notes-actions .btn { justify-content: center; }
+  body[data-audience="candidate"] .expert-notes-actions .session-join .btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .candidate-nav *, .candidate-nav *::before, .candidate-nav *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  body[data-audience="candidate"] .job-card::before,
+  body[data-audience="candidate"] .job-card::after,
+  body[data-audience="candidate"] .job-card :is(h3, .muted, .badge, .btnOutline, .iconBtn) { transition: none; }
 }

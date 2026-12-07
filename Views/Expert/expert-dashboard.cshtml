@@ -136,9 +136,6 @@
             <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a><!-- يظهر للأدمن فقط -->
             <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -148,7 +145,7 @@
       <main class="page page-in jobs-page expert-workspace" id="main">
 
         <div class="page-head"><div class="page-head__title"><h1 class="h1">Expert dashboard</h1>
-          <p class="lead">@((string?)ViewData["Welcome"] ?? "Your coaching practice at a glance.")</p></div></div>
+          <p class="lead">@((string?)ViewData["Welcome"] ?? AdminText.DefaultWelcome("expert"))</p></div></div>
         <section class="expert-welcome panel">
           <div><span class="eyebrow">EXPERT WORKSPACE</span><h2>Welcome, @Model.Expert.Name</h2>
             <p class="muted">@(upcoming.FirstOrDefault() is { } next ? $"Next session: {AdminText.Date(next.LocalStart(Model.Availability.TimeZone),"ddd, MMM d · h:mm tt")}." : "No upcoming sessions.")</p>

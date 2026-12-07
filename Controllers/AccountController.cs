@@ -1,20 +1,24 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.SqlClient;
+using SpeakUp.Localization;
 using SpeakUp.Models;
 
 namespace SpeakUp.Controllers;
 
 [Route("Job seeker")]
-public class AccountController(Accounts accounts, AdminStore admin, ILogger<AccountController> logger) : Controller
+public class AccountController(Accounts accounts, AdminStore admin, SiteEmail emailDelivery, ILogger<AccountController> logger) : Controller
 {
     [HttpGet("auth.html")]
     public IActionResult Index() => View("~/Views/JobSeeker/auth.cshtml");
 
     [HttpPost("login")]
+    [EnableRateLimiting("authentication")]
     public async Task<IActionResult> Login(string? email, string? password, string? remember,string? returnUrl)
     {
         email = email?.Trim();
@@ -25,6 +29,7 @@ public class AccountController(Accounts accounts, AdminStore admin, ILogger<Acco
             var account = accounts.Find(email!);
             if (account is null || !account.Active || !accounts.MatchesPassword(account, password))
                 return Error("login", "The email or password is incorrect.",returnUrl);
+            if (account.NeedsEmailConfirmation) return await SendConfirmation(account, returnUrl);
             return await SignIn(account, remember == "on",returnUrl);
         }
         catch (SqlException error)
@@ -35,6 +40,7 @@ public class AccountController(Accounts accounts, AdminStore admin, ILogger<Acco
     }
 
     [HttpPost("signup")]
+    [EnableRateLimiting("registration")]
     public async Task<IActionResult> Signup(string? name, string? email, string? password, string? terms, string? role, int? goal,string? returnUrl)
     {
         if (role is not ("job_seeker" or "employer" or "expert"))
@@ -47,11 +53,16 @@ public class AccountController(Accounts accounts, AdminStore admin, ILogger<Acco
             return SignupError("Check your name, email, password and acceptance of the terms.");
         try
         {
-            if (!admin.Settings("general").On("registrationOpen",true))
+            var registration = admin.Settings("general");
+            if (!registration.On("registrationOpen",true) || registration.On("maintenanceMode"))
                 return SignupError("Account registration is currently closed.");
+            var delivery = emailDelivery.Settings();
+            if (!delivery.Ready)
+                return SignupError(Text("Account email is temporarily unavailable. Try again later.", "بريد تأكيد الحساب غير متاح حالياً. حاول لاحقاً."));
             var preparationGoal = role == "job_seeker" && goal is >= 1 and <= 3 ? goal : null;
-            var account = accounts.Register(email!,name,password,preparationGoal,role);
+            var account = accounts.Register(email!, name, password, preparationGoal, role, requireEmailConfirmation: true);
             if (account is null) return SignupError("An account already exists for this email.");
+            if (account.NeedsEmailConfirmation) return await SendConfirmation(account, SignupReturnUrl(role, returnUrl));
             return await SignIn(account,remember:false,SignupReturnUrl(role,returnUrl));
         }
         catch (SqlException error)
@@ -66,6 +77,141 @@ public class AccountController(Accounts accounts, AdminStore admin, ILogger<Acco
             return Error("signup",message,returnUrl);
         }
     }
+
+    [HttpGet("confirm-email")]
+    public IActionResult ConfirmEmail(string? token)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        return emailDelivery.ReadVerification(token) is null
+            ? InvalidConfirmation()
+            : View("~/Views/JobSeeker/confirm-email.cshtml", token);
+    }
+
+    [HttpPost("confirm-email")]
+    public IActionResult ApplyEmailConfirmation([FromForm] string? token)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var verification = emailDelivery.ReadVerification(token);
+        if (verification is null || !accounts.ConfirmEmail(verification)) return InvalidConfirmation();
+        return Notice(Text("Your email is confirmed. You can now log in.", "تم تأكيد بريدك الإلكتروني. يمكنك تسجيل الدخول الآن."));
+    }
+
+    [HttpPost("confirm-email-code")]
+    [EnableRateLimiting("registration")]
+    public IActionResult ApplyEmailConfirmationCode(string? email, string? code, string? returnUrl)
+    {
+        Response.Headers.CacheControl = "no-store";
+        email = email?.Trim();
+        code = code?.Trim();
+        if (ValidEmail(email) && code is { Length: 6 } && code.All(char.IsAsciiDigit)
+            && accounts.Find(email!) is { } account && accounts.ConfirmEmail(account.Id, account.Email, code))
+            return Notice(Text("Your email is confirmed. You can now log in.", "تم تأكيد بريدك الإلكتروني. يمكنك تسجيل الدخول الآن."), returnUrl);
+        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : "";
+        ViewData["ConfirmationError"] = Text("That code is invalid or expired. Log in again to request a new code.", "الرمز غير صحيح أو انتهت صلاحيته. سجّل الدخول مجدداً لطلب رمز جديد.");
+        return View("~/Views/JobSeeker/confirm-email-code.cshtml", email ?? "");
+    }
+
+    private IActionResult InvalidConfirmation() => Notice(Text(
+        "This confirmation link is expired or already used. Log in to request a new link if your account is still pending.",
+        "انتهت صلاحية رابط التأكيد أو استُخدم سابقاً. سجّل الدخول لطلب رابط جديد إذا كان حسابك بانتظار التأكيد."));
+
+    private async Task<IActionResult> SendConfirmation(Account account, string? returnUrl)
+    {
+        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : "";
+        var delivery = emailDelivery.Settings();
+        if (!delivery.Ready) return Notice(Text("Email delivery is unavailable. Try logging in again later to resend the code.",
+            "إرسال البريد غير متاح حالياً. حاول تسجيل الدخول لاحقاً لإعادة إرسال الرمز."));
+        var challenge = accounts.ReserveConfirmationEmail(account);
+        if (challenge is null)
+        {
+            ViewData["ConfirmationNotice"] = Text("Check your inbox. You can request another code after one minute.", "تحقّق من بريدك. يمكنك طلب رمز جديد بعد دقيقة.");
+            return View("~/Views/JobSeeker/confirm-email-code.cshtml", account.Email);
+        }
+        var subject = Text("Your SpeakUp confirmation code", "رمز تأكيد حسابك على SpeakUp");
+        var message = Text($"Hi {account.FirstName},\n\nYour SpeakUp confirmation code is {challenge.Code}. It expires in 24 hours. If you did not create an account, ignore this message.",
+            $"مرحباً {account.FirstName}،\n\nرمز تأكيد حسابك على SpeakUp هو {challenge.Code}. تنتهي صلاحيته خلال ٢٤ ساعة. تجاهل الرسالة إذا لم تُنشئ الحساب.");
+        var html = EmailCodeCard(HtmlEncoder.Default.Encode(account.FirstName), challenge.Code);
+        var sent = await emailDelivery.SendHtml(account.Email, subject, message, html, HttpContext.RequestAborted);
+        ViewData["ConfirmationNotice"] = sent
+            ? Text("We sent a 6-digit code to your email. Enter it below to activate your account.", "أرسلنا رمزاً من ٦ أرقام إلى بريدك. أدخله أدناه لتفعيل حسابك.")
+            : Text("We couldn’t send the code. Log in again in a minute to retry.", "تعذّر إرسال الرمز. سجّل الدخول مجدداً بعد دقيقة لإعادة المحاولة.");
+        return View("~/Views/JobSeeker/confirm-email-code.cshtml", account.Email);
+    }
+
+    private string EmailCodeCard(string name, string code)
+    {
+        var heading = Text("Confirm your email", "أكّد بريدك الإلكتروني");
+        var intro = Text("Enter this code in SpeakUp to activate your account.", "أدخل هذا الرمز في SpeakUp لتفعيل حسابك.");
+        var expiry = Text("This code expires in 24 hours. If you did not create an account, ignore this email.", "تنتهي صلاحية الرمز خلال ٢٤ ساعة. تجاهل الرسالة إذا لم تُنشئ الحساب.");
+        var hello = Text("Hi", "مرحباً");
+        return $"""<!doctype html><html lang="{(UiLanguage.IsArabic(UiLanguage.Current(HttpContext)) ? "ar" : "en")}" dir="{(UiLanguage.IsArabic(UiLanguage.Current(HttpContext)) ? "rtl" : "ltr")}"><body style="margin:0;background:#f3f5fb;font-family:Arial,sans-serif;color:#18213b"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:36px 12px;background:#f3f5fb"><tr><td align="center"><table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#fff;border-radius:22px;overflow:hidden"><tr><td style="padding:24px 32px;background:#182b70;color:#fff"><span style="display:inline-block;padding:8px 10px;border-radius:10px;background:#ffd93d;color:#18213b;font-weight:bold">✓</span><span style="padding:0 10px;font-size:20px;font-weight:bold">SpeakUp</span></td></tr><tr><td style="padding:34px 32px"><p style="margin:0 0 10px;color:#52617d">{hello} {name},</p><h1 style="margin:0 0 12px;font-size:27px;color:#182b70">{heading}</h1><p style="margin:0;color:#52617d;line-height:1.7">{intro}</p><div dir="ltr" style="margin:26px 0;padding:20px;border-radius:14px;background:#f5f7fc;color:#182b70;text-align:center;font-size:36px;font-weight:bold;letter-spacing:10px">{code}</div><p style="margin:0;color:#7b8498;font-size:13px;line-height:1.7">{expiry}</p></td></tr><tr><td style="padding:18px 32px;background:#f9faff;color:#8891a5;font-size:12px">SpeakUp · Practice until it feels easy.</td></tr></table></td></tr></table></body></html>""";
+    }
+
+    [HttpPost("forgot-password")]
+    [EnableRateLimiting("registration")]
+    public async Task<IActionResult> ForgotPassword(string? email)
+    {
+        email = email?.Trim();
+        if (ValidEmail(email) && emailDelivery.Settings().Ready)
+        {
+            var account = accounts.Find(email!);
+            var sentAt = account is { Active: true } ? accounts.ReservePasswordReset(account) : null;
+            if (account is { Active: true } && sentAt is DateTime time)
+            {
+                var link = emailDelivery.Settings().SiteUrl + Url.Action(nameof(ResetPassword), values: new { token = emailDelivery.PasswordResetToken(account, time) });
+                var subject = Text("Reset your SpeakUp password", "إعادة تعيين كلمة مرور SpeakUp");
+                var body = Text($"Hi {account.FirstName},\n\nChoose a new password: {link}\n\nThis link expires in one hour. If you did not request a reset, ignore this message.",
+                    $"مرحباً {account.FirstName}،\n\nاختر كلمة مرور جديدة: {link}\n\nينتهي الرابط خلال ساعة. تجاهل الرسالة إذا لم تطلب إعادة التعيين.");
+                var html = EmailCard(HtmlEncoder.Default.Encode(account.FirstName), Text("Reset your password", "إعادة تعيين كلمة المرور"),
+                    Text("Use the secure link below to choose a new password for your account.", "استخدم الرابط الآمن لاختيار كلمة مرور جديدة لحسابك."),
+                    Text("Choose a new password", "اختيار كلمة مرور جديدة"), link,
+                    Text("This link expires in one hour. If you did not request this change, ignore this email.", "ينتهي الرابط خلال ساعة. تجاهل الرسالة إذا لم تطلب هذا التغيير."));
+                await emailDelivery.SendHtml(account.Email, subject, body, html, HttpContext.RequestAborted);
+            }
+        }
+        TempData["AuthNotice"] = Text("If an active account matches that email, a password reset link will arrive shortly.",
+            "إذا كان هناك حساب نشط بهذا البريد، سيصلك رابط إعادة تعيين كلمة المرور قريباً.");
+        return RedirectToAction(nameof(Index), new { mode = "login" });
+    }
+
+    [HttpGet("reset-password")]
+    public IActionResult ResetPassword(string? token)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return emailDelivery.ReadPasswordReset(token) is null
+            ? Notice(Text("This password reset link is expired or already used. Request a new one.", "انتهى رابط إعادة تعيين كلمة المرور أو استُخدم. اطلب رابطاً جديداً."))
+            : View("~/Views/JobSeeker/reset-password.cshtml", token);
+    }
+
+    [HttpPost("reset-password")]
+    public IActionResult ApplyPasswordReset(string? token, string? password, string? confirmPassword)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var verification = emailDelivery.ReadPasswordReset(token);
+        if (verification is null) return Notice(Text("This password reset link is expired or already used. Request a new one.", "انتهى رابط إعادة تعيين كلمة المرور أو استُخدم. اطلب رابطاً جديداً."));
+        if (password is null || password.Length is < 8 or > 128 || password != confirmPassword)
+        {
+            TempData["AuthError"] = Text("Use 8–128 characters and make sure both passwords match.", "استخدم كلمة مرور من ٨ إلى ١٢٨ حرفاً وتأكد من تطابق الحقلين.");
+            return View("~/Views/JobSeeker/reset-password.cshtml", token);
+        }
+        if (!accounts.ResetPassword(verification, password)) return Notice(Text("This password reset link is expired or already used. Request a new one.", "انتهى رابط إعادة تعيين كلمة المرور أو استُخدم. اطلب رابطاً جديداً."));
+        return Notice(Text("Your password has been changed. You can now log in.", "تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن."));
+    }
+
+    private static string EmailCard(string name, string heading, string copy, string button, string link, string footnote)
+    {
+        var safeLink = HtmlEncoder.Default.Encode(link);
+        return $"""<!doctype html><html><body style="margin:0;background:#f3f5fb;font-family:Arial,sans-serif;color:#18213b"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:36px 12px;background:#f3f5fb"><tr><td align="center"><table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#fff;border-radius:22px;overflow:hidden"><tr><td style="padding:24px 32px;background:#182b70;color:#fff"><span style="display:inline-block;padding:8px 10px;border-radius:10px;background:#ffd93d;color:#18213b;font-weight:bold">✓</span><span style="padding-left:10px;font-size:20px;font-weight:bold">SpeakUp</span></td></tr><tr><td style="padding:34px 32px 16px"><p style="margin:0 0 10px;color:#52617d">{name}</p><h1 style="margin:0 0 14px;font-size:27px;color:#182b70">{heading}</h1><p style="margin:0;color:#52617d;line-height:1.7">{copy}</p><p style="margin:28px 0"><a href="{safeLink}" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#ffd93d;color:#18213b;font-weight:bold;text-decoration:none">{button}</a></p><p style="margin:0 0 24px;color:#7b8498;font-size:13px;line-height:1.7">{footnote}</p><div style="padding:14px;border-radius:10px;background:#f5f7fc;word-break:break-all;font-size:12px"><a href="{safeLink}" style="color:#344d9c">{safeLink}</a></div></td></tr><tr><td style="padding:18px 32px;background:#f9faff;color:#8891a5;font-size:12px">SpeakUp · Practice until it feels easy.</td></tr></table></td></tr></table></body></html>""";
+    }
+
+    private IActionResult Notice(string message, string? returnUrl = null)
+    {
+        TempData["AuthNotice"] = message;
+        return RedirectToAction(nameof(Index), new { mode = "login", returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
+    }
+
+    private string Text(string english, string arabic) => UiLanguage.IsArabic(UiLanguage.Current(HttpContext)) ? arabic : english;
 
     private string? SignupReturnUrl(string role,string? returnUrl)
     {
@@ -103,14 +249,9 @@ public class AccountController(Accounts accounts, AdminStore admin, ILogger<Acco
         ], CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = remember });
         TempData["PageMessage"] = "Welcome, " + account.FirstName + ".";
+        if (account.Role == "job_seeker") TempData["CoachWelcome"] = true;
         if (Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl!);
-        return LocalRedirect(account.Role switch
-        {
-            "admin" => "/Admin/admin.html",
-            "employer" => "/Employer/employer-dashboard.html",
-            "expert" => "/Expert/expert-dashboard.html",
-            _ => "/Job%20seeker/dashboard.html"
-        });
+        return LocalRedirect(WorkspaceAccess.HomeForRole(account.Role) ?? "/");
     }
 
     private static bool ValidEmail(string? email) =>

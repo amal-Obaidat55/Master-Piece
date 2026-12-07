@@ -1,0 +1,139 @@
+@model PracticeComparison
+@{
+  var arabic = UiLanguage.Current(Context) == "ar";
+  var culture = System.Globalization.CultureInfo.GetCultureInfo(arabic ? "ar-JO" : "en-US");
+  string T(string english, string arabicText) => arabic ? arabicText : english;
+  string DateLabel(DateTime date, bool shortDate = false) =>
+      TrainingSchedule.CalendarDate(DateTime.SpecifyKind(date, DateTimeKind.Utc)).ToString(shortDate ? "MMM d" : "d MMM yyyy", culture);
+  string Number(decimal number) => number.ToString("0.#", culture);
+  string Value(decimal score, bool percentage) => Number(score) + (percentage ? "%" : "/100");
+  var previous = T("Previous", "السابقة");
+  var latest = T("Latest", "الأخيرة");
+  var noChangeValue = T("Change cannot be calculated for this row", "لا يمكن حساب التغيّر لهذا المعيار");
+  string MissingValue(bool isPercentage, int answers) => !isPercentage ? T("Not graded", "لم يُقيّم") : answers == 0
+    ? T("No answer text", "لا يوجد نص للإجابة") : T("Only one answer", "إجابة واحدة فقط");
+  var dateCards = new[] { (Session: Model.Previous, Title: T("Previous interview", "المقابلة السابقة")),
+                          (Session: Model.Latest, Title: T("Latest interview", "المقابلة الأخيرة")) };
+  var criteria = new Dictionary<string, (string Arabic, string Icon)>(StringComparer.Ordinal)
+  {
+    ["Situation"] = ("الموقف", "i-target"), ["Task"] = ("المهمة", "i-check-circle"),
+    ["Action"] = ("الإجراء", "i-bolt"), ["Result"] = ("النتيجة", "i-compare"),
+    ["Answer clarity"] = ("وضوح الإجابة", "i-mic"), ["Answer structure"] = ("ترتيب الإجابة", "i-mic"),
+    ["Answer relevance"] = ("ارتباط الإجابة بالسؤال", "i-target"),
+    ["Accuracy and completeness"] = ("صحة الإجابة واكتمالها", "i-target"), ["Interview score"] = ("علامة المقابلة", "i-target")
+  };
+}
+<div class="panel comparison__summary" translate="no">
+  <div class="comparison__dates">
+    @foreach (var item in dateCards)
+    {
+      <div class="comparison__interview">
+        <span class="comparison__icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg></span>
+        <div>
+          <span class="small muted">@item.Title</span>
+          <time datetime="@item.Session.Completed.ToString("s")">@DateLabel(item.Session.Completed)</time>
+        </div>
+        <a class="comparison__report pill pill--outline" href="report.html?interview=@item.Session.Id" dir="auto">@item.Session.Title</a>
+      </div>
+    }
+  </div>
+
+  <div class="comparison__table-wrap" role="region" aria-label="@T("Interview score comparison", "مقارنة نتائج المقابلتين")" tabindex="0">
+    <table class="comparison__table">
+      <thead>
+        <tr>
+          <th scope="col">@T("Category", "المعيار")</th>
+          <th scope="col">@previous <span class="comparison__date-detail">@DateLabel(Model.Previous.Completed, true)</span></th>
+          <th scope="col">@latest <span class="comparison__date-detail">@DateLabel(Model.Latest.Completed, true)</span></th>
+          <th scope="col">@T("Change", "التغيّر")</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var metric in Model.Metrics)
+        {
+          var (label, icon) = criteria.GetValueOrDefault(metric.Label, (metric.Label, "i-info"));
+          var change = metric.Change;
+          var unit = metric.IsPercentage ? T("percentage points", "نقطة مئوية") : T("points", "نقطة");
+          var direction = change > 0 ? T("Up", "ارتفاع") : T("Down", "انخفاض");
+          var status = change > 0 ? "pill--ok" : change < 0 ? "pill--warn" : "pill--outline";
+          <tr>
+            <th scope="row"><span class="comparison__criterion"><svg class="icon" aria-hidden="true"><use href="#@icon" /></svg>@T(metric.Label, label)</span></th>
+            @foreach (var (value, answers) in new[] { (metric.Previous, Model.PreviousStarAnswers), (metric.Latest, Model.LatestStarAnswers) })
+            {
+              <td>
+                @if (value is decimal score) { <bdi class="tnum">@Value(score, metric.IsPercentage)</bdi> }
+                else { <span class="pill pill--outline">@MissingValue(metric.IsPercentage, answers)</span> }
+              </td>
+            }
+            <td>
+              @if (change is decimal delta)
+              {
+                <span class="pill @status">
+                  @if (delta == 0) { @T("No change", "بدون تغيّر") }
+                  else
+                  {
+                    <span aria-hidden="true">@(delta > 0 ? "↑" : "↓")</span>
+                    <span>@($"{direction} {Number(Math.Abs(delta))} {unit}")</span>
+                  }
+                </span>
+              }
+              else { <span aria-label="@noChangeValue">—</span> }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="comparison__notes small">
+    <svg class="icon" aria-hidden="true"><use href="#i-info" /></svg>
+    <div>
+      <p>@(arabic
+        ? $"نسبة كل جزء من STAR حسب الإجابات المشمولة ({Model.PreviousStarAnswers} في السابقة و{Model.LatestStarAnswers} في الأخيرة)."
+        : $"Each STAR percentage uses the included answers ({Model.PreviousStarAnswers} previous, {Model.LatestStarAnswers} latest).")</p>
+      @if (Model.UsesAllAnswers)
+      {
+        <p>@T("Both interviews use all available answer text because at least one has fewer than two answers to example questions.",
+               "المقارنة بتستخدم كل نصوص الإجابات المتاحة بالمقابلتين لأن واحدة منها على الأقل فيها أقل من إجابتين على أسئلة بتطلب أمثلة.")</p>
+      }
+      @if (Model.PreviousStarAnswers < PracticeComparison.MinimumStarAnswers || Model.LatestStarAnswers < PracticeComparison.MinimumStarAnswers)
+      { <p>@T("Each interview needs at least two written or transcribed answers for a STAR percentage.", "يحتاج حساب نسبة STAR إلى إجابتين مكتوبتين أو مفرّغتين على الأقل في كل مقابلة.")</p> }
+      @if (Model.DifferentSettings)
+      { <p>@T("No earlier interview matched the type, language, level and difficulty in your last 50 reports. These settings can affect the results.", "ما في مقابلة ضمن آخر ٥٠ تقرير بتطابق النوع واللغة والمستوى والصعوبة. اختلاف الإعدادات ممكن يأثر على النتيجة.")</p> }
+    </div>
+  </div>
+</div>
+
+<section class="panel comparison__next" aria-labelledby="comparison-next">
+  <div class="comparison__next-heading">
+    <span class="comparison__icon"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg></span>
+    <div>
+      <h3 class="panel__title" id="comparison-next">@T("What to practice next", "شو تتدرّب عليه بعدين؟")</h3>
+      @if (Model.Latest.Deadline is DateTime deadline)
+      { <p class="small muted">@T("Real interview", "المقابلة الفعلية") · @DateLabel(deadline)</p> }
+      @if (Model.Tips.Count > 0)
+      { <ul class="comparison__tips">@foreach (var tip in Model.Tips) { <li dir="auto">@tip</li> }</ul> }
+      else if (Model.PendingTasks.Count == 0)
+      { <p>@T("Review your latest answers and rehearse another example.", "راجع إجاباتك الأخيرة وتمرّن على مثال ثاني.")</p> }
+    </div>
+  </div>
+  @if (Model.PendingTasks.Count > 0 || Model.HasPlan)
+  {
+    <div class="comparison__next-actions">
+      @foreach (var task in Model.PendingTasks)
+      {
+        <div class="comparison__task">
+          <span class="comparison__icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg></span>
+          <div><strong dir="auto" translate="no">@task.Title</strong>
+            @if (task.Due is DateTime due)
+            { <p class="small muted">@T("Due", "الموعد") · <time datetime="@due.ToString("yyyy-MM-dd")">@DateLabel(due, true)</time></p> }
+          </div>
+        </div>
+      }
+      @if (Model.HasPlan)
+      {
+        <a class="btn btnAccent comparison__plan" href="ai-training-plan.html?interview=@Model.Latest.Id">@T("Open latest training plan", "افتح آخر خطة تدريب")</a>
+      }
+    </div>
+  }
+</section>

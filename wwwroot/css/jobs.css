@@ -375,6 +375,7 @@
     display: grid;
     place-content: center;
     text-align: center;
+    color: var(--text);
     background: conic-gradient(var(--brand) calc(var(--v)*1%), var(--surface-2) 0);
     position: relative;
     flex: none
@@ -757,8 +758,9 @@ a:focus-visible {
         flex-wrap: wrap
     }
 
-    .session-card .btn {
-        margin-left: auto
+    .session-card > .btn,
+    .session-card > .session-join {
+        margin-inline-start: auto
     }
 
     .training-summary {

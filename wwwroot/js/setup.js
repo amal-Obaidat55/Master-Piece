@@ -18,6 +18,8 @@ function currentChoices() {
 
   return [
     ['Job title', form.jobTitle.value.trim()],
+    ['Company', form.companyName?.value.trim()],
+    ['LinkedIn job posting', form.jobPostingUrl?.value.trim()],
     ['Type', chosen('typeId')],
     ['Level', chosen('levelId')],
     ['Difficulty', chosen('difficultyId')],
@@ -52,7 +54,8 @@ function updateSummary() {
 
 
 function updateRange(input, output, unit) {
-  const percent = (input.value - input.min) / (input.max - input.min) * 100;
+  const range = Number(input.max) - Number(input.min);
+  const percent = range === 0 ? 100 : (input.value - input.min) / range * 100;
   input.style.setProperty('--fill', percent + '%');             
   output.textContent = input.value + unit;
 }

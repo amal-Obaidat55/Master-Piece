@@ -1,14 +1,18 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
+using System.Security.Cryptography;
 
 namespace SpeakUp.Models;
 
-public record Account(int Id, string Email, string FirstName, string LastName, string Role, string PasswordHash, bool Active)
+public record Account(int Id, string Email, string FirstName, string LastName, string Role, string PasswordHash, bool Active,
+    bool NeedsEmailConfirmation = false)
 {
     public string Name => $"{FirstName} {LastName}".Trim();
 }
+public sealed record EmailConfirmationChallenge(DateTime SentAt, string Code);
 
-public record AccountRow(int Id, string Name, string Email, string Role, bool Active, int Interviews, DateTime Joined)
+public record AccountRow(int Id, string Name, string Email, string Role, bool Active, int Interviews, DateTime Joined,
+    bool NeedsEmailConfirmation = false, bool EmailConfirmed = false)
 {
     public string RoleLabel => Role switch { "job_seeker" => "Job seeker", "employer" => "Employer", "expert" => "Expert", _ => "Admin" };
 }
@@ -27,12 +31,13 @@ public class Accounts(Database database)
     {
         using var connection = database.Open();
         using var command = Database.Command(connection, $"""
-            SELECT UserId, Email, FirstName, LastName, Role, PasswordHash, IsActive
+            SELECT UserId, Email, FirstName, LastName, Role, PasswordHash, IsActive,
+                CONVERT(bit, CASE WHEN EmailConfirmationRequired=1 AND EmailConfirmedAt IS NULL THEN 1 ELSE 0 END)
             FROM dbo.Users WHERE {filter}
             """, ("@value", value));
         using var reader = command.ExecuteReader();
         return reader.Read() ? new Account(reader.GetInt32(0), reader.GetString(1), reader.GetString(2),
-            reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.GetBoolean(6)) : null;
+            reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.GetBoolean(6), reader.GetBoolean(7)) : null;
     }
 
     public bool MatchesPassword(Account account, string password)
@@ -69,7 +74,7 @@ public class Accounts(Database database)
     }
 
     public Account? Register(string email, string name, string password, int? goal,
-        string role = "job_seeker", bool active = true)
+        string role = "job_seeker", bool active = true, bool requireEmailConfirmation = false)
     {
         var names = name.Split(' ', 2, StringSplitOptions.TrimEntries);
         var firstName = names[0];
@@ -78,11 +83,11 @@ public class Accounts(Database database)
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction();
         using var insert = Database.Command(connection, """
-            INSERT dbo.Users (Email, PasswordHash, FirstName, LastName, Role, IsActive)
+            INSERT dbo.Users (Email, PasswordHash, FirstName, LastName, Role, IsActive, EmailConfirmationRequired)
             OUTPUT INSERTED.UserId
-            VALUES (@email, @hash, @first, @last, @role, @active)
+            VALUES (@email, @hash, @first, @last, @role, @active, @confirm)
             """, ("@email", email), ("@hash", hash), ("@first", firstName), ("@last", lastName),
-            ("@role", role), ("@active", active));
+            ("@role", role), ("@active", active), ("@confirm", requireEmailConfirmation));
         insert.Transaction = transaction;
         try
         {
@@ -100,7 +105,7 @@ public class Accounts(Database database)
                 profile.ExecuteNonQuery();
             }
             transaction.Commit();
-            return new Account(id, email, firstName, lastName, role, hash, active);
+            return new Account(id, email, firstName, lastName, role, hash, active, requireEmailConfirmation);
         }
         catch (SqlException error) when (error.Number is 2601 or 2627)
         {
@@ -114,14 +119,15 @@ public class Accounts(Database database)
         using var command = Database.Command(connection, """
             SELECT UserId, CONCAT(FirstName, ' ', LastName), Email, Role, IsActive,
                 (SELECT COUNT(*) FROM dbo.InterviewSessions WHERE CandidateUserId = u.UserId),
-                CreatedAt
+                CreatedAt, CONVERT(bit, CASE WHEN EmailConfirmationRequired=1 AND EmailConfirmedAt IS NULL THEN 1 ELSE 0 END),
+                CONVERT(bit, CASE WHEN EmailConfirmedAt IS NOT NULL THEN 1 ELSE 0 END)
             FROM dbo.Users u ORDER BY CreatedAt DESC, UserId DESC
             """);
         using var reader = command.ExecuteReader();
         var users = new List<AccountRow>();
         while (reader.Read())
             users.Add(new AccountRow(reader.GetInt32(0), reader.GetString(1).Trim(), reader.GetString(2),
-                reader.GetString(3), reader.GetBoolean(4), reader.GetInt32(5), reader.GetDateTime(6)));
+                reader.GetString(3), reader.GetBoolean(4), reader.GetInt32(5), reader.GetDateTime(6), reader.GetBoolean(7), reader.GetBoolean(8)));
         return users;
     }
 
@@ -133,6 +139,9 @@ public class Accounts(Database database)
             SET XACT_ABORT ON;
             BEGIN TRANSACTION;
             UPDATE dbo.Users SET Email = @email, FirstName = @first, LastName = @last,
+                EmailConfirmedAt=CASE WHEN Email<>@email THEN NULL ELSE EmailConfirmedAt END,
+                EmailConfirmationSentAt=CASE WHEN Email<>@email THEN NULL ELSE EmailConfirmationSentAt END,
+                EmailConfirmationCodeHash=CASE WHEN Email<>@email THEN NULL ELSE EmailConfirmationCodeHash END,
                 Role = @role, IsActive = @active, UpdatedAt = SYSUTCDATETIME()
             WHERE UserId = @id;
             DECLARE @changed INT = @@ROWCOUNT;
@@ -145,6 +154,58 @@ public class Accounts(Database database)
             """, ("@id", id), ("@email", email), ("@first", names[0]), ("@last", names.Length == 2 ? names[1] : ""),
             ("@role", role), ("@active", active));
         return (int)command.ExecuteScalar()! == 1;
+    }
+
+    public EmailConfirmationChallenge? ReserveConfirmationEmail(Account account)
+    {
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+        var codeHash = passwords.HashPassword(account.Email, code);
+        using var connection = database.Open();
+        using var command = Database.Command(connection, """
+            UPDATE dbo.Users SET EmailConfirmationSentAt=SYSUTCDATETIME(),EmailConfirmationCodeHash=@hash
+            OUTPUT inserted.EmailConfirmationSentAt
+            WHERE UserId=@id AND Email=@email AND IsActive=1 AND EmailConfirmationRequired=1 AND EmailConfirmedAt IS NULL
+              AND (EmailConfirmationSentAt IS NULL OR EmailConfirmationSentAt<=DATEADD(minute,-1,SYSUTCDATETIME()))
+            """, ("@id", account.Id), ("@email", account.Email), ("@hash", codeHash));
+        return command.ExecuteScalar() is DateTime sentAt ? new EmailConfirmationChallenge(sentAt, code) : null;
+    }
+
+    public bool ConfirmEmail(int userId, string email, string code)
+    {
+        using var connection = database.Open();
+        using var read = Database.Command(connection, """
+            SELECT EmailConfirmationCodeHash,EmailConfirmationSentAt FROM dbo.Users
+            WHERE UserId=@id AND Email=@email AND IsActive=1 AND EmailConfirmationRequired=1 AND EmailConfirmedAt IS NULL
+            """, ("@id", userId), ("@email", email));
+        string? hash;
+        DateTime sentAt;
+        using (var reader = read.ExecuteReader())
+        {
+            if (!reader.Read() || reader.IsDBNull(0) || reader.IsDBNull(1)) return false;
+            hash = reader.GetString(0);
+            sentAt = reader.GetDateTime(1);
+        }
+        if (sentAt <= DateTime.UtcNow.AddHours(-24)
+            || passwords.VerifyHashedPassword(email, hash, code) == PasswordVerificationResult.Failed) return false;
+        using var apply = Database.Command(connection, """
+            UPDATE dbo.Users SET EmailConfirmedAt=SYSUTCDATETIME(),EmailConfirmationCodeHash=NULL,UpdatedAt=SYSUTCDATETIME()
+            WHERE UserId=@id AND Email=@email AND IsActive=1 AND EmailConfirmationRequired=1
+              AND EmailConfirmedAt IS NULL AND EmailConfirmationSentAt=@sentAt AND EmailConfirmationCodeHash=@hash
+            """, ("@id", userId), ("@email", email), ("@hash", hash));
+        apply.Parameters.Add("@sentAt", System.Data.SqlDbType.DateTime2).Value = sentAt;
+        return apply.ExecuteNonQuery() == 1;
+    }
+
+    public bool ConfirmEmail(EmailVerification verification)
+    {
+        using var connection = database.Open();
+        using var command = Database.Command(connection, """
+            UPDATE dbo.Users SET EmailConfirmedAt=SYSUTCDATETIME(),EmailConfirmationCodeHash=NULL,UpdatedAt=SYSUTCDATETIME()
+            WHERE UserId=@id AND Email=@email AND IsActive=1 AND EmailConfirmationRequired=1
+                AND EmailConfirmedAt IS NULL AND EmailConfirmationSentAt=@sentAt
+            """, ("@id", verification.UserId), ("@email", verification.Email));
+        command.Parameters.Add("@sentAt", System.Data.SqlDbType.DateTime2).Value = verification.SentAt;
+        return command.ExecuteNonQuery() == 1;
     }
 
     public bool SetActive(int id, bool active)
@@ -160,6 +221,30 @@ public class Accounts(Database database)
     {
         using var connection = database.Open();
         using var command = Database.Command(connection, "DELETE FROM dbo.Users WHERE UserId = @id", ("@id", id));
+        return command.ExecuteNonQuery() == 1;
+    }
+
+    public DateTime? ReservePasswordReset(Account account)
+    {
+        using var connection = database.Open();
+        using var command = Database.Command(connection, """
+            UPDATE dbo.Users SET PasswordResetSentAt=SYSUTCDATETIME()
+            OUTPUT inserted.PasswordResetSentAt
+            WHERE UserId=@id AND Email=@email AND IsActive=1
+              AND (PasswordResetSentAt IS NULL OR PasswordResetSentAt<=DATEADD(minute,-1,SYSUTCDATETIME()))
+            """, ("@id", account.Id), ("@email", account.Email));
+        return command.ExecuteScalar() is DateTime sentAt ? sentAt : null;
+    }
+
+    public bool ResetPassword(PasswordResetVerification verification, string password)
+    {
+        using var connection = database.Open();
+        using var command = Database.Command(connection, """
+            UPDATE dbo.Users SET PasswordHash=@hash,PasswordResetSentAt=NULL,UpdatedAt=SYSUTCDATETIME()
+            WHERE UserId=@id AND Email=@email AND IsActive=1 AND PasswordResetSentAt=@sentAt
+            """, ("@hash", passwords.HashPassword(verification.Email, password)),
+            ("@id", verification.UserId), ("@email", verification.Email));
+        command.Parameters.Add("@sentAt", System.Data.SqlDbType.DateTime2).Value = verification.SentAt;
         return command.ExecuteNonQuery() == 1;
     }
 }

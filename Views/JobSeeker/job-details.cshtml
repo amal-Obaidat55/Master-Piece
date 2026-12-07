@@ -126,9 +126,6 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -168,6 +165,19 @@
             </section>
             <aside class="panel apply-card">
               <h3>Ready to apply?</h3>
+              @if (Model.Fit is { } fit)
+              { <p class="muted"><strong>@fit.Score.ToString("0.#")% match</strong> · CV fit @fit.CvScore.ToString("0.#")%@(fit.PracticeScore is decimal practice ? $" · Mock interview {practice:0.#}%" : "")</p> }
+              @if (Model.ApplicationId is int applicationId)
+              {
+                <a class="btn btnAccent btn--block" href="@CandidateApplication.Link(applicationId)">View application</a>
+              }
+              else if (ViewData["Journey"] is CandidateJourney { Unlocked: false } journey)
+              {
+                <p class="muted">@journey.NextMessage</p>
+                <a class="btn btnAccent btn--block" href="@journey.NextPage">Continue preparation</a>
+              }
+              else
+              {
               <form method="post" action="/Job%20seeker/apply-job">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="job" value="@Model.Id">
@@ -175,6 +185,7 @@
                   @(Model.Applied ? "Applied" : "Apply now")
                 </button>
               </form>
+              }
               <form method="post" action="/Job%20seeker/save-job">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="job" value="@Model.Id">

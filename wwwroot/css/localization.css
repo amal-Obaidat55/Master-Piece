@@ -1,0 +1,45 @@
+.platform-language {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill, 999px);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 .9rem/1.3 system-ui, sans-serif;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+body > .platform-language {
+  position: fixed;
+  inset-block-start: 12px;
+  inset-inline-end: 16px;
+  z-index: 110;
+}
+
+.platform-language:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+[lang|="ar"] {
+  --font-body: var(--font-arabic);
+  --font-display: var(--font-arabic);
+  font-family: var(--font-arabic);
+}
+
+:lang(ar) :where(.display, .h1, .h2, .h3, .brandName, .auth__h, .page-head h1) {
+  letter-spacing: normal;
+}
+
+:lang(ar) :where(.display, .h1, .h2, .h3, .auth__h, .page-head h1) {
+  line-height: 1.3;
+}
+
+html[dir="rtl"] :where(.tnum, [type="email"], [type="tel"], [type="url"], [type="time"]) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

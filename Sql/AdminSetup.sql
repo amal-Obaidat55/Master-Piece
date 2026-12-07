@@ -19,6 +19,22 @@ IF COL_LENGTH('dbo.ContentBlocks', 'SortOrder') IS NULL
         LinkUrl NVARCHAR(1000) NULL, DisplayType VARCHAR(20) NULL;
 GO
 
+IF OBJECT_ID('dbo.AdminEmailBatches', 'U') IS NULL
+    CREATE TABLE dbo.AdminEmailBatches (
+        BatchId INT IDENTITY PRIMARY KEY, Subject NVARCHAR(160) NOT NULL,
+        MessageBody NVARCHAR(MAX) NOT NULL, CreatedBy INT NOT NULL,
+        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+    );
+IF OBJECT_ID('dbo.AdminEmailDeliveries', 'U') IS NULL
+    CREATE TABLE dbo.AdminEmailDeliveries (
+        DeliveryId INT IDENTITY PRIMARY KEY, BatchId INT NOT NULL REFERENCES dbo.AdminEmailBatches(BatchId),
+        UserId INT NOT NULL, Recipient NVARCHAR(254) NOT NULL,
+        Outcome VARCHAR(16) NOT NULL CHECK (Outcome IN ('sending','accepted','failed','unconfirmed')),
+        AttemptCount INT NOT NULL DEFAULT 1, LastAttemptAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        Detail VARCHAR(32) NULL
+    );
+GO
+
 IF NOT EXISTS (SELECT 1 FROM dbo.InterviewOptions WHERE OptionType = 'level')
     INSERT dbo.InterviewOptions (OptionType, OptionValue, DisplayLabel, SortOrder)
     VALUES ('level','beginner','Beginner',1), ('level','intermediate','Intermediate',2), ('level','advanced','Advanced',3);
@@ -29,6 +45,8 @@ GO
 
 IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.InterviewQuestions') AND name='QuestionText' AND system_type_id=167)
     ALTER TABLE dbo.InterviewQuestions ALTER COLUMN QuestionText NVARCHAR(MAX) NOT NULL;
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.InterviewQuestions') AND name='InterviewType' AND system_type_id=167 AND max_length BETWEEN 1 AND 99 AND is_nullable=1)
+    ALTER TABLE dbo.InterviewQuestions ALTER COLUMN InterviewType VARCHAR(100) NULL;
 IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.ContentBlocks') AND name='Body' AND system_type_id=167)
 BEGIN
     ALTER TABLE dbo.ContentBlocks ALTER COLUMN Title NVARCHAR(200) NOT NULL;

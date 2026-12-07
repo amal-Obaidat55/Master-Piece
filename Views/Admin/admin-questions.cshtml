@@ -41,7 +41,7 @@ Language: {{language}}";
   <div class="app">
     <aside class="sidebar">
       <div class="sidebar__top">
-        <a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
+        <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
             aria-hidden="true">
             <use href="#i-logo" />
           </svg><span class="brandName">SpeakUp </span></a>
@@ -85,10 +85,7 @@ Language: {{language}}";
           </svg><span class="side-label">Settings</span></a>
       </nav>
       <div class="side-foot">
-        <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
-            <use href="#i-arrow-left" />
-          </svg><span class="side-label">Back to app</span></a>
-        <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+        <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
             <use href="#i-logout" />
           </svg><span class="side-label">Log out</span></a>
       </div>
@@ -99,7 +96,7 @@ Language: {{language}}";
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
+        <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
             aria-hidden="true">
             <use href="#i-logo" />
           </svg><span class="brandName">SpeakUp </span></a>
@@ -121,9 +118,7 @@ Language: {{language}}";
             <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small" type="button"
                 id="notif-read">Mark all read</button></div>
             <div class="notif__list">
-              <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your demo
-                  workspace is
-                  ready.</span><time class="small faint">Today</time></a>
+              <div class="notif__item"><span>No notifications yet.</span></div>
             </div>
           </div>
         </div>
@@ -137,13 +132,10 @@ Language: {{language}}";
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
-              </svg> Profile</a>
-            <a class="menu-item" href="admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
-            <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+              </svg> Manage users</a>
+            <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
           </div>
@@ -165,7 +157,7 @@ Language: {{language}}";
                 <div class="panel__body prompt-studio__grid">
                   <form class="prompt-studio__editor" method="post" action="/Admin/prompt">@Html.AntiForgeryToken()
                     <div class="field"><label class="field__label" for="agent-prompt">System prompt</label><textarea
-                        class="input prompt-editor" id="agent-prompt" rows="11" spellcheck="false">@Model.Settings.Get("agent-prompt", defaultPrompt)</textarea><span class="field__hint">Template variables are filled from the interview setup and
+                        class="input prompt-editor" id="agent-prompt" name="agent-prompt" maxlength="12000" required rows="11" spellcheck="false">@Model.Settings.Get("agent-prompt", defaultPrompt)</textarea><span class="field__hint">Template variables refer to values from the interview setup and
                         job description.</span></div>
                     <div class="prompt-settings-grid">
                       <div class="field"><label class="field__label" for="prompt-role">Target role</label><select
@@ -195,12 +187,10 @@ Language: {{language}}";
                           <option selected="@(Model.Settings.Get("prompt-language","Match user language") == "English")">English</option>
                           <option selected="@(Model.Settings.Get("prompt-language","Match user language") == "Arabic")">Arabic</option>
                         </select></div>
-                      <div class="field"><label class="field__label" for="prompt-count">Question count</label><select
-                          class="select" id="prompt-count" name="prompt-count">
-                          <option selected="@(Model.Settings.Get("prompt-count","8 questions") == "8 questions")">8 questions</option>
-                          <option selected="@(Model.Settings.Get("prompt-count","8 questions") == "10 questions")">10 questions</option>
-                          <option selected="@(Model.Settings.Get("prompt-count","8 questions") == "12 questions")">12 questions</option>
-                        </select></div>
+                      <div class="field"><label class="field__label" for="prompt-count">Question bank preview count</label>
+                        <input class="input" type="number" id="prompt-count" name="prompt-count" min="@PracticeDefaults.MinimumQuestions" max="@PracticeDefaults.MaximumQuestions"
+                               value="@CvAnalysisPolicy.ReadLimit(Model.Settings, "prompt-count", 8, PracticeDefaults.MinimumQuestions, PracticeDefaults.MaximumQuestions)" required>
+                      </div>
                       <div class="field"><label class="field__label" for="prompt-difficulty">Difficulty
                           mix</label><select class="select" id="prompt-difficulty" name="prompt-difficulty">
                           <option selected="@(Model.Settings.Get("prompt-difficulty","Balanced") == "Balanced")">Balanced</option>
@@ -209,7 +199,8 @@ Language: {{language}}";
                         </select></div>
                     </div>
                     <div class="row prompt-actions"><button class="btn btnOutline" type="submit" name="mode" value="draft">Save prompt
-                        draft</button><button class="btn btnAccent" type="submit" name="mode" value="preview">Generate sample preview</button></div>
+                        draft</button><button class="btn btnOutline" type="submit" name="mode" value="preview">Preview saved bank</button>
+                        <button class="btn btnAccent" type="submit" name="mode" value="publish">Publish prompt</button></div>
                   </form>
                   <aside class="prompt-preview">
                     <div class="prompt-preview__top">
@@ -231,8 +222,7 @@ Language: {{language}}";
                         <div class="generated-question__meta"><span>Difficulty: @AdminText.Label(item.Difficulty ?? "any")</span><span>@(item.Active ? "Available" : "Draft")</span></div>
                       </article>
                     }
-                    <div class="prompt-safety"><strong>Review before publishing</strong><span>Generated questions stay
-                        in this preview until an admin approves the set.</span></div>
+                    <div class="prompt-safety"><strong>Question bank preview</strong><span>The preview shows saved questions. Publishing uses the prompt text as guidance for future AI interviews.</span></div>
                   </aside>
                 </div>
               </section>

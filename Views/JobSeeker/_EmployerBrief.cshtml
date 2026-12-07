@@ -1,0 +1,14 @@
+@model EmployerResearch
+<section class="panel" style="margin-block:20px">
+  <div class="panel__head"><h3 class="panel__title" dir="auto">@Model.CompanyName · Company preparation</h3></div>
+  <div class="panel__body stack" dir="auto" style="--gap:12px">
+    <p style="white-space:pre-line">@Model.Overview</p>
+    <h4>Role keywords from research</h4><p>@string.Join(" · ", Model.Keywords)</p>
+    <h4>Application & interview preparation</h4><ul class="bullets">@foreach(var tip in Model.PreparationTips) { <li>@tip</li> }</ul>
+    <h4>Predicted interview questions</h4>
+    <ul class="bullets">@foreach(var question in Model.Questions) { <li><strong>@question.Question</strong><p class="small muted">@question.Rationale</p></li> }</ul>
+    <p class="small muted">@Model.Limitations</p>
+    <ol>@foreach(var source in Model.Sources) { <li><a class="link" href="@source.Url" target="_blank" rel="noopener noreferrer">@source.Title</a></li> }</ol>
+    <p class="small faint">Researched: @Model.ResearchedAt?.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+  </div>
+</section>

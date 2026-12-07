@@ -27,6 +27,9 @@ public partial class JobSeekerStore
         {
             using var save = Command(connection, transaction, """
                 UPDATE dbo.Users SET FirstName=@first,LastName=@last,Email=@email,Phone=@phone,UpdatedAt=SYSUTCDATETIME()
+                    ,EmailConfirmedAt=CASE WHEN Email<>@email THEN NULL ELSE EmailConfirmedAt END
+                    ,EmailConfirmationSentAt=CASE WHEN Email<>@email THEN NULL ELSE EmailConfirmationSentAt END
+                    ,EmailConfirmationCodeHash=CASE WHEN Email<>@email THEN NULL ELSE EmailConfirmationCodeHash END
                 WHERE UserId=@user AND Role='job_seeker';
                 UPDATE dbo.JobSeekerProfiles SET DesiredRole=@role,Summary=@summary,UpdatedAt=SYSUTCDATETIME() WHERE UserId=@user;
                 """, ("@user", user), ("@first", parts[0]), ("@last", parts.Length == 2 ? parts[1] : ""),
@@ -117,6 +120,17 @@ public partial class JobSeekerStore
         INSERT dbo.Notifications (UserId,Title,Message,TargetUrl)
         SELECT @user,'Practice reminder',CONCAT(Title,' is scheduled for ',CONVERT(varchar(16),Starts,120),' UTC.'),
             CONCAT('/Job%20seeker/history.html#interview-',Id) FROM @due;
+
+        DECLARE @followUps TABLE (Id INT,Title NVARCHAR(200));
+        UPDATE dbo.JobApplications SET CandidateFollowUpNotified=1
+        OUTPUT inserted.ApplicationId,inserted.SubmittedJobTitle INTO @followUps
+        WHERE CandidateUserId=@user AND CandidateFollowUpOn<=@today AND CandidateFollowUpNotified=0
+              AND Status NOT IN ('hired','rejected','withdrawn');
+        INSERT dbo.Notifications (UserId,Title,Message,TargetUrl)
+        SELECT @user,'Application follow-up',CASE WHEN Title IS NULL THEN 'You have a follow-up due for a job application.'
+            ELSE CONCAT('Follow up on your application for ',Title,'.') END,
+            CONCAT('/Job%20seeker/application-details.html?application=',f.Id,'#follow-up')
+        FROM @followUps f;
         COMMIT;
-        """, ("@user", user));
+        """, ("@user", user), ("@today", TrainingSchedule.Today));
 }

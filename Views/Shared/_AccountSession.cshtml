@@ -36,6 +36,10 @@
     </form>
   }
   <script src="/js/account-session.js" defer></script>
+  if (ViewData["HideInterviewCoach"] is not true && User.IsInRole("job_seeker"))
+  {
+    @await Html.PartialAsync("~/Views/JobSeeker/_InterviewCoachLauncher.cshtml")
+  }
 }
 @if (TempData["PageMessage"] is string message)
 {

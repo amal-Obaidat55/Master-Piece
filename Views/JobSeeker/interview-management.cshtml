@@ -15,68 +15,14 @@
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../css/employer.css">
+  <link rel="stylesheet" href="../css/candidate-navigation.css">
   <script>document.documentElement.classList.add('js'); try { document.documentElement.dataset.theme = localStorage.getItem('hr_theme') || 'light' } catch (e) { }</script>
 </head>
 
 <body data-shell="app" data-audience="candidate">
   <div class="app">
-    <aside class="sidebar">
-      <div class="sidebar__top"><a class="brand" href="index.html" aria-label="SpeakUp employer home"><svg
-            class="brandMark" aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button"
-          data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true">
-            <use href="#i-x" />
-          </svg></button></div>
-      <nav class="side-nav" aria-label="Employer navigation"><a class="side-link" href="../Employer/employer-dashboard.html"
-          title="Dashboard"><svg class="icon" aria-hidden="true">
-            <use href="#i-dashboard" />
-          </svg><span class="side-label">Dashboard</span></a><a class="side-link" href="../Employer/company-profile.html"
-          title="Company Profile"><svg class="icon" aria-hidden="true">
-            <use href="#i-user" />
-          </svg><span class="side-label">Company Profile</span></a><a class="side-link" href="../Employer/manage-jobs.html"
-          title="Manage Jobs"><svg class="icon" aria-hidden="true">
-            <use href="#i-file" />
-          </svg><span class="side-label">Manage Jobs</span></a><a class="side-link" href="../Employer/create-edit-job.html"
-          title="Create / Edit Job"><svg class="icon" aria-hidden="true">
-            <use href="#i-plus" />
-          </svg><span class="side-label">Create / Edit Job</span></a><a class="side-link" href="../Employer/applicants.html"
-          title="Applicants"><svg class="icon" aria-hidden="true">
-            <use href="#i-user" />
-          </svg><span class="side-label">Applicants</span></a><a class="side-link" href="../Employer/ai-candidate-matching.html"
-          title="AI Candidate Matching"><svg class="icon" aria-hidden="true">
-            <use href="#i-bolt" />
-          </svg><span class="side-label">AI Candidate Matching</span></a><a class="side-link"
-          href="candidate-profile.html" title="Candidate Profile"><svg class="icon" aria-hidden="true">
-            <use href="#i-check-circle" />
-          </svg><span class="side-label">Candidate Profile</span></a><a class="side-link"
-          href="../Employer/recruitment-pipeline.html" title="Recruitment Pipeline"><svg class="icon" aria-hidden="true">
-            <use href="#i-target" />
-          </svg><span class="side-label">Recruitment Pipeline</span></a><a class="side-link is-active"
-          href="interview-management.html" title="Interview Management" aria-current="page"><svg class="icon"
-            aria-hidden="true">
-            <use href="#i-calendar" />
-          </svg><span class="side-label">Interview Management</span></a><a class="side-link"
-          href="../Employer/employer-notifications.html" title="Notifications"><svg class="icon" aria-hidden="true">
-            <use href="#i-bell" />
-          </svg><span class="side-label">Notifications</span></a><a class="side-link" href="../Employer/employer-settings.html"
-          title="Settings"><svg class="icon" aria-hidden="true">
-            <use href="#i-shield" />
-          </svg><span class="side-label">Settings</span></a></nav>
-      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="../Employer/create-edit-job.html"><svg class="icon"
-            aria-hidden="true">
-            <use href="#i-plus" />
-          </svg><span class="side-label">Post a job</span></a><a class="side-link" href="index.html"><svg class="icon"
-            aria-hidden="true">
-            <use href="#i-logout" />
-          </svg><span class="side-label">Log out</span></a></div>
-    </aside>
     <div class="app-main">
       <header class="topbar">
-        <button class="iconBtn menu-btn" type="button" data-action="menu" aria-label="Open menu"><svg class="icon"
-            aria-hidden="true">
-            <use href="#i-menu" />
-          </svg></button>
         <a class="brand brand--mobile" href="index.html" aria-label="SpeakUp  home"><svg class="brandMark"
             aria-hidden="true">
             <use href="#i-logo" />
@@ -117,9 +63,6 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -147,10 +90,11 @@
               @foreach (var item in Model)
               {
                 <tr>
-                  <td><b>@item.Company</b></td><td>@item.Job</td>
-                  <td>@EmployerText.Local(item.Starts, "Asia/Amman").ToString("MMM d · h:mm tt")<small>Asia/Amman</small></td>
-                  <td>@item.Interviewer</td><td>@item.Format
-                    @if (!string.IsNullOrWhiteSpace(item.Message)) { <small>@item.Message</small> }
+                  <td><b translate="no">@item.Company</b></td><td><a class="link" translate="no"
+                    href="@(CandidateApplication.Link(item.ApplicationId) + $"#hiring-interview-{item.Id}")">@item.Job</a></td>
+                  <td>@EmployerText.Local(item.Starts, "Asia/Amman").ToString("MMM d · h:mm tt", System.Globalization.CultureInfo.GetCultureInfo(UiLanguage.Current(Context) == "ar" ? "ar-JO" : "en-US"))<small>Asia/Amman</small></td>
+                  <td translate="no">@item.Interviewer</td><td>@item.Format
+                    @if (!string.IsNullOrWhiteSpace(item.Message)) { <small translate="no">@item.Message</small> }
                   </td>
                   <td><span class="badge @(item.Status == "confirmed" ? "badge-green" : "")">@(item.Status == "pending" && item.Starts <= DateTime.UtcNow ? "Expired" : item.StatusLabel)</span>
                     @if (item.Status == "pending" && item.Starts > DateTime.UtcNow)
@@ -172,7 +116,7 @@
       </main>
     </div>
   </div>
-  <div class="scrim"></div><svg xmlns="http://www.w3.org/2000/svg"
+  <svg xmlns="http://www.w3.org/2000/svg"
     style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
     <symbol id="i-logo" viewBox="0 0 32 32">
       <rect width="32" height="32" rx="9" fill="#FFD93D" stroke="none" />
@@ -270,6 +214,7 @@
   <script src="../js/main.js"></script>
   <script src="../js/employer.js"></script>
   <script src="../js/navigation.js"></script>
+  <script src="../js/candidate-navigation.js"></script>
 </body>
 
 </html>

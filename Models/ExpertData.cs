@@ -67,6 +67,9 @@ public record ExpertBooking(int Id,int CandidateId,int ExpertId,string Title,str
     };
     public string? SafeMeetingUrl => Uri.TryCreate(MeetingUrl,UriKind.Absolute,out var uri)
         && uri.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(uri.UserInfo) ? uri.AbsoluteUri : null;
+
+    public string? MeetingLinkAt(DateTime utcNow) =>
+        Status == "confirmed" && StartsUtc <= utcNow && utcNow < EndsUtc ? SafeMeetingUrl : null;
 }
 
 public record ExpertWorkspace(ExpertCard Expert,ExpertAvailabilityView Availability,IReadOnlyList<ExpertBooking> Sessions,

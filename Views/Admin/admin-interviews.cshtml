@@ -1,11 +1,12 @@
 @model IReadOnlyList<AdminInterview>
+@{ var report = ViewData["InterviewReport"] as AdminReport; }
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Overview — Admin — SpeakUp </title>
+    <title>@(report is null ? "Interviews" : "Interview report") — Admin — SpeakUp</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -28,7 +29,7 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
+                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
@@ -76,10 +77,7 @@
                     </svg><span class="side-label">Settings</span></a>
             </nav>
             <div class="side-foot">
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
-                        <use href="#i-arrow-left" />
-                    </svg><span class="side-label">Back to app</span></a>
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
                     </svg><span class="side-label">Log out</span></a>
             </div>
@@ -90,7 +88,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
+                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
                         aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
@@ -112,9 +110,7 @@
                         <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small"
                                 type="button" id="notif-read">Mark all read</button></div>
                         <div class="notif__list">
-                            <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your demo
-                                    workspace is
-                                    ready.</span><time class="small faint">Today</time></a>
+                            <div class="notif__item"><span>No notifications yet.</span></div>
                         </div>
                     </div>
                 </div>
@@ -129,19 +125,22 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
-                            </svg> Profile</a>
-                        <a class="menu-item" href="admin.html"><svg class="icon" aria-hidden="true">
-                                <use href="#i-shield" />
-                            </svg> Admin panel</a>
-                        <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                            </svg> Manage users</a>
+                        <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
                                 <use href="#i-logout" />
                             </svg> Log out</a>
                     </div>
                 </div>
             </header>
             <main class="page" id="main">
+              @if (report is not null)
+              {
+                @await Html.PartialAsync("_InterviewReport", report)
+              }
+              else
+              {
                 <div data-view="interviews" hidden>
                     <div class="page-head view-in">
                         <div class="page-head__title">
@@ -189,7 +188,7 @@
     <td data-label="User">@item.Candidate</td><td data-label="Status"><span class="pill @AdminText.Style(item.Status)">@AdminText.Label(item.Status)</span></td>
     <td data-label="Score" class="num">@(item.Score?.ToString("0.##") ?? "—")</td><td data-label="Created">@AdminText.Date(item.Created,"MMM d, yyyy, h:mm tt")</td>
     <td data-label="Actions"><div class="actions">
-      @if (item.HasReport) { <a class="btn btnGhost btn--sm" href="/Job%20seeker/report.html?interview=@item.Id">Open report</a> }
+      @if (item.HasReport) { <a class="btn btnGhost btn--sm" href="@Url.Action("InterviewReport", "Admin", new { interview = item.Id })">Open report</a> }
       else { <button class="btn btnGhost btn--sm" type="button" disabled>Open report</button> }
       <form method="post" action="/Admin/regenerate-report">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id">
         <button class="btn btnGhost btn--sm" type="submit" disabled="@(item.Status!="completed")">Regenerate report</button>
@@ -202,6 +201,7 @@
                         </div>
                     </section>
                 </div>
+              }
             </main>
         </div>
     </div>

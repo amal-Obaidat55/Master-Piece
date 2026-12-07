@@ -184,13 +184,11 @@
   color: var(--warn);
 }
 
-.qa__suggest summary {
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--brand);
-  padding: 4px 0;
-}
+.qa__star .qa__label { margin-block-end: 9px; }
+.qa__star dl { display: grid; gap: 8px; }
+.qa__star dl div + div { padding-block-start: 8px; border-block-start: 1px solid var(--line); }
+.qa__star dt { font-weight: 700; }
+.qa__star dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 
 .next-list {
   display: grid;
@@ -333,4 +331,102 @@ html[data-theme="dark"] .schedule {
   .rep>.panel {
     margin-bottom: 12px;
   }
+}
+.communication-review {
+  margin-block-end: 20px;
+  padding: clamp(16px, 2.5vw, 28px);
+}
+
+.communication-review > .panel__title {
+  position: relative;
+  margin-block-end: 20px;
+  padding-block-end: 16px;
+}
+
+.communication-review > .panel__title::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(to right, var(--brand) 0 4rem, var(--brand-soft) 4rem);
+}
+
+.communication-review[dir="rtl"] > .panel__title::after {
+  background: linear-gradient(to left, var(--brand) 0 4rem, var(--brand-soft) 4rem);
+}
+
+.communication-review__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 16px;
+}
+
+.communication-review__card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface), var(--brand-soft) 22%);
+  overflow: hidden;
+}
+
+.communication-review__heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--brand-soft);
+}
+
+.communication-review__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--brand);
+  color: var(--on-btn);
+}
+
+.communication-review__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.communication-review__body p + p { margin-block-start: 8px; }
+.communication-review__level { font-weight: 700; }
+
+.communication-review__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 14px;
+  margin-block: auto 0;
+  padding-block-start: 8px;
+}
+
+.communication-review__metrics > div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  padding-inline: 8px;
+  text-align: center;
+  font-size: .8rem;
+}
+
+.communication-review__metrics > div + div { border-inline-start: 1px solid var(--line); }
+.communication-review__metrics .icon { color: var(--brand); }
+.communication-review__metrics dt { font-weight: 680; }
+.communication-review__metrics dd { margin: 0; }
+
+@media (max-width: 560px) {
+  .communication-review__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .communication-review__metrics > div:nth-child(odd) { border-inline-start: 0; }
 }

@@ -1,0 +1,24 @@
+@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.LinkTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
+@using System.Security.Claims
+@{
+  if (ViewData["HideInterviewCoach"] is true || User.Identity?.IsAuthenticated != true || !User.IsInRole("job_seeker") ||
+      !int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || userId <= 0) { return; }
+  var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
+  var label = arabic ? "افتح مدرّب المقابلات" : "Open Interview Coach";
+  var freshLogin = TempData["CoachWelcome"] is true;
+}
+<link rel="stylesheet" href="~/css/interview-coach.css" asp-append-version="true">
+<div class="coach-dock" data-coach-user="@userId" data-fresh-login="@(freshLogin ? "true" : "false")" translate="no">
+  <a class="coach-launcher" href="@Url.Content("~/Job%20seeker/interview-coach.html")" aria-label="@label"
+     title="@label" data-coach-open>
+    @await Html.PartialAsync("~/Views/JobSeeker/_CoachRobot.cshtml", true)
+  </a>
+  <div class="coach-welcome" data-coach-welcome hidden dir="@(arabic ? "rtl" : "ltr")" lang="@(arabic ? "ar" : "en")">
+    <p role="status">@(arabic ? "أهلًا! أنا مدرّب المقابلات. بساعدك تتدرّب على الأسئلة وتحسّن إجاباتك." : "Hi! I’m your Interview Coach. I can help you practice questions and strengthen your answers.")</p>
+    <button type="button" data-coach-dismiss aria-label="@(arabic ? "إغلاق الترحيب" : "Dismiss greeting")">×</button>
+  </div>
+</div>
+<dialog class="coach-window" id="coach-window" aria-labelledby="coach-title">
+  @await Html.PartialAsync("~/Views/JobSeeker/_InterviewCoach.cshtml", true)
+</dialog>
+<script src="~/js/interview-coach.js" asp-append-version="true" defer></script>

@@ -76,7 +76,7 @@ public partial class EmployerStore(Database database)
             SELECT @application, @user, OldStatus, @stage FROM @change;
             INSERT dbo.Notifications (UserId, Title, Message, TargetUrl)
             SELECT c.Candidate, 'Application update', CONCAT('Your application for ', j.Title, ' is now ', @label, '.'),
-                '/Job%20seeker/my-applications.html'
+                CONCAT('/Job%20seeker/application-details.html?application=', @application, '#application-timeline')
             FROM @change c JOIN dbo.Jobs j ON j.JobId = c.Job;
             IF @stage IN ('rejected', 'hired')
                 UPDATE dbo.HiringInterviews SET Status = 'cancelled'
@@ -88,17 +88,19 @@ public partial class EmployerStore(Database database)
             ("@shortlist", shortlist), ("@label", EmployerText.Stage(stage).ToLowerInvariant()));
     }
 
-    public List<HiringInterview> Interviews(int user, bool forCandidate = false) => Read($"""
+    public List<HiringInterview> Interviews(int user, bool forCandidate = false, int? application = null) => Read($"""
         SELECT h.HiringInterviewId, a.ApplicationId, CONCAT(u.FirstName, ' ', u.LastName), j.Title, c.Name,
             h.StartsAt, h.Interviewer, h.Format, h.Status, h.Message
         FROM dbo.HiringInterviews h JOIN dbo.JobApplications a ON a.ApplicationId = h.ApplicationId
         JOIN dbo.Jobs j ON j.JobId = a.JobId JOIN dbo.Companies c ON c.CompanyId = j.CompanyId
         JOIN dbo.Users u ON u.UserId = a.CandidateUserId
         WHERE {(forCandidate ? "a.CandidateUserId" : "j.PostedByUserId")} = @user
+            AND (@application IS NULL OR a.ApplicationId=@application)
         ORDER BY CASE WHEN h.StartsAt >= SYSUTCDATETIME() AND h.Status IN ('pending','confirmed') THEN 0 ELSE 1 END,
             CASE WHEN h.StartsAt >= SYSUTCDATETIME() THEN h.StartsAt END, h.StartsAt DESC, h.HiringInterviewId DESC
         """, r => new HiringInterview(r.GetInt32(0), r.GetInt32(1), r.GetString(2).Trim(), r.GetString(3),
-            r.GetString(4), r.GetDateTime(5), r.GetString(6), r.GetString(7), r.GetString(8), Text(r, 9)), ("@user", user));
+            r.GetString(4), r.GetDateTime(5), r.GetString(6), r.GetString(7), r.GetString(8), Text(r, 9)),
+        ("@user", user), ("@application", application));
 
     public bool Invite(int owner, int user, HiringInvitation invite, DateTime starts)
     {
@@ -122,6 +124,7 @@ public partial class EmployerStore(Database database)
             END;
             INSERT dbo.HiringInterviews (ApplicationId, CreatedByUserId, StartsAt, Format, Interviewer, Message)
             VALUES (@application, @user, @starts, @format, @interviewer, @message);
+            DECLARE @invitation INT=CONVERT(INT,SCOPE_IDENTITY());
             IF @status <> 'interview'
             BEGIN
                 UPDATE dbo.JobApplications SET Status = 'interview', UpdatedAt = SYSUTCDATETIME() WHERE ApplicationId = @application;
@@ -130,7 +133,7 @@ public partial class EmployerStore(Database database)
             END;
             INSERT dbo.Notifications (UserId, Title, Message, TargetUrl)
             VALUES (@candidate, 'Interview invitation', CONCAT('You have an interview invitation for ', @title, '.'),
-                '/Job%20seeker/interview-management.html');
+                CONCAT('/Job%20seeker/application-details.html?application=', @application, '#hiring-interview-', @invitation));
             COMMIT;
             SELECT 1;
             """, ("@owner", owner), ("@user", user), ("@application", invite.Application), ("@job", invite.Job),
@@ -157,7 +160,8 @@ public partial class EmployerStore(Database database)
             WHERE h.HiringInterviewId = @id AND {filter};
             INSERT dbo.Notifications (UserId, Title, Message, TargetUrl)
             SELECT {(forCandidate ? "recipient.UserId" : "a.CandidateUserId")}, 'Interview update',
-                CONCAT('The interview for ', j.Title, ' was ', @status, '.'), @url
+                CONCAT('The interview for ', j.Title, ' was ', @status, '.'),
+                {(forCandidate ? "'/Employer/interview-management.html'" : "CONCAT('/Job%20seeker/application-details.html?application=', ch.ApplicationId, '#hiring-interview-', @id)")}
             FROM @changed ch JOIN dbo.JobApplications a ON a.ApplicationId = ch.ApplicationId
             JOIN dbo.Jobs j ON j.JobId = a.JobId
             {(forCandidate ? """
@@ -168,8 +172,7 @@ public partial class EmployerStore(Database database)
             """ : "")};
             COMMIT;
             SELECT COUNT(*) FROM @changed;
-            """, ("@user", user), ("@id", id), ("@status", status), ("@url", forCandidate
-                ? "/Employer/interview-management.html" : "/Job%20seeker/interview-management.html"));
+            """, ("@user", user), ("@id", id), ("@status", status));
     }
 
     private List<T> Read<T>(string sql, Func<SqlDataReader, T> read, params (string, object?)[] args)

@@ -1,0 +1,93 @@
+@model AdminSettings
+@{
+  var defaults = (PracticeDefaults)ViewData["PracticeDefaults"]!;
+  var categories = (IReadOnlyList<AdminOption>)ViewData["BankCategories"]!;
+  var category = PracticeDefaults.BankCategory(Model, categories);
+  var access = new (string Key, string Role, string Title, string Description)[]
+  {
+    ("seeker-practice", "Job seeker", "Interview practice", "Create and run mock interviews."),
+    ("seeker-cv", "Job seeker", "CV analyzer", "Upload a CV, run an analysis, and open saved results."),
+    ("seeker-matching", "Job seeker", "Job match scores", "Show fit scores next to open jobs."),
+    ("seeker-bookings", "Job seeker", "Expert bookings", "Open available times and submit booking requests."),
+    ("employer-matching", "Employer", "Candidate matching", "Open the AI candidate matching workspace."),
+    ("expert-bookings", "Expert", "Booking management", "Manage availability and respond to sessions.")
+  };
+}
+<form id="platform-access" class="settings-platform__form" method="post" action="@Url.Action("SaveSettings", "Admin")">
+  @Html.AntiForgeryToken()
+  <input type="hidden" name="scope" value="platform">
+  <div class="settings-platform__grid">
+    <section class="panel settings-platform__access" aria-labelledby="platform-access-title">
+      <div class="panel__head"><h2 class="h3" id="platform-access-title">Workspace access</h2></div>
+      <div class="panel__body">
+        @foreach (var item in access)
+        {
+          <label class="settings-platform__toggle">
+            <span><span class="small muted">@item.Role</span><strong>@item.Title</strong><span class="small muted">@item.Description</span></span>
+            <span class="switch"><input type="checkbox" name="@item.Key" checked="@Model.On(item.Key, true)" aria-label="@item.Title"><span></span></span>
+          </label>
+        }
+      </div>
+    </section>
+    <div class="settings-platform__stack">
+      <section class="panel" id="platform-interviews" aria-labelledby="platform-interviews-title">
+        <div class="panel__head"><h2 class="h3" id="platform-interviews-title">Interview defaults</h2></div>
+        <div class="panel__body stack" style="--gap:16px">
+          <div class="field">
+            <label class="field__label" for="default-language">Interview language</label>
+            <select class="select" id="default-language" name="default-language">
+              @foreach (var value in new[] { "Match user's language", "English", "Arabic" })
+              { <option selected="@(Model.Get("default-language", "Match user's language") == value)">@value</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="question-count">Questions per interview</label>
+            <input class="input" type="number" id="question-count" name="question-count"
+                   min="@defaults.MinQuestions" max="@defaults.MaxQuestions" step="1" value="@defaults.QuestionCount" list="question-count-suggestions" required>
+            <datalist id="question-count-suggestions">
+              @foreach (var value in new[] { 5, 8, 10, 12 }.Where(value => value >= defaults.MinQuestions && value <= defaults.MaxQuestions))
+              { <option value="@value"></option> }
+            </datalist>
+            <span class="field__hint">Enter any whole number from @defaults.MinQuestions to @defaults.MaxQuestions.</span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="fallback-bank">Preferred question bank category</label>
+            <select class="select" id="fallback-bank" name="fallback-bank">
+              <option value="" selected="@(category.Length == 0)">Match the interview type</option>
+              @foreach (var option in categories)
+              { <option value="@option.Value" selected="@(category == option.Value)">@option.Name</option> }
+            </select>
+            <span class="field__hint">Prioritizes this category when the AI falls back to the saved question bank. Manage categories in <a class="link" href="/Admin/admin-options.html#options/interviewTypes">Interview options</a>.</span>
+          </div>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="platform-display-title">
+        <div class="panel__head"><h2 class="h3" id="platform-display-title">Appearance and support</h2></div>
+        <div class="panel__body stack" style="--gap:16px">
+          <div class="field">
+            <label class="field__label" for="default-theme">Default appearance</label>
+            <select class="select" id="default-theme" name="default-theme">
+              @foreach (var value in new[] { "Follow device", "Light", "Dark" })
+              { <option selected="@(Model.Get("default-theme", "Follow device") == value)">@value</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="support-email">Support email</label>
+            <input class="input" id="support-email" name="support-email" type="email" maxlength="254" value="@Model.Get("support-email", (string?)ViewData["GeneralSupportEmail"] ?? "")">
+            <span class="field__hint">Shown as the contact address on the public home page.</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="settings-platform__save"><button class="btn btnAccent" type="submit">Save platform settings</button></div>
+</form>
+<details class="panel settings-platform__review">
+  <summary class="panel__head"><strong>Settings to review</strong></summary>
+  <div class="panel__body">
+    <ul class="bullets">
+      <li>Duplicate interview defaults. Set question count and language here, and session length under Schedule rules.</li>
+      <li>Custom interview types need runtime support. Practice currently supports General, Technical, Behavioral and Job-specific interview types.</li>
+    </ul>
+  </div>
+</details>

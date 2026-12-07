@@ -6,13 +6,14 @@ namespace SpeakUp.Controllers;
 
 [Route("Job seeker")]
 [Authorize(Roles = "job_seeker")]
-public class CoachingController(ExpertStore experts,AdminStore admin) : SiteController
+public class CoachingController(ExpertStore experts,AdminStore admin,JobSeekerStore seeker) : SiteController
 {
     private static readonly string[] Focuses = ["Portfolio feedback","Interview preparation","Career direction","Something else"];
 
     [HttpGet("session-details.html")]
     public IActionResult Details(int expert,DateTimeOffset? starts)
     {
+        if (!seeker.Journey(UserId).Unlocked) return TrainingRequired();
         var draft=Draft(expert,starts);
         return draft is null ? Calendar(expert,"Choose an available time.") : Render("session-details",draft);
     }
@@ -20,6 +21,7 @@ public class CoachingController(ExpertStore experts,AdminStore admin) : SiteCont
     [HttpPost("review-coaching")]
     public IActionResult Review(int expert,DateTimeOffset? starts,string? focus,string? notes,string? step)
     {
+        if (!seeker.Journey(UserId).Unlocked) return TrainingRequired();
         var draft=Draft(expert,starts);
         if (draft is null) return Calendar(expert,"That time is no longer available. Choose another time.");
         if (step=="details") return Render("session-details",draft with { Focus=focus,Notes=notes });
@@ -37,15 +39,45 @@ public class CoachingController(ExpertStore experts,AdminStore admin) : SiteCont
     [HttpPost("confirm-coaching")]
     public IActionResult Confirm(int expert,DateTimeOffset? starts,string? focus,string? notes,decimal expectedPrice,int expectedMinutes)
     {
+        if (!seeker.Journey(UserId).Unlocked) return TrainingRequired();
         if (!ModelState.IsValid || starts is null || !Valid(focus,notes)) return Calendar(expert,"Check the time and session details.");
         var booking=experts.Book(UserId,expert,starts.Value.UtcDateTime,focus!,notes?.Trim(),expectedPrice,expectedMinutes,ExpertController.BookingDays(admin));
-        if (booking is null) return Calendar(expert,"The slot, duration or price changed, or it overlaps another booking.");
+        if (booking is null) return seeker.Journey(UserId).Unlocked
+            ? Calendar(expert,"The slot, duration or price changed, or it overlaps another booking.") : TrainingRequired();
         TempData["PageMessage"]="Booking request sent to the expert.";
         return RedirectToAction(nameof(Sessions));
     }
 
     [HttpGet("my-sessions.html")]
-    public IActionResult Sessions() => Render("my-sessions",experts.Sessions(UserId,asExpert:false));
+    public IActionResult Sessions()
+    {
+        ViewData["CancellationHours"] = CancellationHours();
+        return Render("my-sessions",experts.Sessions(UserId,asExpert:false));
+    }
+
+    [HttpPost("cancel-coaching")]
+    public IActionResult Cancel(int session)
+    {
+        var hours = CancellationHours();
+        TempData["PageMessage"] = session > 0 && experts.CancelForCandidate(UserId, session, hours)
+            ? "Coaching session cancelled." : $"You can cancel an upcoming session at least {hours} hours before it starts.";
+        return RedirectToAction(nameof(Sessions));
+    }
+
+    private int CancellationHours() => CvAnalysisPolicy.ReadLimit(admin.Settings("schedule"), "cancel-window", 24, 1, 168);
+
+    [HttpGet("join-session")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Join(int session)
+    {
+        if (session <= 0) return NotFound();
+        var booking = experts.Sessions(UserId, asExpert: false, id: session).SingleOrDefault();
+        if (booking is null) return NotFound();
+        if (booking.MeetingLinkAt(DateTime.UtcNow) is string link) return Redirect(link);
+
+        TempData["PageMessage"] = "You can join a confirmed session during its scheduled time.";
+        return RedirectToAction(nameof(Sessions));
+    }
 
     [HttpGet("expert-notes.html")]
     public IActionResult Notes(int? session)
@@ -70,5 +102,10 @@ public class CoachingController(ExpertStore experts,AdminStore admin) : SiteCont
     }
 
     private IActionResult Render(string page,object model) => View($"~/Views/JobSeeker/{page}.cshtml",model);
+    private IActionResult TrainingRequired()
+    {
+        TempData["PageMessage"] = "Finish your preparation journey before booking with an expert.";
+        return LocalRedirect("/Job%20seeker/" + seeker.Journey(UserId).NextPage);
+    }
     private static bool Valid(string? focus,string? notes)=>Focuses.Contains(focus) && (notes is null || notes.Length<=4000);
 }

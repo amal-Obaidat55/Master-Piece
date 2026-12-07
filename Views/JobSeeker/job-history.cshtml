@@ -126,9 +126,6 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -153,7 +150,7 @@
                   </div>
                   <div class="application-history-card__foot"><span>Applied @application.Date.ToString("MMM dd, yyyy")</span></div>
                 </div>
-                <a class="btn btnOutline btn--sm" href="job-details.html?job=@application.JobId">View role</a>
+            <a class="btn btnOutline btn--sm" href="@CandidateApplication.Link(application.Id)">View application</a>
               </article>
             }
             @if (Model.Count == 0)

@@ -30,7 +30,7 @@
   <div class="app">
     <aside class="sidebar">
       <div class="sidebar__top">
-        <a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
+        <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
             <use href="#i-logo" />
           </svg><span class="brandName">SpeakUp </span></a>
         <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
@@ -73,10 +73,7 @@
           </svg><span class="side-label">Settings</span></a>
       </nav>
       <div class="side-foot">
-        <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
-            <use href="#i-arrow-left" />
-          </svg><span class="side-label">Back to app</span></a>
-        <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+        <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
             <use href="#i-logout" />
           </svg><span class="side-label">Log out</span></a>
       </div>
@@ -87,7 +84,7 @@
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
+        <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
             aria-hidden="true">
             <use href="#i-logo" />
           </svg><span class="brandName">SpeakUp </span></a>
@@ -109,8 +106,7 @@
             <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small" type="button"
                 id="notif-read">Mark all read</button></div>
             <div class="notif__list">
-              <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your demo workspace is
-                  ready.</span><time class="small faint">Today</time></a>
+              <div class="notif__item"><span>No notifications yet.</span></div>
             </div>
           </div>
         </div>
@@ -124,13 +120,10 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
-              </svg> Profile</a>
-            <a class="menu-item" href="admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
-            <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+              </svg> Manage users</a>
+            <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
           </div>
@@ -224,18 +217,20 @@
               <div class="reports-chart-area" data-report-trend>
                 <canvas aria-hidden="true"></canvas>
                 <div class="reports-chart-tip" hidden></div>
-                <table class="sr-only">
-                  <caption>Interview activity by period</caption>
-                  <thead><tr><th scope="col">Period</th><th scope="col">Created</th><th scope="col">Completed</th></tr></thead>
-                  <tbody>
-                    @foreach (var point in report.Trend)
-                    {
-                      <tr data-report-point data-label="@AdminText.Date(point.Start,"MMM d")" data-created="@point.Created" data-completed="@point.Completed">
-                        <th scope="row">@AdminText.Date(point.Start) to @AdminText.Date(point.End)</th><td>@point.Created</td><td>@point.Completed</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+                <div class="sr-only">
+                  <table>
+                    <caption>Interview activity by period</caption>
+                    <thead><tr><th scope="col">Period</th><th scope="col">Created</th><th scope="col">Completed</th></tr></thead>
+                    <tbody>
+                      @foreach (var point in report.Trend)
+                      {
+                        <tr data-report-point data-label="@AdminText.Date(point.Start,"MMM d")" data-created="@point.Created" data-completed="@point.Completed">
+                          <th scope="row">@AdminText.Date(point.Start) to @AdminText.Date(point.End)</th><td>@point.Created</td><td>@point.Completed</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
               </div>
               <div class="reports-chart-key" aria-hidden="true">
                 <span><i class="reports-key-line"></i>Created</span>
@@ -251,7 +246,7 @@
               <ul class="reports-feed__list">
                 @foreach (var item in report.Recent)
                 {
-                  var destination = item.HasReport ? $"/Job%20seeker/report.html?interview={item.Id}" : $"admin-interviews.html?q={Uri.EscapeDataString(item.Title)}";
+                  var destination = item.HasReport ? Url.Action("InterviewReport", "Admin", new { interview = item.Id }) : $"admin-interviews.html?q={Uri.EscapeDataString(item.Title)}";
                   <li><a href="@destination">
                     <span class="reports-avatar" aria-hidden="true">@Initials(item.Candidate)</span>
                     <span class="reports-feed__copy"><strong>@item.Title</strong><small>@item.Candidate · @AdminText.Date(item.Created,"MMM d")</small></span>
@@ -346,7 +341,7 @@
                     <td>@AdminText.Date(item.Created)</td><td>@AdminText.Label(item.Type)</td>
                     <td><span class="pill @AdminText.Style(item.Status)">@AdminText.Label(item.Status)</span></td><td class="tnum">@(item.Score?.ToString("0.##") ?? "—")</td>
                     <td>
-                      @if (item.HasReport) { <a class="reports-button reports-button--quiet" href="/Job%20seeker/report.html?interview=@item.Id">View report</a> }
+                      @if (item.HasReport) { <a class="reports-button reports-button--quiet" href="@Url.Action("InterviewReport", "Admin", new { interview = item.Id })">View report</a> }
                       else { <a class="reports-button reports-button--quiet" href="admin-interviews.html?q=@Uri.EscapeDataString(item.Title)">View interview</a> }
                     </td></tr>
                 }
@@ -845,9 +840,7 @@
               <div class="panel__body">
                 <div class="form-grid">
                   <div class="field"><label class="field__label" for="s-siteName">Site name</label><input class="input"
-                      id="s-siteName" name="siteName" type="text" maxlength="40" value="@Model.Settings.Get("siteName","SpeakUp")"></div>
-                  <div class="field"><label class="field__label" for="s-support">Support email</label><input
-                      class="input" id="s-support" name="supportEmail" type="email" value="@Model.Settings.Get("supportEmail","support@speakup.example")"></div>
+                      id="s-siteName" name="siteName" type="text" required maxlength="40" value="@Model.Settings.Get("siteName","SpeakUp")"></div>
                 </div>
                 <label class="switch"><input type="checkbox" name="registrationOpen" checked="@Model.Settings.On("registrationOpen",true)"><span>Allow new people to
                     create accounts</span></label>
@@ -866,16 +859,16 @@
                   </div>
                   <div class="field"><label class="field__label" for="s-ext">Allowed CV file types</label><input
                       class="input" id="s-ext" name="cvExtensions" type="text" placeholder=".pdf, .docx"
-                      value="@Model.Settings.Get("cvExtensions",".pdf, .doc, .docx")"><span class="field__hint">Separate with commas.</span></div>
+                      value="@Model.Settings.Get("cvExtensions",".pdf, .docx, .txt")"><span class="field__hint">Supported types are .pdf, .docx and .txt. Separate with commas.</span></div>
                   <div class="field"><label class="field__label" for="s-jdMaxChars">Longest job description
                       (characters)</label><input class="input" id="s-jdMaxChars" name="jdMaxChars" type="number"
-                      required min="500" value="@Model.Settings.Get("jdMaxChars","8000")"></div>
+                      required min="500" max="8000" value="@CvAnalysisPolicy.ReadLimit(Model.Settings, "jdMaxChars", 8000, 500, 8000)"></div>
                   <div class="field"><label class="field__label" for="s-questionsMin">Fewest questions</label><input
-                      class="input" id="s-questionsMin" name="questionsMin" type="number" required min="1" value="@Model.Settings.Get("questionsMin","3")">
+                      class="input" id="s-questionsMin" name="questionsMin" type="number" required min="@PracticeDefaults.MinimumQuestions" max="@PracticeDefaults.MaximumQuestions" value="@CvAnalysisPolicy.ReadLimit(Model.Settings, "questionsMin", PracticeDefaults.MinimumQuestions, PracticeDefaults.MinimumQuestions, PracticeDefaults.MaximumQuestions)">
                   </div>
                   <div class="field"><label class="field__label" for="s-questionsMax">Most questions</label><input
-                      class="input" id="s-questionsMax" name="questionsMax" type="number" required min="1" max="100"
-                      value="@Model.Settings.Get("questionsMax","20")"></div>
+                      class="input" id="s-questionsMax" name="questionsMax" type="number" required min="@PracticeDefaults.MinimumQuestions" max="@PracticeDefaults.MaximumQuestions"
+                      value="@CvAnalysisPolicy.ReadLimit(Model.Settings, "questionsMax", 20, PracticeDefaults.MinimumQuestions, PracticeDefaults.MaximumQuestions)"></div>
                   <div class="field"><label class="field__label" for="s-durationMin2">Shortest interview
                       (minutes)</label><input class="input" id="s-durationMin2" name="durationMin2" type="number"
                       required min="1" value="@Model.Settings.Get("durationMin2","5")"></div>
@@ -915,16 +908,8 @@
                       <option value="2" selected="@(Model.Settings.Get("difficultyId","2")=="2")">Medium</option>
                       <option value="3" selected="@(Model.Settings.Get("difficultyId","2")=="3")">Hard</option>
                     </select></div>
-                  <div class="field"><label class="field__label" for="s-languageId">Language</label><select
-                      class="select" id="s-languageId" name="languageId">
-                      <option value="" selected="@(Model.Settings.Get("languageId","en")=="")">None</option>
-                      <option value="en" selected="@(Model.Settings.Get("languageId","en")=="en")">English</option>
-                      <option value="ar" selected="@(Model.Settings.Get("languageId","en")=="ar")">Arabic</option>
-                    </select></div>
-                  <div class="field"><label class="field__label" for="s-dq">Number of questions</label><input
-                      class="input" id="s-dq" name="questionCount" type="number" min="1" value="@Model.Settings.Get("questionCount","5")"></div>
-                  <div class="field"><label class="field__label" for="s-dd">Time limit (minutes)</label><input
-                      class="input" id="s-dd" name="durationMin" type="number" min="1" value="@Model.Settings.Get("durationMin","15")"></div>
+                  <a class="link" href="admin-settings.html#platform-interviews">Set interview language and question count</a>
+                  <a class="link" href="admin-schedules.html#schedule-rules">Set the default session length</a>
                 </div>
               </div>
             </section>

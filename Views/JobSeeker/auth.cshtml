@@ -62,6 +62,8 @@
       </div>
 
       <div class="auth__card page-in">
+        @if (TempData["AuthNotice"] is string notice)
+        { <p class="panel panel__body muted" role="status" translate="no">@notice</p> }
         <div class="seg auth__seg" role="tablist" aria-label="Account" data-manual>
           <button type="button" role="tab" data-mode="login" aria-selected="true">Log in</button>
           <button type="button" role="tab" data-mode="signup" aria-selected="false">Create account</button>
@@ -162,7 +164,8 @@
               data-mode="login">Log in</button></p>
         </form>
 
-        <form id="form-forgot" class="stack auth__form" novalidate hidden style="--gap:18px">
+        <form id="form-forgot" class="stack auth__form" method="post" action="/Job%20seeker/forgot-password" novalidate hidden style="--gap:18px">
+          @Html.AntiForgeryToken()
           <div>
             <h1 class="h2 auth__h">Reset your password</h1>
             <p class="muted">Enter your email and we will send you a link to choose a new one.</p>

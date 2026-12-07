@@ -1,4 +1,18 @@
 @model SeekerProfile
+@{
+  var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
+  string T(string english, string arabicText) => arabic ? arabicText : english;
+  (string Id, string? Value, string Action)[] details =
+  [
+    ("name", Model.Name, T("Add your name", "أضف اسمك")),
+    ("email", Model.Email, T("Add your email", "أضف بريدك الإلكتروني")),
+    ("targetRole", Model.TargetRole, T("Add your target role", "أضف الوظيفة التي تستهدفها")),
+    ("headline", Model.Headline, T("Write a short bio", "اكتب نبذة عنك"))
+  ];
+  var completed = details.Count(field => !string.IsNullOrWhiteSpace(field.Value));
+  var completion = completed * 100 / details.Length;
+  var nextDetail = details.FirstOrDefault(field => string.IsNullOrWhiteSpace(field.Value));
+}
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
@@ -70,9 +84,6 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -118,6 +129,27 @@
 
         <!-- Details -->
         <div class="pane-p" id="pane-details" role="tabpanel">
+          <section class="panel profile-completion" aria-labelledby="profile-completion-title" translate="no">
+            <div class="panel__body profile-completion__body">
+              <div class="profile-completion__content">
+                <div class="profile-completion__heading">
+                  <h2 class="panel__title" id="profile-completion-title">@T("Profile completion", "اكتمال الملف الشخصي")</h2>
+                  <strong dir="ltr">@(completion)%</strong>
+                </div>
+                <progress value="@completed" max="@details.Length" aria-labelledby="profile-completion-title"></progress>
+                <p class="small muted">
+                  @(nextDetail.Id is null
+                    ? T("Your profile details are complete.", "بيانات ملفك الشخصي مكتملة.")
+                    : T($"{completed} of {details.Length} profile details added", $"أضفت {completed} من أصل {details.Length} بيانات"))
+                </p>
+              </div>
+              @if (nextDetail.Id is not null)
+              {
+                <a class="btn btnOutline btn--sm" href="@($"#{nextDetail.Id}")">@nextDetail.Action</a>
+              }
+            </div>
+          </section>
+
           <form class="panel" method="post" action="/Job%20seeker/save-profile">@Html.AntiForgeryToken()
             <div class="panel__head"><h2 class="panel__title">Personal details</h2></div>
             <div class="panel__body stack" style="--gap:20px">

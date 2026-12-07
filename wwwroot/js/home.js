@@ -48,9 +48,6 @@ setInterval(function () {
   $('#hero-timer').textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }, 1000);
 
-if (reduceMotion) $('#marquee').style.animation = 'none';
-
-
 const manifesto = $('#manifesto');
 const words = $$('.w', manifesto);
 
@@ -103,6 +100,11 @@ setStep(0);
 
 
 const header = $('.site-header');
+const mobileMenu = $('#mobileMenu');
+const mobileMenuButton = $('[data-action="mobileMenu"]');
+matchMedia('(max-width: 900px)').addEventListener('change', function (event) {
+  if (!event.matches && !mobileMenu.hidden) toggleMobileMenu(mobileMenuButton);
+});
 const scrollBar = $('.scrollProgress i');
 const shapes = $$('[data-parallax]');
 let lastY = window.scrollY;

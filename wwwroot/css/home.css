@@ -31,11 +31,16 @@ html[dir="rtl"] .scrollProgress i {
   margin-bottom: 56px;
 }
 
+.siteHearderActions [data-action="mobileMenu"] {
+  display: none;
+}
+
 .hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   color: #fff;
+  background: #100c23;
   padding: 150px 0 110px;
   min-height: 100vh;
   display: flex;
@@ -44,10 +49,13 @@ html[dir="rtl"] .scrollProgress i {
 
 .backVideo {
   position: absolute;
-  padding-top: 0;
+  inset: 0;
   width: 100%;
-  z-index: -2000;
+  height: 100%;
   object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  z-index: -2;
 }
 
 .over {
@@ -1861,6 +1869,15 @@ html[data-theme="dark"] .cta__in {
 }
 
 @media (max-width: 900px) {
+  .siteHeader .siteNav,
+  .siteHearderActions .hide-sm {
+    display: none;
+  }
+
+  .siteHearderActions [data-action="mobileMenu"] {
+    display: inline-grid;
+  }
+
   .partner-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
@@ -1900,4 +1917,9 @@ html[data-theme="dark"] .cta__in {
     padding-inline: 7px;
     font-size: 10px;
   }
+}
+.home-logout-link {
+  padding: 0;
+  color: inherit;
+  text-align: start;
 }

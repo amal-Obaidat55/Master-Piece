@@ -1,0 +1,11 @@
+<dialog class="modal__dialog cv-delete-dialog" id="cv-delete-dialog"
+  aria-labelledby="cv-delete-title" aria-describedby="cv-delete-description">
+  <div class="modal__head"><h2 class="h3" id="cv-delete-title"></h2></div>
+  <div class="modal__body"><p class="muted" id="cv-delete-description"><strong data-delete-label></strong><br><span data-delete-note></span></p></div>
+  <form class="modal__foot" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" data-delete-value>
+    <button class="btn btnGhost" type="button" data-cancel autofocus>Cancel</button>
+    <button class="btn btn--danger" type="submit" data-delete-confirm></button>
+  </form>
+</dialog>

@@ -1,4 +1,5 @@
 @model PracticeRoom
+@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.ImageTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
 <!doctype html>
 <html lang="en" dir="ltr">
 
@@ -13,7 +14,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
-  <link rel="stylesheet" href="../css/room.css">
+  <link rel="stylesheet" href="../css/room.css" asp-append-version="true">
   <script>
     document.documentElement.classList.add('js');
     try {
@@ -41,26 +42,35 @@
     </header>
 
     <main class="rm__main" id="main">
-
       <form id="finish-form" method="post" action="/Job%20seeker/finish-practice" enctype="multipart/form-data" hidden
             data-duration="@Model.Settings.DurationMin" data-seconds="@Model.Interview.Seconds" data-position="@Model.Position"
-            data-language="@Model.Settings.LanguageId">
+            data-question-speech="@Url.Action("QuestionSpeech")" data-transcribe="@Url.Action("TranscribePracticeAnswer")"
+            data-interview-language="@Model.Settings.LanguageId"
+            data-local-voice="@(ViewData["LocalVoice"] is true ? "true" : "false")">
         @Html.AntiForgeryToken()
         <input type="hidden" name="interview" value="@Model.Interview.Id">
         <input type="hidden" name="seconds">
         <input type="hidden" name="draft">
         <input type="hidden" name="position">
       </form>
-      <ol id="questions" hidden>
+      <ol id="questions" hidden translate="no">
         @foreach (var question in Model.Questions)
         {
-          <li data-hint="@question.Hint" data-time="@question.Limit">@question.Text</li>
+          <li data-question="@question.Id" data-hint="@question.Hint" data-time="@question.Limit" data-answer="@question.SavedText"
+              data-recorded="@(question.HasRecording ? "true" : "false")" data-transcript="@question.SavedTranscript">@question.Text</li>
         }
       </ol>
       <section class="lobby" id="s-lobby" aria-labelledby="lobby-h">
         <div class="lobby__intro">
           <h1 class="display lobby__h" id="lobby-h">Ready when you are</h1>
           <p class="lead rm__muted">Interview for @Model.Interview.Title.</p>
+          <p class="small rm__muted">@(Model.QuestionModel is null ? "Questions from the practice bank" : "AI-generated practice questions")</p>
+          @if (ViewData["LocalVoice"] is true)
+          { <p class="small rm__muted">SpeakUp transcribes recordings locally and adapts the next question to your answer.</p> }
+          else if (ViewData["AiEnabled"] is true)
+          {
+            <p class="small rm__muted">OpenAI can transcribe your recordings and provide coaching feedback.</p>
+          }
           <dl class="lobby__facts">
             <div>
               <dt>Type</dt>
@@ -104,7 +114,7 @@
               <button class="btn btnAccent" type="button" id="btn-mic"><svg class="icon" aria-hidden="true">
                   <use href="#i-mic" />
                 </svg><span>Test microphone</span></button>
-              <button class="btn rm__light btnOutline" type="button" id="btn-cam" aria-pressed="false"><svg class="icon"
+              <button class="btn rm__light btnOutline" type="button" id="btn-cam" data-camera-toggle aria-expanded="false" aria-controls="cam"><svg class="icon"
                   aria-hidden="true">
                   <use href="#i-camera" />
                 </svg><span>Show camera</span></button>
@@ -112,6 +122,7 @@
             <div class="cam" id="cam" hidden><video id="cam-video" autoplay muted playsinline></video></div>
 
             <label class="switch"><input type="checkbox" id="opt-read" checked><span>Read questions aloud</span></label>
+            <p class="small rm__muted">Question text is sent to Microsoft Edge to generate audio.</p>
             <label class="switch"><input type="checkbox" id="opt-type"><span>I will type my answers
                 instead</span></label>
           </div>
@@ -131,10 +142,21 @@
         </div>
 
         <div class="stage__grid">
+          <div class="stage__prompt">
+            <div class="interviewer" id="virtual-interviewer" data-state="ready">
+              <div class="interviewer__portrait" aria-hidden="true">
+                <img src="~/images/interview-host.jpg" asp-append-version="true" alt="" width="1774" height="887">
+                <canvas hidden></canvas>
+              </div>
+              <div class="interviewer__info">
+                <h3>Virtual interviewer</h3>
+                <p class="small interviewer__status"><span aria-hidden="true"></span><span id="interviewer-status" role="status">Ready</span></p>
+              </div>
+            </div>
           <div class="stage__q" id="q-card" aria-live="polite">
             <p class="q__label" id="q-label">Question</p>
-            <h2 class="q__text" id="q-text"></h2>
-            <p class="q__hint" id="q-hint" hidden></p>
+            <h2 class="q__text" id="q-text" lang="@(Model.Settings.LanguageId ?? "en")" dir="auto" translate="no"></h2>
+            <p class="q__hint" id="q-hint" lang="@(Model.Settings.LanguageId ?? "en")" dir="auto" translate="no" hidden></p>
             <div class="q__tools">
               <button class="btn btn--sm rm__light btnOutline" type="button" id="btn-say"><svg class="icon"
                   aria-hidden="true">
@@ -142,25 +164,43 @@
                 </svg> Hear it again</button>
             </div>
           </div>
+          </div>
 
           <div class="stage__a">
+            <div class="room-camera" id="room-camera">
+              <div class="room-camera__head">
+                <h3>Camera preview</h3>
+                <button class="btn btn--sm rm__light btnOutline" type="button" data-camera-toggle aria-expanded="false" aria-controls="cam">
+                  <svg class="icon" aria-hidden="true"><use href="#i-camera" /></svg><span>Show camera</span>
+                </button>
+              </div>
+            </div>
             <div class="answer" id="ans-voice">
+              <p class="small rm__muted">Speaking pace and pauses help adjust the next question.</p>
               <div class="answer__top">
                 <span class="rec" id="rec-state"><i></i><span id="rec-label">Ready</span></span>
                 <span class="answer__time tnum" id="a-time">0:00</span>
               </div>
-              <div class="answer__wave"><span class="wave wave--room"
-                  id="room-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-              </div>
+              <div class="level" aria-hidden="true"><i id="room-level"></i></div>
               <div class="transcript">
-                <span class="small rm__muted">Your recording will be available to replay in the report.</span>
+                <label class="small" for="voice-notes">Transcript</label>
+                <div class="answer-field">
+                  <textarea id="voice-notes" class="textarea rm__textarea" rows="3" maxlength="12000" dir="auto" translate="no"></textarea>
+                  <div class="answer-field__wait" id="answer-wait" hidden>
+                    <span class="answer-field__spinner" aria-hidden="true"></span>
+                    <p class="small" id="answer-wait-text" role="status" aria-atomic="true"></p>
+                  </div>
+                </div>
+                <p class="small rm__muted" id="transcript-status" role="status"></p>
               </div>
             </div>
 
             <div class="answer" id="ans-type" hidden>
               <label class="small rm__muted" for="type-input">Type your answer</label>
-              <textarea class="textarea rm__textarea" id="type-input" rows="9" maxlength="12000"
-                placeholder="Write the answer you would say out loud."></textarea>
+              <div class="answer-field">
+                <textarea class="textarea rm__textarea" id="type-input" rows="9" maxlength="12000" dir="auto"
+                  placeholder="Write the answer you would say out loud."></textarea>
+              </div>
               <div class="row between"><span class="small rm__muted tnum" id="a-time-t">0:00</span><span
                   class="small rm__muted tnum" id="type-count"></span></div>
             </div>
@@ -279,9 +319,9 @@
   </svg>
 
   @await Html.PartialAsync("_AccountSession")
-  @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
-  <script src="../js/room.js"></script>
+  <script src="~/js/interview-host.js" asp-append-version="true"></script>
+  <script src="~/js/room.js" asp-append-version="true"></script>
 </body>
 
 </html>

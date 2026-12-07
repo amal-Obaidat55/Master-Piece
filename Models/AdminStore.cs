@@ -76,12 +76,13 @@ public partial class AdminStore(Database database)
     public AdminReport? Report(int id, int? owner) {
         var report = Read("""
             SELECT i.InterviewId,i.Title,CONCAT(u.FirstName,' ',u.LastName),i.InterviewType,i.Status,i.OverallScore,
-                i.CreatedAt,r.Summary,r.StrengthsJson,r.ImprovementsJson,r.RecommendationsJson
+                i.CreatedAt,r.Summary,r.StrengthsJson,r.ImprovementsJson,r.RecommendationsJson,r.AiModel,i.PracticeLanguage,r.PracticeCommunicationJson
             FROM dbo.InterviewReports r JOIN dbo.InterviewSessions i ON i.InterviewId=r.InterviewId
             JOIN dbo.Users u ON u.UserId=i.CandidateUserId
             WHERE i.InterviewId=@id AND (@owner IS NULL OR i.CandidateUserId=@owner)
             """, r => (new AdminInterview(r.GetInt32(0),r.GetString(1),r.GetString(2).Trim(),r.GetString(3),
-                r.GetString(4),Amount(r,5),r.GetDateTime(6),true),Text(r,7),Text(r,8),Text(r,9),Text(r,10)),
+                r.GetString(4),Amount(r,5),r.GetDateTime(6),true),Text(r,7),Text(r,8),Text(r,9),Text(r,10),Text(r,11),Text(r,12),
+                InterviewCommunicationReview.Read(Text(r,13))),
             ("@id",id),("@owner",owner)).SingleOrDefault();
         if (report.Item1 is null) return null;
         var scores = Read("""
@@ -89,17 +90,18 @@ public partial class AdminStore(Database database)
             """, r => new AdminReportScore(r.GetString(0),r.GetDecimal(1),Text(r,2)), ("@id",id));
         var answers = Read("""
             SELECT QuestionText,AnswerText,Score,Feedback,CASE WHEN Recording IS NOT NULL THEN AnswerId END,
-                StarSituation,StarTask,StarAction,StarResult
+                StarSituation,StarTask,StarAction,StarResult,Transcript,AiEvidence
             FROM dbo.InterviewAnswers WHERE InterviewId=@id ORDER BY AnswerId
             """,r => new AdminReportAnswer(r.GetString(0),Text(r,1),Amount(r,2),Text(r,3),Number(r,4),
-                Text(r,5),Text(r,6),Text(r,7),Text(r,8)),("@id",id));
-        return new AdminReport(report.Item1,report.Item2,report.Item3,report.Item4,report.Item5,scores,answers);
+                Text(r,5),Text(r,6),Text(r,7),Text(r,8),Text(r,9),Text(r,10)).WithStarEvidence(report.Item1.Type),("@id",id));
+        return new AdminReport(report.Item1,report.Item2,report.Item3,report.Item4,report.Item5,scores,answers,report.Item6,report.Item7,report.Item8);
     }
 
     public bool RegenerateReport(int id) => Write("""
         SET XACT_ABORT ON;
         BEGIN TRANSACTION;
         IF EXISTS (SELECT 1 FROM dbo.InterviewSessions WITH (UPDLOCK,HOLDLOCK) WHERE InterviewId=@id AND Status='completed')
+            AND NOT EXISTS (SELECT 1 FROM dbo.InterviewReports WHERE InterviewId=@id AND AiModel IS NOT NULL)
         BEGIN
             DECLARE @count INT, @average DECIMAL(5,2);
             SELECT @count=COUNT(*), @average=AVG(Score) FROM dbo.InterviewAnswers WHERE InterviewId=@id;
@@ -230,6 +232,12 @@ public partial class AdminStore(Database database)
 
     public void SetSettings(string scope, Dictionary<string,string> values, int user) =>
         SetContent("admin","config:" + scope,scope,JsonSerializer.Serialize(values),true,user);
+
+    public bool SetEmailDeliveryEnabled(bool enabled, int user) => Write("""
+        UPDATE dbo.ContentBlocks SET Body=JSON_MODIFY(Body,'$.enabled',@enabled),
+            UpdatedByUserId=@user,UpdatedAt=SYSUTCDATETIME()
+        WHERE AudienceRole='admin' AND ContentKey='config:email-delivery';
+        """, ("@enabled", enabled ? "on" : "off"), ("@user", user)) == 1;
 
     public bool SaveContent(AdminContent item, string prefix, int user) => Write(item.Id == 0 ? """
         INSERT dbo.ContentBlocks (AudienceRole,ContentKey,Title,Body,IsPublished,SortOrder,LinkUrl,DisplayType,UpdatedByUserId)

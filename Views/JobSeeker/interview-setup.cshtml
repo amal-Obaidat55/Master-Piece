@@ -14,10 +14,19 @@
         "1" when key=="difficultyId"=>"easy","2" when key=="difficultyId"=>"medium","3" when key=="difficultyId"=>"hard",
         var result=>result
     };
-    var language = Model?.LanguageId ?? (profile.LanguageId.Length > 0 ? profile.LanguageId
-      : platform.Get("default-language")=="Arabic" ? "ar" : settings.Get("languageId","en"));
-    var questionDefault = platform.Get("question-count","5 questions").Split(' ')[0];
-    var durationDefault = schedule.Get("session-length","15 minutes").Split(' ')[0];
+    string? AvailableOption(string type, string desired) =>
+        options is null || options.Any(item => item.Type == type && item.Value == desired)
+            ? desired : options.FirstOrDefault(item => item.Type == type)?.Value;
+    var interviewType = AvailableOption("interview_type", Model?.TypeId ?? Option("typeId", "technical"));
+    var level = AvailableOption("level", Model?.LevelId ?? Option("levelId", "beginner"));
+    var difficulty = AvailableOption("difficulty", Model?.DifficultyId ?? Option("difficultyId", "medium"));
+    var defaults = new PracticeDefaults(settings, platform, schedule);
+    var desiredLanguage = Model?.LanguageId ?? (profile.LanguageId.Length > 0
+      ? profile.LanguageId : defaults.Language(UiLanguage.Preference(Context)));
+    var language = options is null || options.Any(item => item.Type == "language" && item.Value == desiredLanguage)
+      ? desiredLanguage : options.FirstOrDefault(item => item.Type == "language")?.Value;
+    var descriptionLimit = new CvAnalysisPolicy(settings, new()).DescriptionLimit;
+    var initialDescription = Model?.JobDescription ?? templates?.FirstOrDefault()?.Body ?? "";
 }
 <!doctype html>
 <html lang="en" dir="ltr">
@@ -152,9 +161,6 @@
             <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -184,6 +190,7 @@
             </ol>
 
             <form id="setup-form" novalidate method="post" action="/Job%20seeker/schedule-practice">
+              @if (Model?.ApplicationId is int linkedApplication) { <input type="hidden" name="ApplicationId" value="@linkedApplication"> }
               @Html.AntiForgeryToken()
               <input type="hidden" name="scheduledUtc">
               <input type="hidden" name="focus" value="@Model?.Focus">
@@ -195,7 +202,7 @@
                   <div class="panel__body stack" style="--gap:24px">
                     <div class="field">
                       <label class="field__label" for="jobTitle">Job title</label>
-                      <input class="input" id="jobTitle" name="jobTitle" type="text" maxlength="100" value="@(Model?.JobTitle ?? profile.TargetRole)" required
+                      <input class="input" id="jobTitle" name="jobTitle" type="text" maxlength="100" value="@(string.IsNullOrWhiteSpace(Model?.JobTitle) ? profile.TargetRole : Model.JobTitle)" required
                         placeholder="The role you are applying for"
                         data-msg="Enter the job title you are applying for.">
                     </div>
@@ -206,7 +213,7 @@
           <div class="choices">
             @foreach (var item in options.Where(item=>item.Type=="interview_type"))
             {
-              <label class="choice"><input type="radio" name="typeId" value="@item.Value" data-label="@item.Name" checked="@(item.Value == (Model?.TypeId ?? Option("typeId","technical")))">
+              <label class="choice"><input type="radio" name="typeId" value="@item.Value" data-label="@item.Name" checked="@(item.Value == interviewType)">
               <span class="choice__title">@item.Name</span>
               @if (!string.IsNullOrWhiteSpace(item.Description)) { <span class="choice__text">@item.Description</span> }
               <span class="choice__tick"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span></label>
@@ -241,7 +248,7 @@
           <div class="seg seg--wrap">
             @foreach (var item in options.Where(item=>item.Type=="level"))
             {
-              <label><input type="radio" name="levelId" value="@item.Value" data-label="@item.Name" checked="@(item.Value == (Model?.LevelId ?? Option("levelId","beginner")))">@item.Name</label>
+              <label><input type="radio" name="levelId" value="@item.Value" data-label="@item.Name" checked="@(item.Value == level)">@item.Name</label>
             }
           </div>
         }
@@ -261,7 +268,7 @@
           <div class="choices choices--3">
             @foreach (var item in options.Where(item=>item.Type=="difficulty"))
             {
-              <label class="choice"><input type="radio" name="difficultyId" value="@item.Value" data-label="@item.Name" checked="@(item.Value == (Model?.DifficultyId ?? Option("difficultyId","medium")))">
+              <label class="choice"><input type="radio" name="difficultyId" value="@item.Value" data-label="@item.Name" checked="@(item.Value == difficulty)">
               <span class="choice__title">@item.Name</span>
               @if (!string.IsNullOrWhiteSpace(item.Description)) { <span class="choice__text">@item.Description</span> }
               <span class="choice__tick"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span></label>
@@ -313,14 +320,15 @@
                         </select>
                       </div>
                       <div class="field">
-                        <label class="field__label" for="cvId">Use a CV<span class="opt">Optional</span></label>
+                        <label class="field__label" for="cvId">Analyzed CV</label>
                         <select class="select" id="cvId" name="cvId">
-                          <option value="">Don't use a CV</option>
+                          <option value="">Use my latest analyzed CV</option>
                           @foreach (var cv in resumes) {
-                            <option value="@cv.Id" data-name="@cv.Name" selected="@(Model?.CvId == cv.Id)">@cv.Name (@AdminText.Date(cv.Created))</option>
+                            <option value="@cv.Id" data-name="@cv.Name" selected="@((Model?.CvId ?? ViewData["DefaultCvId"] as int?) == cv.Id)">@cv.Name (@AdminText.Date(cv.Created))</option>
                           }
                         </select>
-                        <span class="field__hint">Questions can refer to your experience.</span>
+                        @if (ViewData["Journey"] is CandidateJourney { HasCv: false })
+                        { <span class="field__hint"><a class="link" href="cv-analyzer.html">Analyze your CV</a> before starting practice.</span> }
                       </div>
                     </div>
 
@@ -329,14 +337,14 @@
                         <div class="row between"><label class="field__label" for="questionCount">Number of
                             questions</label><output class="range-out tnum" id="qOut" for="questionCount">5
                             questions</output></div>
-                        <input class="range" id="questionCount" name="questionCount" type="range" min="@settings.Get("questionsMin","3")" max="@settings.Get("questionsMax","20")"
-                          step="1" value="@(Model?.QuestionCount.ToString() ?? settings.Get("questionCount",questionDefault))" style="--fill:11.76%">
+                        <input class="range" id="questionCount" name="questionCount" type="range" min="@defaults.MinQuestions" max="@defaults.MaxQuestions"
+                          step="1" value="@Math.Clamp(Model?.QuestionCount ?? defaults.QuestionCount, defaults.MinQuestions, defaults.MaxQuestions)" style="--fill:11.76%">
                       </div>
                       <div class="field">
                         <div class="row between"><label class="field__label" for="durationMin">Time limit</label><output
                             class="range-out tnum" id="dOut" for="durationMin">15 min</output></div>
-                        <input class="range" id="durationMin" name="durationMin" type="range" min="@settings.Get("durationMin2","5")" max="@settings.Get("durationMax","60")" step="@settings.Get("durationStep","5")"
-                          value="@(Model?.DurationMin.ToString() ?? settings.Get("durationMin",durationDefault))" style="--fill:18.18%">
+                        <input class="range" id="durationMin" name="durationMin" type="range" min="@defaults.MinDuration" max="@defaults.MaxDuration" step="@CvAnalysisPolicy.ReadLimit(settings, "durationStep", 1, 1, 240)"
+                          value="@Math.Clamp(Model?.DurationMin ?? defaults.Duration, defaults.MinDuration, defaults.MaxDuration)" style="--fill:18.18%">
                       </div>
                     </div>
 
@@ -352,8 +360,10 @@
                       <div class="row between"><label class="field__label" for="jobDescription">Job description<span
                             class="opt">Optional</span></label><span class="small faint tnum" id="jd-count"></span>
                       </div>
-                      <textarea class="textarea" id="jobDescription" name="jobDescription" rows="7" maxlength="@settings.Get("jdMaxChars","8000")"
-                        placeholder="Paste the job posting here so the questions match what the employer asks for.">@(Model?.JobDescription ?? templates?.FirstOrDefault()?.Body)</textarea>
+                      <textarea class="textarea" id="jobDescription" name="jobDescription" rows="7" maxlength="@descriptionLimit"
+                        placeholder="Paste the job posting here so the questions match what the employer asks for.">@initialDescription[..Math.Min(initialDescription.Length, descriptionLimit)]</textarea>
+                      @await Html.PartialAsync("_EmployerResearch", new EmployerResearchRequest { CompanyName = Model?.CompanyName, CompanyWebsite = Model?.CompanyWebsite, JobPostingUrl = Model?.JobPostingUrl, JobTitle = Model?.JobTitle })
+                      @if (Model?.EmployerResearch is { } employerBrief) { @await Html.PartialAsync("_EmployerBrief", employerBrief) }
                       <span class="field__hint">Want to check your CV against this job first? <a class="link"
                           href="cv-analyzer.html">Open the CV analyzer</a>.</span>
                     </div>
@@ -369,7 +379,17 @@
                   </div>
                   <div class="panel__body stack" style="--gap:24px">
                     <dl class="kv" id="review"></dl>
+                    @if (ViewData["AiEnabled"] is true)
+                    {
+                      <p class="small muted">OpenAI uses the role, job description, and any CV you attach to prepare your practice questions.</p>
+                    }
                     <hr class="divider">
+                    <div class="field">
+                      <label class="field__label" for="realInterviewDate">Real interview date <span class="opt">Optional</span></label>
+                      <input class="input" id="realInterviewDate" name="realInterviewDate" type="date"
+                        min="@TrainingSchedule.Today.ToString("yyyy-MM-dd")" value="@Model?.RealInterviewDate?.ToString("yyyy-MM-dd")">
+                      <span class="field__hint">We’ll schedule your training tasks before this date.</span>
+                    </div>
                     <fieldset class="field fieldset">
                       <legend class="field__label">When do you want to practice?</legend>
                       <div class="choices choices--2">
@@ -562,6 +582,7 @@
   @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
   <script src="../js/setup.js"></script>
+  <script src="../js/employer-research.js" asp-append-version="true"></script>
   <script src="../js/navigation.js"></script>
   <script src="../js/candidate-navigation.js"></script>
 </body>

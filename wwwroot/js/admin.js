@@ -92,15 +92,22 @@ const accessForm = $('#role-access-form');
 if (accessForm) {
   const modal = $('#modal-disable-page');
   const reason = $('#disable-page-reason');
+  const reasonPreview = $('[data-preview-reason]', modal);
+  function updateReasonPreview() { reasonPreview.textContent = reason.value.trim() || 'Enter the reason to preview it here.'; }
+  reason.addEventListener('input', updateReasonPreview);
   const disabled = new Set($$('[data-disabled-path]').map(item => item.dataset.disabledPath));
   let selected = '';
+  let selectedToggle;
   $$('.role-page-grid').forEach(grid => {
     const cards = $$('.role-page-card',grid);
     let enabled = 0;
     cards.forEach(card => {
-      const path = decodeURIComponent($('a[href]',card).pathname).toLowerCase();
+      const path = card.dataset.workspacePath.toLowerCase();
       const toggle = $('input[type="checkbox"]',card);
-      toggle.checked = !disabled.has(path);
+      const sharedEntry = path === '/job seeker/auth.html' || path === '/job seeker/index.html';
+      toggle.checked = sharedEntry || !disabled.has(path);
+      toggle.disabled = sharedEntry;
+      if (sharedEntry) toggle.closest('label').title = 'This shared entry page stays available.';
       if (toggle.checked) enabled++;
       toggle.addEventListener('change',() => {
         if (toggle.checked) {
@@ -109,11 +116,12 @@ if (accessForm) {
         }
         toggle.checked = true;
         selected = path;
+        selectedToggle = toggle;
         $('#disable-page-name').textContent = $('h3',card).textContent;
         reason.value = '';
-        modal.hidden = false;
-        document.body.style.overflow = 'hidden';
-        reason.focus();
+        reason.setCustomValidity('');
+        updateReasonPreview();
+        openModal(modal.id, toggle);
       });
     });
     const pill = $('.panel__head .pill',grid.closest('.panel'));
@@ -121,18 +129,38 @@ if (accessForm) {
   });
   modal.addEventListener('click',event => {
     if (event.target.closest('[data-disable-cancel]') || event.target === modal) {
-      modal.hidden = true;
-      document.body.style.overflow = '';
+      dismiss();
+      return;
     }
-    if (event.target.closest('[data-disable-confirm]') && reason.reportValidity() && reason.value.trim()) {
-      setAccess(selected,false,reason.value.trim());
+    if (event.target.closest('[data-disable-confirm]')) {
+      reason.value = reason.value.trim();
+      if (selected && reason.reportValidity()) setAccess(selected,false,reason.value);
     }
   });
+  modal.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      dismiss();
+    }
+  });
+  function dismiss() {
+    closeModal(modal);
+    selected = '';
+    selectedToggle?.focus();
+  }
   function setAccess(path,enabled,message) {
     accessForm.elements.path.value = path;
     accessForm.elements.enabled.value = String(enabled);
     accessForm.elements.reason.value = message;
+    $('[data-disable-confirm]', modal).disabled = true;
     accessForm.requestSubmit();
   }
 }
+
+$$('[data-welcome-preview] [data-preview-input]').forEach(preview => {
+  const input = document.getElementById(preview.dataset.previewInput);
+  function update() { preview.textContent = input.value.trim() || preview.dataset.previewDefault; }
+  input.addEventListener('input', update);
+  update();
+});
 

@@ -1,0 +1,172 @@
+@model CandidateApplicationView
+@{
+  Layout = "_CandidateWorkspaceLayout";
+  ViewData["Title"] = "Application details";
+  ViewData["ApplicationsWorkspace"] = true;
+  var application = Model.Application;
+  var now = DateTime.UtcNow;
+  var next = !application.IsClosed ? Model.NextInterview(now) : null;
+  var culture = System.Globalization.CultureInfo.GetCultureInfo(UiLanguage.Current(Context) == "ar" ? "ar-JO" : "en-US");
+  string LocalTime(DateTime utc) => EmployerText.Local(utc, "Asia/Amman").ToString("d MMM yyyy · h:mm tt", culture);
+  var nextAction = (Label: "Follow up on your application", Url: "#follow-up");
+  if (application.IsClosed) nextAction = ("Find more jobs", "find-jobs.html");
+  else if (next?.Status == "pending") nextAction = ("Respond to the invitation", $"#hiring-interview-{next.Id}");
+  else if (next is not null) nextAction = ("Practice for this job", $"interview-setup.html?application={application.Id}");
+  else if (application.Status == "offer") nextAction = ("Review your next steps", "#follow-up");
+  var practiceUrl = $"interview-setup.html?application={application.Id}";
+  var statusColor = application.Status switch { "hired" or "offer" => "pill--ok", "rejected" or "withdrawn" => "pill--outline", _ => "pill--brand" };
+}
+
+<a class="link small application-back" href="my-applications.html">Back to My Applications</a>
+<header class="page-head">
+  <div class="page-head__title">
+    <p class="small muted" dir="auto" translate="no">@application.Company</p>
+    <h1 class="h1" dir="auto" translate="no">@application.Title</h1>
+    <div class="row">
+      <span class="pill @statusColor">@EmployerText.Stage(application.Status)</span>
+      <span class="small muted"><span>Applied</span> · <time datetime="@application.AppliedAt.ToString("s")Z">@LocalTime(application.AppliedAt)</time></span>
+    </div>
+  </div>
+  <a class="btn btnAccent" href="@nextAction.Url">@nextAction.Label</a>
+</header>
+
+<div class="application-details">
+  <div class="application-details__main">
+    <section class="panel" id="application-timeline" aria-labelledby="application-timeline-title">
+      <div class="panel__head"><h2 class="panel__title" id="application-timeline-title">Application timeline</h2></div>
+      <ol class="panel__body application-timeline">
+        @foreach (var entry in application.Events)
+        {
+          <li>
+            <strong>@EmployerText.Stage(entry.Status)</strong>
+            <time class="small muted" datetime="@entry.At.ToString("s")Z">@LocalTime(entry.At)</time>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="panel" aria-labelledby="application-posting-title">
+      <div class="panel__head"><h2 class="panel__title" id="application-posting-title">Job description</h2></div>
+      <div class="panel__body stack" style="--gap:14px">
+        <p class="small muted">@(application.HasPostingSnapshot ? "Saved when you applied." : "Current job posting. A copy from the application date is unavailable.")</p>
+        <p class="application-details__text" dir="auto" translate="no">@application.Description</p>
+        @if (!string.IsNullOrWhiteSpace(application.Requirements))
+        {
+          <h3 class="panel__title">Requirements</h3>
+          <p class="application-details__text" dir="auto" translate="no">@application.Requirements</p>
+        }
+      </div>
+    </section>
+  </div>
+
+  <div class="application-details__side">
+    <section class="panel" aria-labelledby="application-cv-title">
+      <div class="panel__head"><h2 class="panel__title" id="application-cv-title">Submitted CV</h2></div>
+      <div class="panel__body stack" style="--gap:10px">
+        @if (application.ResumeName is { } name)
+        { <strong dir="auto" translate="no">@name</strong> }
+        @if (application.HasResumeFile)
+        {
+          <a class="link" href="application-resume?application=@application.Id" download>Download submitted CV</a>
+        }
+        else { <p class="small muted">The submitted file is unavailable.</p> }
+      </div>
+    </section>
+
+    <section class="panel" id="application-preparation" aria-labelledby="application-preparation-title">
+      <div class="panel__head"><h2 class="panel__title" id="application-preparation-title">Application preparation</h2></div>
+      <div class="panel__body stack">
+        <form method="post" action="save-application-preparation" class="stack">
+          @Html.AntiForgeryToken()
+          <input type="hidden" name="application" value="@application.Id">
+          <div class="field"><label for="application-posting-link" class="field__label">LinkedIn job or post URL</label>
+            <input id="application-posting-link" class="input" name="postingUrl" type="text" inputmode="url" maxlength="1000" value="@application.PostingUrl" dir="ltr">
+          </div>
+          <div class="row">
+            <button type="submit" class="btn btnOutline" name="action" value="save">Save link</button>
+            <button type="submit" class="btn btnAccent" name="action" value="research">Research company</button>
+            @if (EmployerResearch.PublicUrl(application.PostingUrl)) { <a class="link" href="@application.PostingUrl" target="_blank" rel="noopener noreferrer">Open LinkedIn posting</a> }
+          </div>
+        </form>
+        @if (application.Research is { } research)
+        {
+          @await Html.PartialAsync("_EmployerBrief", research)
+        }
+        @if (Model.CvAnalysis is { } analysis)
+        {
+          <a class="link" href="cv-analyzer.html?analysis=@analysis.Id&amp;application=@application.Id">@(application.ResumeId is int resume && analysis.ResumeId == resume ? "Open submitted CV analysis" : "Open latest CV analysis for this job")@(analysis.Score is decimal score ? $" · {score:0.#}% match" : "")</a>
+        }
+        else { <a class="link" href="cv-analyzer.html?application=@application.Id">Analyze a CV for this job</a> }
+        @if (Model.Practice.Count > 0)
+        {
+          <div><h3 class="h3">Practice for this application</h3>
+            <ul class="bullets">
+            @foreach (var practice in Model.Practice)
+            {
+              <li><strong dir="auto">@practice.Title</strong> · @AdminText.Label(practice.Status)
+                @if (practice.HasReport) { <a class="link" href="report.html?interview=@practice.Id">View report</a> }
+                else if (practice.CanOpen) { <a class="link" href="interview-room.html?interview=@practice.Id">Open practice</a> }
+              </li>
+            }
+            </ul>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="panel" id="application-interviews" aria-labelledby="application-interviews-title">
+      <div class="panel__head"><h2 class="panel__title" id="application-interviews-title">Interviews for this role</h2></div>
+      <div class="panel__body stack" style="--gap:16px">
+        @if (Model.Interviews.Count == 0) { <p class="small muted">No interview invitations yet.</p> }
+        @foreach (var interview in Model.Interviews)
+        {
+          var canRespond = interview.Status == "pending" && interview.Starts > now && !application.IsClosed;
+          <article class="application-invitation" id="hiring-interview-@interview.Id">
+            <div class="row between">
+              <strong>@interview.Format</strong>
+              <span class="pill @(interview.Status == "confirmed" ? "pill--ok" : "pill--outline")">@(interview.Status == "pending" && interview.Starts <= now ? "Expired" : interview.StatusLabel)</span>
+            </div>
+            <p class="small muted"><time datetime="@interview.Starts.ToString("s")Z">@LocalTime(interview.Starts)</time> · <bdi>Asia/Amman</bdi></p>
+            <p dir="auto" translate="no">@interview.Interviewer</p>
+            @if (!string.IsNullOrWhiteSpace(interview.Message)) { <p class="small application-details__text" dir="auto" translate="no">@interview.Message</p> }
+            @if (canRespond)
+            {
+              <form class="row" method="post" action="respond-hiring-interview">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="application" value="@application.Id">
+                <input type="hidden" name="interview" value="@interview.Id">
+                <button class="btn btnAccent btn--sm" name="status" value="confirmed">Confirm</button>
+                <button class="btn btnOutline btn--sm" name="status" value="declined">Decline</button>
+              </form>
+            }
+          </article>
+        }
+        @if (!application.IsClosed && next?.Status != "confirmed") { <a class="link" href="@practiceUrl">Practice for this job</a> }
+      </div>
+    </section>
+
+    <section class="panel" id="follow-up" aria-labelledby="application-follow-up-title">
+      <div class="panel__head"><h2 class="panel__title" id="application-follow-up-title">Follow-up and private notes</h2></div>
+      <form class="panel__body stack" style="--gap:14px" method="post" action="save-application-follow-up">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="application" value="@application.Id">
+        @if (!application.IsClosed)
+        {
+          <div class="field">
+            <label class="field__label" for="application-due">Follow-up date</label>
+            <input class="input" type="date" id="application-due" name="due" value="@application.FollowUpOn?.ToString("yyyy-MM-dd")">
+          </div>
+        }
+        <div class="field">
+          <label class="field__label" for="application-notes">My notes</label>
+          <textarea class="textarea" id="application-notes" name="notes" dir="auto" translate="no" rows="4" maxlength="2000">@application.Notes</textarea>
+        </div>
+        <div class="row">
+          <button class="btn btnAccent btn--sm" name="action" value="save">Save changes</button>
+          @if (!application.IsClosed && application.FollowUpOn.HasValue)
+          { <button class="btn btnOutline btn--sm" name="action" value="complete">Mark follow-up complete</button> }
+        </div>
+      </form>
+    </section>
+  </div>
+</div>

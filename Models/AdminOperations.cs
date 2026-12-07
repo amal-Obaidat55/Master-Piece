@@ -19,19 +19,9 @@ public partial class AdminStore
         SELECT b.BookingId,'booking',b.Title,CONCAT(u.FirstName,' ',u.LastName),CONCAT(e.FirstName,' ',e.LastName),
             b.StartsAt,b.EndsAt,b.Status,b.CandidateNotes
         FROM dbo.ExpertBookings b JOIN dbo.Users u ON u.UserId=b.CandidateUserId JOIN dbo.Users e ON e.UserId=b.ExpertUserId
-        UNION ALL
-        SELECT ScheduleId,'rule',Title,'Platform','Administration',StartsAt,EndsAt,Status,Description
-        FROM dbo.PlatformSchedules
         ORDER BY 6 DESC,1 DESC
         """, r => new AdminSchedule(r.GetInt32(0),r.GetString(1),r.GetString(2),r.GetString(3).Trim(),
             r.GetString(4).Trim(),r.GetDateTime(5),Date(r,6),r.GetString(7),Text(r,8)));
-
-    public bool SaveSchedule(AdminSchedule item, int user) => Write(item.Id == 0 ? """
-        INSERT dbo.PlatformSchedules (Title,Description,StartsAt,EndsAt,CreatedByUserId) VALUES (@title,@details,@start,@end,@user)
-        """ : """
-        UPDATE dbo.PlatformSchedules SET Title=@title,Description=@details,StartsAt=@start,EndsAt=@end
-        WHERE ScheduleId=@id AND Status='scheduled'
-        """, ("@id",item.Id),("@title",item.Title),("@details",item.Details),("@start",item.Date),("@end",item.Ends),("@user",user)) == 1;
 
     public bool CancelSchedule(string kind,int id)
     {
@@ -39,7 +29,6 @@ public partial class AdminStore
         {
             "interview" => "UPDATE dbo.InterviewSessions SET Status='cancelled' WHERE InterviewId=@id AND Status='scheduled'",
             "booking" => "UPDATE dbo.ExpertBookings SET Status='cancelled' WHERE BookingId=@id AND Status IN ('booked','confirmed')",
-            "rule" => "UPDATE dbo.PlatformSchedules SET Status='cancelled' WHERE ScheduleId=@id AND Status='scheduled'",
             _ => null
         };
         return sql is not null && Write(sql,("@id",id)) == 1;
@@ -56,7 +45,7 @@ public partial class AdminStore
             r.GetString(5),Text(r,6),Text(r,7)));
 
     public Dictionary<int,int> ResumeAnalyses() => Read("""
-        SELECT ResumeId,COUNT(*) FROM dbo.CVAnalyses GROUP BY ResumeId
+        SELECT ResumeId,COUNT(*) FROM dbo.CVAnalyses WHERE ResumeId IS NOT NULL GROUP BY ResumeId
         """,r => (r.GetInt32(0),r.GetInt32(1))).ToDictionary(x => x.Item1,x => x.Item2);
 
     public bool ReviewDocument(string kind,int id,string status) => Write(kind == "cv"
@@ -66,8 +55,11 @@ public partial class AdminStore
     public bool DeleteResume(int id) => Write("""
         SET XACT_ABORT ON;
         BEGIN TRANSACTION;
+        DECLARE @owner INT=(SELECT UserId FROM dbo.Resumes WHERE ResumeId=@id);
+        DECLARE @lockedOwner INT=(SELECT UserId FROM dbo.JobSeekerProfiles WITH (UPDLOCK) WHERE UserId=@owner);
         UPDATE dbo.JobApplications SET ResumeId=NULL WHERE ResumeId=@id;
         UPDATE dbo.InterviewSessions SET PracticeResumeId=NULL WHERE PracticeResumeId=@id;
+        DELETE dbo.CVAnalyses WHERE ResumeId=@id AND CandidateUserId=@lockedOwner;
         DELETE dbo.Resumes WHERE ResumeId=@id;
         COMMIT;
         """,("@id",id)) > 0;

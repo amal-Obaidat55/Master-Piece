@@ -262,12 +262,20 @@ html[data-theme="dark"] .savebar {
   }
 
   .savebar {
+    flex-wrap: wrap;
     inset-inline: 0;
     border-radius: var(--r-m);
   }
 
+  .savebar > :not(.btn) {
+    flex: 1 0 100%;
+  }
+
   .savebar .btn {
     flex: 1;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
   }
 }
 /* Admin role controls and AI prompt studio */
@@ -390,3 +398,92 @@ html[data-theme="dark"] .role-intro__mark { color:var(--on-btn); }
  .role-footer { padding:15px 17px; }
 }
 .page > [data-view][hidden] { display:none !important; }
+.settings-platform {
+  display: grid;
+  gap: 24px;
+}
+
+.settings-platform__hero {
+  padding: clamp(20px, 4vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: linear-gradient(135deg, var(--brand-soft), var(--surface) 72%);
+}
+
+.settings-platform__hero .lead { margin-block: 8px 18px; }
+.settings-platform__hero nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.settings-platform__hero nav a {
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 650;
+}
+.settings-platform__hero nav a:hover { color: var(--brand); border-color: var(--brand); }
+
+.settings-platform__grid,
+.settings-platform__email {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.settings-platform__stack { display: grid; gap: 18px; }
+.settings-platform__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 14px;
+  cursor: pointer;
+}
+.settings-platform__toggle + .settings-platform__toggle { border-block-start: 1px solid var(--line); }
+.settings-platform__toggle > span:first-child { display: grid; gap: 2px; }
+.settings-platform__toggle .switch { flex: none; }
+.settings-platform__save { display: flex; justify-content: flex-end; margin-block-start: 16px; }
+.email-delivery__fields { display: grid; gap: 22px; }
+.email-delivery__group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.email-delivery__group + .email-delivery__group { border-block-start: 1px solid var(--line); }
+.email-delivery__group legend { float: inline-start; width: 100%; margin-block: 0 12px; font-weight: 700; }
+.email-delivery__group + .email-delivery__group legend { margin-block-start: 16px; }
+.email-delivery__grid {
+  clear: both;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 14px 16px;
+}
+.email-delivery__grid .input { width: 100%; min-width: 0; }
+.email-delivery__full { grid-column: 1 / -1; }
+.email-delivery__footer { display: grid; gap: 12px; padding: 18px clamp(16px, 2vw, 28px); border-block-start: 1px solid var(--line); }
+.email-delivery__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.email-delivery__footer p { margin: 0; }
+.email-recipients__all { display: flex; margin-block-end: 8px; }
+.email-recipients__list { max-block-size: 245px; overflow: auto; border: 1px solid var(--line); border-radius: 14px; }
+.email-recipients__option { display: flex; align-items: center; padding: 9px 12px; overflow-wrap: anywhere; }
+.email-recipients__option + .email-recipients__option { border-block-start: 1px solid var(--line); }
+.email-recipients__option > span { display: grid; gap: 2px; }
+.email-recipients [data-email-count] { margin-block-start: 6px; }
+.email-history { grid-column: 1 / -1; }
+.email-history td { overflow-wrap: anywhere; }
+.workspace-preview summary { color: var(--ink); cursor: pointer; font-weight: 650; }
+.workspace-preview__grid { margin-block-start: 14px; }
+.workspace-preview__card { min-width: 0; overflow-wrap: anywhere; }
+.workspace-preview__unavailable { margin-block-start: 12px; width: 100%; box-shadow: none; }
+.workspace-preview__unavailable .btn { pointer-events: none; }
+@media (max-width: 540px) {
+  .email-delivery__grid { grid-template-columns: minmax(0, 1fr); }
+  .email-delivery__actions { display: grid; }
+  .email-delivery__actions .btn { width: 100%; }
+}
+.settings-platform :is(#platform-access, #admin-email, #admin-email-compose, #admin-email-history) { scroll-margin-block-start: 100px; }
+
+@media (max-width: 900px) {
+  .settings-platform__grid,
+  .settings-platform__email { grid-template-columns: minmax(0, 1fr); }
+}

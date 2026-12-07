@@ -1,10 +1,20 @@
+@using System.Security.Claims
+@{
+  ViewData["HideInterviewCoach"] = true;
+  var workspace = User.Identity?.IsAuthenticated == true
+    ? WorkspaceAccess.HomeForRole(User.FindFirstValue(ClaimTypes.Role)) : null;
+  var primaryUrl = workspace ?? Url.Content("~/Job%20seeker/auth.html?mode=signup");
+  var practiceAction = workspace is null ? "Start practicing" : "Go to workspace";
+  var siteName = ViewData["SiteName"] as string ?? "SpeakUp";
+  var supportEmail = ViewData["SupportEmail"] as string;
+}
 <!doctype html>
 <html lang="en" dir="ltr">
 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SpeakUp — Practice interviews until they feel easy</title>
+  <title>@siteName — Practice interviews until they feel easy</title>
   <meta name="description"
     content="Practice job interviews out loud, get your CV matched to the job description, and learn from an AI scorecard after every session.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,6 +35,10 @@
 </head>
 
 <body data-shell="public" id="top">
+  @if (workspace is not null)
+  {
+    <form id="home-logout" action="@Url.Content("~/logout")" method="post" hidden>@Html.AntiForgeryToken()</form>
+  }
   <div class="scrollProgress" aria-hidden="true"><i></i></div>
   <header class="site-header">
     <div class="container siteHeader"><a class="brand" href="index.html" aria-label="SpeakUp  home"><svg
@@ -42,9 +56,17 @@
             </svg></span><span class="i-moon"><svg class="icon" aria-hidden="true">
               <use href="#i-moon" />
             </svg></span></button>
-        <a class="btn btnGhost btn--sm hide-sm" href="auth.html">Log in</a>
-        <a class="btn btnAccent btn--sm" href="auth.html?mode=signup">Get started</a>
-        <button class="iconBtn show-sm" type="button" data-action="mobileMenu" aria-label="Open menu"
+        @if (workspace is not null)
+        {
+          <button class="btn btnGhost btn--sm hide-sm" form="home-logout" type="submit">Log out</button>
+          <a class="btn btnAccent btn--sm" href="@workspace">Go to workspace</a>
+        }
+        else
+        {
+          <a class="btn btnGhost btn--sm hide-sm" href="auth.html">Log in</a>
+          <a class="btn btnAccent btn--sm" href="@primaryUrl">Get started</a>
+        }
+        <button class="iconBtn" type="button" data-action="mobileMenu" aria-label="Open menu"
           aria-expanded="false"><svg class="icon" aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
@@ -53,14 +75,19 @@
     <div class="mobileMenu" id="mobileMenu" hidden>
       <nav aria-label="Mobile"><a href="index.html#how">How it works</a><a href="index.html#features">Features</a><a
           href="index.html#for">Who it’s for</a><a href="index.html#for-employers">Employers</a><a
-          href="index.html#for-experts">Experts</a><a href="index.html#faq">FAQ</a><a href="auth.html">Log in</a></nav>
+          href="index.html#for-experts">Experts</a><a href="index.html#faq">FAQ</a>
+        @if (workspace is not null)
+        { <button class="link home-logout-link" form="home-logout" type="submit">Log out</button> }
+        else
+        { <a href="auth.html">Log in</a> }
+      </nav>
     </div>
   </header>
 
   <main id="main">
 
     <section class="hero" id="hero">
-      <video autoplay playsinline muted loop class="backVideo">
+      <video autoplay playsinline muted loop class="backVideo" aria-hidden="true">
         <source src="../videos/purple5.mp4" type="video/mp4">
       </video>
       <div class="over"></div>
@@ -74,7 +101,7 @@
           <p class="lead heroLead" data-hero-in style="--i:3">Practice real interview questions out loud, match your
             CV to the job you want, and get a scorecard that shows exactly what to fix next.</p>
           <div class="row heroCTA" data-hero-in style="--i:4">
-            <a class="btn btnAccent lagreBtn" href="auth.html?mode=signup">Start practicing</a>
+            <a class="btn btnAccent lagreBtn" href="@primaryUrl">@practiceAction</a>
             <a class="btn btnOutline lagreBtn hero__ghost" href="#how">See how it works</a>
           </div>
           <p class="heroNote small" data-hero-in style="--i:5">Free to start. Takes about two minutes to set up your
@@ -444,7 +471,7 @@
       <div class="container cta__in" data-reveal="scale">
         <h2 class="display cta__title">Your next interview starts here</h2>
         <p class="lead">Set up a practice interview in two minutes.</p>
-        <a class="btn btnAccent lagreBtn" href="auth.html?mode=signup">Start practicing</a>
+        <a class="btn btnAccent lagreBtn" href="@primaryUrl">@practiceAction</a>
       </div>
     </section>
   </main>
@@ -455,8 +482,10 @@
         <div class="site-footer__about"><a class="brand" href="index.html" aria-label="SpeakUp  home"><svg
               class="brandMark" aria-hidden="true">
               <use href="#i-logo" />
-            </svg><span class="brandName">SpeakUp </span></a>
+            </svg><span class="brandName">@siteName</span></a>
           <p>Practice interviews, fix your CV for the job you want, and learn from a scorecard after every session.</p>
+          @if (!string.IsNullOrWhiteSpace(supportEmail))
+          { <a class="link" href="mailto:@supportEmail">Contact support</a> }
         </div>
         <div class="site-footer__cols">
           <div>
@@ -469,13 +498,21 @@
               analyzer</a><a href="history.html">History</a>
           </div>
           <div>
-          <h4>Account</h4><a href="auth.html">Log in</a><a href="auth.html?mode=signup">Create account</a><a
-            href="dashboard.html">Dashboard</a><a href="../Employer/employer-dashboard.html">Employer workspace</a><a
-            href="../Expert/expert-dashboard.html">Expert workspace</a>
+            <h4>Account</h4>
+            @if (workspace is not null)
+            {
+              <a href="@workspace">Go to workspace</a>
+              <button class="link home-logout-link" form="home-logout" type="submit">Log out</button>
+            }
+            else
+            {
+              <a href="auth.html">Log in</a><a href="@primaryUrl">Create account</a><a href="dashboard.html">Dashboard</a>
+              <a href="../Employer/employer-dashboard.html">Employer workspace</a><a href="../Expert/expert-dashboard.html">Expert workspace</a>
+            }
           </div>
         </div>
       </div>
-      <div class="site-footer__bottom"><span>© 2026 SpeakUp </span><a href="#top">Back to top</a></div>
+      <div class="site-footer__bottom"><span>© 2026 @siteName</span><a href="#top">Back to top</a></div>
     </div>
   </footer>
 
@@ -565,6 +602,7 @@
     </symbol>
   </svg>
 
+  @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
   <script src="../js/home.js"></script>
   <script src="../js/route-reveal.js"></script>

@@ -1,0 +1,40 @@
+@model CvReview
+@{
+  var showGaps = (ViewData["CvPolicy"] as CvAnalysisPolicy)?.ShowGaps == true;
+  var showSuggestions = (ViewData["CvPolicy"] as CvAnalysisPolicy)?.ShowSuggestions == true;
+  var edits = Model.PriorityEdits.Where(item => showGaps || item.Points > 0).Take(3).ToArray();
+}
+<section class="panel cv-score-explanation">
+  <div class="panel__head"><h3 class="panel__title">Why your CV scored @Model.Score?.ToString("0.#")%</h3></div>
+  <div class="panel__body">
+    <p class="small muted">Weighted credit: @Model.Earned of @(Model.TotalWeight * 100) points. Must-have requirements are weighted ×3, responsibilities ×2, and preferred qualifications ×1.</p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Job requirement</th><th scope="col">Evidence in your CV</th><th scope="col">Credit</th></tr></thead>
+        <tbody>
+          @foreach (var item in Model.ScoreEvidence.Where(item => showGaps || item.Points > 0))
+          {
+            <tr>
+              <td data-label="Job requirement"><strong dir="auto">@item.Name</strong><div class="small muted">@item.PriorityLabel</div>
+                @if (!string.IsNullOrWhiteSpace(item.PostingEvidence)) { <details><summary class="small">Job posting excerpt</summary><p dir="auto">@item.PostingEvidence</p></details> }
+              </td>
+              <td data-label="Evidence in your CV"><span>@item.CoverageLabel</span>
+                @if (!string.IsNullOrWhiteSpace(item.ResumeEvidence)) { <blockquote class="small" dir="auto">@item.ResumeEvidence</blockquote> }
+              </td>
+              <td data-label="Credit">@item.Points / 100 × @item.Weight</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (!showGaps) { <p class="small muted">The score includes all evaluated requirements. This table shows the requirements with evidence.</p> }
+    @if (showSuggestions && edits.Length > 0)
+    {
+      <h4>Top CV edits to consider</h4>
+      <ol class="cv-result-list">
+        @foreach (var item in edits) { <li dir="auto"><strong>@item.Name</strong><p>@item.NextStep</p></li> }
+      </ol>
+      <p class="small muted">Use examples you can verify from your own experience.</p>
+    }
+  </div>
+</section>

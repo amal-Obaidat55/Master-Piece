@@ -25,6 +25,9 @@ public partial class EmployerStore
                 SET XACT_ABORT ON;
                 BEGIN TRANSACTION;
                 UPDATE dbo.Users SET FirstName = @first, LastName = @last, Email = @email, UpdatedAt = SYSUTCDATETIME()
+                    ,EmailConfirmedAt=CASE WHEN Email<>@email THEN NULL ELSE EmailConfirmedAt END
+                    ,EmailConfirmationSentAt=CASE WHEN Email<>@email THEN NULL ELSE EmailConfirmationSentAt END
+                    ,EmailConfirmationCodeHash=CASE WHEN Email<>@email THEN NULL ELSE EmailConfirmationCodeHash END
                 WHERE UserId = @user AND Role = 'employer';
                 IF NOT EXISTS (SELECT 1 FROM dbo.UserSettings WITH (UPDLOCK, HOLDLOCK) WHERE UserId = @user)
                     INSERT dbo.UserSettings (UserId) VALUES (@user);

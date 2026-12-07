@@ -1,12 +1,18 @@
+using System.Collections.Concurrent;
+using System.Buffers.Binary;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SpeakUp.Ai;
+using SpeakUp.Localization;
 using SpeakUp.Models;
 
 namespace SpeakUp.Controllers;
 
 public partial class JobSeekerController
 {
-    private IActionResult Setup(int? interview, int? analysis)
+    private static readonly ConcurrentDictionary<int, byte> RunningReviews = new();
+
+    private IActionResult Setup(int? interview, int? analysis, int? application)
     {
         PracticeSetup? previous = null;
         if (interview.HasValue)
@@ -19,19 +25,42 @@ public partial class JobSeekerController
         {
             var result = seeker.Analyses(UserId, analysis).SingleOrDefault();
             if (result is null) return NotFound();
-            previous = new PracticeSetup { JobTitle = result.Title ?? "", JobDescription = result.Description, CvId = result.ResumeId };
+            previous = new PracticeSetup { JobTitle = result.Title is "CV review" ? "" : result.Title ?? "", JobDescription = result.Description, CvId = result.ResumeId,
+                CompanyName = result.Review?.CompanyName, CompanyWebsite = result.Review?.CompanyWebsite, JobPostingUrl = result.Review?.JobPostingUrl };
+            previous.EmployerResearch = result.Review?.EmployerResearch;
+            previous.CompanyName ??= previous.EmployerResearch?.CompanyName;
         }
-        ViewData["Options"] = admin.Options().Where(item => item.Active).ToArray();
+        if (application is int applicationId)
+        {
+            var target = jobs.CandidateApplicationDetails(UserId, applicationId);
+            if (target is null) return NotFound();
+            var appointment = employer.Interviews(UserId, forCandidate: true, applicationId)
+                .FirstOrDefault(item => item.Status is "confirmed" or "pending" && item.Starts > DateTime.UtcNow);
+            var description = ApplicationDescription(target, CvPolicy().DescriptionLimit);
+            previous = new PracticeSetup
+            {
+                JobTitle = target.Title[..Math.Min(target.Title.Length, 100)], JobDescription = description, TypeId = "job_specific",
+                CvId = seeker.ReviewedCv(UserId, target.ResumeId), ApplicationId = target.Id,
+                CompanyName = target.Company[..Math.Min(target.Company.Length, 160)], JobPostingUrl = target.PostingUrl,
+                EmployerResearch = target.Research,
+                RealInterviewDate = appointment is null ? null : TrainingSchedule.CalendarDate(DateTime.SpecifyKind(appointment.Starts, DateTimeKind.Utc))
+            };
+        }
+        if (previous is not null) previous.CvId ??= seeker.ReviewedCv(UserId);
+        else ViewData["DefaultCvId"] = seeker.ReviewedCv(UserId);
+        ViewData["Options"] = admin.Options().Where(PracticeDefaults.IsPracticeOption).ToArray();
         ViewData["Settings"] = admin.Settings("general");
         ViewData["Platform"] = admin.Settings("platform");
         ViewData["Schedule"] = admin.Settings("schedule");
         ViewData["Templates"] = admin.Content("job-description:").Where(item => item.Published).ToArray();
         ViewData["Resumes"] = seeker.Resumes(UserId);
+        ViewData["Journey"] = seeker.Journey(UserId);
         ViewData["Profile"] = seeker.Profile(UserId);
+        ViewData["AiEnabled"] = ai.Enabled;
         return PageView("interview-setup", previous);
     }
 
-    private IActionResult Room(int? id)
+    private async Task<IActionResult> Room(int? id)
     {
         if (id is null)
         {
@@ -42,11 +71,18 @@ public partial class JobSeekerController
         if (room is null) return NotFound();
         if (room.Interview.Status == "completed") return Go("report", interview: id);
         if (!room.Interview.CanOpen) return Go("history", "This practice session is not ready to start.");
+        UiLanguage.FollowInterview(HttpContext, room.Settings.LanguageId);
         if (room.Questions.Count == 0)
         {
-            seeker.EnsureQuestions(UserId, id.Value, Questions(room.Settings));
+            var (questions, model) = await GenerateQuestions(room.Settings);
+            if (questions.Count != room.Settings.QuestionCount)
+                return Go("history", "There aren’t enough questions in the selected language. Try a different language or a lower count.");
+            seeker.EnsureQuestions(UserId, id.Value, questions, model);
             room = seeker.Room(UserId, id.Value);
         }
+        if (room?.ReviewPending == true) return PageView("practice-review", room);
+        ViewData["AiEnabled"] = ai.Enabled;
+        ViewData["LocalVoice"] = ai.LocalVoice;
         return room is null ? NotFound() : room.Questions.Count == 0
             ? Go("history", "No practice questions are available in that language.") : PageView("interview-room", room);
     }
@@ -56,60 +92,211 @@ public partial class JobSeekerController
         id ??= seeker.Interviews(UserId).FirstOrDefault(item => item.HasReport)?.Id;
         if (!id.HasValue) return Go("history", "Complete a practice interview to open its report.");
         var report = admin.Report(id.Value, UserId);
-        return report is null ? NotFound() : PageView("report", report);
+        if (report is null) return NotFound();
+        UiLanguage.FollowInterview(HttpContext, report.LanguageId);
+        return PageView("report", report);
+    }
+
+    [Authorize(Roles = "job_seeker")]
+    [HttpGet("practice-question-speech")]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> QuestionSpeech(int interview, int question, [FromServices] EdgeTts speech)
+    {
+        if (!ModelState.IsValid || interview <= 0 || question <= 0) return BadRequest();
+        var room = seeker.Room(UserId, interview);
+        if (room is null || !room.Interview.CanOpen || room.ReviewPending ||
+            room.Questions.ElementAtOrDefault(room.Position) is not { } current || current.Id != question)
+            return NotFound();
+
+        var audio = await speech.Synthesize(current.Text, room.Settings.LanguageId, HttpContext.RequestAborted);
+        if (HttpContext.RequestAborted.IsCancellationRequested) return new EmptyResult();
+        return audio is null ? StatusCode(StatusCodes.Status503ServiceUnavailable) : File(audio, "audio/mpeg", enableRangeProcessing: true);
     }
 
     [Authorize(Roles = "job_seeker")]
     [HttpPost("schedule-practice")]
-    public IActionResult SchedulePractice(PracticeSetup setup)
+    public async Task<IActionResult> SchedulePractice(PracticeSetup setup)
     {
-        var limits = admin.Settings("general");
+        var journey = seeker.Journey(UserId);
+        if (journey.Step == CandidateJourneyStep.Training)
+            return Go("ai-training-plan", "Complete all training tasks before taking the follow-up interview.", journey.InterviewId);
+        var general = admin.Settings("general");
+        var schedule = admin.Settings("schedule");
+        var limits = new PracticeDefaults(general, admin.Settings("platform"), schedule);
+        IActionResult SetupError(string message)
+        {
+            if (setup.ApplicationId is not int application) return Go("interview-setup", message);
+            TempData["PageMessage"] = message;
+            return RedirectToAction(nameof(Page), new { page = "interview-setup", application });
+        }
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(setup.JobTitle) || setup.Mode is not ("now" or "schedule") ||
-            setup.DurationMin < Limit(limits, "durationMin2", 5) || setup.DurationMin > Limit(limits, "durationMax", 60) ||
-            setup.QuestionCount < Limit(limits, "questionsMin", 3) || setup.QuestionCount > Math.Min(40, Limit(limits, "questionsMax", 20)) ||
+            setup.DurationMin < limits.MinDuration || setup.DurationMin > limits.MaxDuration ||
+            setup.QuestionCount < limits.MinQuestions || setup.QuestionCount > limits.MaxQuestions ||
+            setup.JobDescription?.Length > new CvAnalysisPolicy(general, new()).DescriptionLimit ||
             setup.ReminderMin is not (0 or 15 or 60 or 1440) ||
             (setup.Mode == "schedule" && !IsFuture(setup.ScheduledUtc)))
-            return Go("interview-setup", "Check the interview title, limits and schedule.");
+            return SetupError("Check the interview title, limits and schedule.");
 
-        setup.TypeId = setup.TypeId is "technical" or "behavioral" or "job_specific" ? setup.TypeId : "general";
-        setup.LanguageId ??= seeker.Profile(UserId).LanguageId;
-        if (setup.LanguageId == "") setup.LanguageId = "en";
-        var options = admin.Options();
-        if (!options.Any(option => option.Type == "language" && option.Active && option.Value == setup.LanguageId))
-            return Go("interview-setup", "Choose an available interview language.");
+        var options = admin.Options().Where(PracticeDefaults.IsPracticeOption).ToArray();
+        bool Available(string type, string? value) => options.Any(option => option.Type == type && option.Value == value);
+        if (!Available("interview_type", setup.TypeId) ||
+            (setup.LevelId is not null && !Available("level", setup.LevelId)) ||
+            (setup.DifficultyId is not null && !Available("difficulty", setup.DifficultyId)))
+            return SetupError("Choose an available interview type, experience level and difficulty.");
+        if (string.IsNullOrWhiteSpace(setup.LanguageId))
+        {
+            var preferredLanguage = seeker.Profile(UserId).LanguageId;
+            setup.LanguageId = string.IsNullOrWhiteSpace(preferredLanguage) ? limits.Language(UiLanguage.Preference(HttpContext)) : preferredLanguage;
+        }
+        if (!Available("language", setup.LanguageId))
+            return SetupError("Choose an available interview language.");
         if (setup.Mode == "now") setup.ScheduledUtc = null;
-        if (!admin.Settings("schedule").On("reminder", true)) setup.ReminderMin = 0;
-        var questions = Questions(setup);
-        if (questions.Count == 0) return Go("interview-setup", "No practice questions are available in that language.");
-        var id = seeker.Start(UserId, setup, questions, DailyLimit());
-        if (id is null) return Go("interview-setup", "Check the selected CV or your daily interview limit.");
-        return setup.Mode == "schedule"
-            ? Go("history", "Interview scheduled.")
-            : Go("interview-room", interview: id);
+        if (!schedule.On("reminder", true)) setup.ReminderMin = 0;
+        var firstTrainingDay = setup.ScheduledUtc is { } scheduled ? TrainingSchedule.CalendarDate(scheduled) : TrainingSchedule.Today;
+        if (setup.RealInterviewDate?.Date < firstTrainingDay)
+            return SetupError("Choose a real interview date on or after the practice day.");
+        setup.CvId = seeker.ReviewedCv(UserId, setup.CvId);
+        if (setup.CvId is null) return Go("cv-analyzer", "Analyze the selected CV before starting your practice.");
+        if (setup.ApplicationId is int application)
+        {
+            var target = jobs.CandidateApplicationDetails(UserId, application);
+            if (target is null) return NotFound();
+            if (string.Equals(setup.JobPostingUrl, target.PostingUrl, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(setup.CompanyName, target.Company[..Math.Min(target.Company.Length, 160)], StringComparison.OrdinalIgnoreCase))
+                setup.EmployerResearch = target.Research;
+        }
+        if (setup.EmployerResearch is null && (!string.IsNullOrWhiteSpace(setup.JobPostingUrl) ||
+            (setup.ApplicationId is null && !string.IsNullOrWhiteSpace(setup.CompanyName))))
+        {
+            var researchRequest = new EmployerResearchRequest { CompanyName = setup.CompanyName, CompanyWebsite = setup.CompanyWebsite,
+                JobPostingUrl = setup.JobPostingUrl, JobTitle = setup.JobTitle, Language = setup.LanguageId };
+            if (!EmployerResearchService.Valid(researchRequest)) return SetupError("Check the company website and public LinkedIn URL.");
+            setup.EmployerResearch = await employerResearch.Research(UserId, researchRequest, HttpContext.RequestAborted);
+            if (setup.EmployerResearch is null) TempData["PageMessage"] = "Company research is unavailable. Practice uses your job description and CV.";
+            if (string.IsNullOrWhiteSpace(setup.JobDescription) && setup.EmployerResearch?.PostingAccessible == true)
+                setup.JobDescription = setup.EmployerResearch.JobDescription[..Math.Min(new CvAnalysisPolicy(general, new()).DescriptionLimit, setup.EmployerResearch.JobDescription.Length)];
+            if (!string.IsNullOrWhiteSpace(setup.JobPostingUrl) && string.IsNullOrWhiteSpace(setup.JobDescription))
+                return SetupError("The job post could not be read. Paste its text before starting the interview.");
+        }
+        if (setup.ScheduledUtc is not null)
+            return SaveScheduledPractice(setup, "interview-setup");
+
+        var (questions, model) = await GenerateQuestions(setup);
+        if (questions.Count != setup.QuestionCount)
+            return SetupError("There aren’t enough questions in the selected language. Try a different language or a lower count.");
+        var id = seeker.Start(UserId, setup, questions, DailyLimit(), model);
+        if (id is null) return SetupError("Check the selected CV or your daily interview limit.");
+        return Go("interview-room", interview: id);
     }
 
-    private IReadOnlyList<PracticeQuestion> Questions(PracticeSetup setup)
+    private IActionResult SaveScheduledPractice(PracticeSetup setup, string returnPage, int? previousInterview = null)
+    {
+        var id = seeker.Start(UserId, setup, [], DailyLimit(), questionModel: null);
+        return id.HasValue
+            ? Go("history", "Interview scheduled.")
+            : Go(returnPage, "Check the selected CV or your daily interview limit.", previousInterview);
+    }
+
+    private async Task<(IReadOnlyList<PracticeQuestion> Questions, string? Model)> GenerateQuestions(PracticeSetup setup)
+    {
+        var cv = setup.CvId is int id ? seeker.ResumeText(UserId, id) : null;
+        var instructions = admin.Settings("prompt-live").Get("agent-prompt");
+        if (await ai.Questions(setup, cv, HttpContext.RequestAborted, instructions) is { } generated)
+            return (generated.Questions, generated.Model);
+        return (BankQuestions(setup, cv), null);
+    }
+
+    private IReadOnlyList<PracticeQuestion> BankQuestions(PracticeSetup setup, string? cv)
     {
         var language = setup.LanguageId ?? "en";
-        var fallback = admin.Settings("platform").Get("fallback-bank", "General interview").Split(' ')[0].ToLowerInvariant();
-        var cv = setup.CvId is int id ? seeker.ResumeText(UserId, id) : null;
+        var fallback = PracticeDefaults.BankCategory(admin.Settings("platform"), admin.Options());
         var context = CvText.Terms($"{setup.Focus} {setup.JobDescription} {cv} {setup.JobTitle}");
-        var questions = admin.Questions().Where(item => item.Active && (item.Language == language || item.Language is null && language == "en"))
-            .OrderByDescending(item => item.Type == setup.TypeId)
+        var arabic = UiLanguage.IsArabic(language);
+        var english = language.Equals("en", StringComparison.OrdinalIgnoreCase) || language.StartsWith("en-", StringComparison.OrdinalIgnoreCase);
+        var bank = admin.Questions().Where(item => item.Active &&
+                (item.Language == language || (english && item.Language is null or "en") || (arabic && item.Language == "ar")))
+            .Where(item => !arabic || UiLanguage.HasArabicLetters(item.Text))
+            .OrderByDescending(item => fallback.Length > 0 && item.Type == fallback)
+            .ThenByDescending(item => item.Type == setup.TypeId)
             .ThenByDescending(item => context.Count(term => EmployerText.MentionsSkill($"{item.Text} {item.Tags}", term)))
-            .ThenByDescending(item => item.Type == fallback)
             .ThenByDescending(item => item.Difficulty == setup.DifficultyId)
             .ThenByDescending(item => item.Seniority == setup.LevelId)
-            .Select(item => new PracticeQuestion(0, item.Id, item.Text, item.Hint, Math.Clamp(item.Limit ?? 120, 15, 600)))
-            .ToList();
-        if (questions.Count == 0 && language is "en" or "ar")
+            .DistinctBy(item => item.Text.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(item => new PracticeQuestion(0, item.Id, item.Text,
+                !arabic || UiLanguage.HasArabicLetters(item.Hint) ? item.Hint : null, Math.Clamp(item.Limit ?? 120, 15, 600)));
+        var questions = PracticeAi.ResumeQuestionPlan(setup, cv).Concat(bank).DistinctBy(item => item.Text.Trim(), StringComparer.OrdinalIgnoreCase).ToList();
+        var count = Math.Clamp(setup.QuestionCount, 1, 40);
+        if (questions.Count < count && (arabic || english))
         {
-            var prompts = language == "ar"
-                ? new[] { "عرّف عن نفسك وخبرتك المرتبطة بالدور.", "احكِ عن تحدٍ واجهته وكيف تعاملت معه.", "اذكر مثالًا على تعاونك مع فريق وما كانت النتيجة.", "ما المهارة التي تريد تطويرها ولماذا؟" }
-                : new[] { "Introduce yourself and connect your experience to this role.", "Describe a challenge and how you approached it.", "Share an example of teamwork and explain the outcome.", "What skill would you like to develop and why?" };
-            questions.AddRange(prompts.Select(text => new PracticeQuestion(0, null, text, null, 120)));
+            var seen = questions.Select(question => question.Text.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var prompts = arabic ? ArabicPracticeQuestions.All : EnglishPracticeQuestions.All;
+            questions.AddRange(prompts.Where(seen.Add).Take(count - questions.Count)
+                .Select(text => new PracticeQuestion(0, null, text, null, 120)));
         }
-        return questions.Take(Math.Clamp(setup.QuestionCount, 1, 40)).ToArray();
+        return questions.Take(count).ToArray();
+    }
+
+    [Authorize(Roles = "job_seeker")]
+    [HttpPost("transcribe-practice-answer")]
+    [RequestSizeLimit(5_300_000)]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> TranscribePracticeAnswer(int interview, int question, IFormFile? audio, bool preview)
+    {
+        if (!ModelState.IsValid || interview <= 0 || question <= 0 || audio is null || !ValidAudioUpload(audio))
+            return BadRequest();
+
+        var room = seeker.Room(UserId, interview);
+        if (room is null || !room.Interview.CanOpen || room.ReviewPending ||
+            room.Questions.ElementAtOrDefault(room.Position) is not { } current || current.Id != question)
+            return NotFound();
+
+        var recording = await ReadUpload(audio, audio.ContentType.Split(';')[0]);
+        if (!ValidRecording(recording) || (preview && (recording.Type != "audio/wav" || recording.Content.Length > 512_044)))
+            return BadRequest();
+
+        var transcript = await ai.Transcribe(recording.Content, recording.Type, room.Settings.LanguageId, HttpContext.RequestAborted,
+            current.Text, preview);
+        return string.IsNullOrWhiteSpace(transcript) ? NoContent() : Json(new { transcript });
+    }
+
+    [Authorize(Roles = "job_seeker")]
+    [HttpPost("advance-practice")]
+    [RequestSizeLimit(5_300_000)]
+    public async Task<IActionResult> AdvancePractice(int interview, int position, int question, int seconds, string? text, IFormFile? audio,
+        bool skip, string? transcript, bool keepRecording, [FromForm] AnswerDelivery? delivery)
+    {
+        var room = seeker.Room(UserId, interview);
+        if (room is null) return NotFound();
+        if (!ModelState.IsValid || position < 0 || position >= room.Questions.Count - 1 || room.Questions[position].Id != question)
+            return BadRequest();
+        if (!room.Interview.CanOpen || room.ReviewPending) return Conflict();
+        if (room.Position == position + 1) return Next(room.Questions[position + 1]);
+        if (room.Position != position) return Conflict();
+        text = string.IsNullOrWhiteSpace(text) || skip ? null : text.Trim();
+        if (text?.Length > 12000 || transcript?.Length > 12000 || (skip && audio is not null)) return BadRequest();
+        SeekerFile? recording = null;
+        if (audio is not null)
+        {
+            if (!ValidAudioUpload(audio)) return BadRequest();
+            recording = await ReadUpload(audio, audio.ContentType.Split(';')[0]);
+            if (!ValidRecording(recording)) return BadRequest();
+        }
+        var current = room.Questions[position];
+        var keep = keepRecording && !skip && recording is null && current.HasRecording && text is null;
+        transcript = (recording is null && !keep) || string.IsNullOrWhiteSpace(transcript) ? null : transcript.Trim();
+        if (recording is not null && transcript is null && text is null)
+            transcript = await ai.Transcribe(recording.Content, recording.Type, room.Settings.LanguageId, HttpContext.RequestAborted, current.Text);
+        var input = skip ? null : text ?? transcript ?? (recording is null ? current.SavedText ?? current.SavedTranscript : null);
+        var next = room.Questions[position + 1];
+        var proposal = skip || next.Adapted || string.IsNullOrWhiteSpace(input) ? null
+            : await ai.GuideNextQuestion(room, position, input, HttpContext.RequestAborted);
+        var answer = new PracticeAnswer(text, recording?.Content, recording?.Type, skip, transcript,
+            recording is not null && delivery?.IsUsable == true ? delivery : null, keep);
+        seeker.AdvancePractice(UserId, room, position, answer, proposal, Math.Clamp(seconds, 0, room.Settings.DurationMin * 60));
+        var latest = seeker.Room(UserId, interview);
+        return latest?.Position == position + 1 && latest.Questions.Count > position + 1 ? Next(latest.Questions[position + 1]) : Conflict();
+
+        IActionResult Next(PracticeQuestion item) => Json(new { item.Text, item.Hint });
     }
 
     [Authorize(Roles = "job_seeker")]
@@ -120,31 +307,72 @@ public partial class JobSeekerController
         var room = seeker.Room(UserId, interview);
         if (room is null) return NotFound();
         if (room.Interview.Status == "completed") return Go("report", interview: interview);
+        if (room.ReviewPending) return Go("interview-room", interview: interview);
         if (!room.Interview.CanOpen || room.Questions.Count == 0) return Go("history", "This practice cannot be completed.");
-        var form = await Request.ReadFormAsync();
+        var form = await Request.ReadFormAsync(HttpContext.RequestAborted);
         var answers = new List<PracticeAnswer>();
         for (var index = 0; index < room.Questions.Count; index++)
         {
             var text = form[$"answer{index}"].ToString().Trim();
-            if (text.Length > 12000) return BadRequest("An answer is too long.");
+            var transcript = form[$"transcript{index}"].ToString().Trim();
+            if (text.Length > 12000 || transcript.Length > 12000) return BadRequest("An answer is too long.");
             var audio = form.Files.GetFile($"audio{index}");
             SeekerFile? recording = null;
             if (audio is not null)
             {
-                if (audio.Length is <= 0 or > 5_000_000 ||
-                    audio.ContentType.Split(';')[0] is not ("audio/webm" or "audio/ogg" or "audio/mp4"))
+                if (!ValidAudioUpload(audio))
                     return BadRequest("The audio format or size is unsupported.");
                 recording = await ReadUpload(audio, audio.ContentType.Split(';')[0]);
                 if (!ValidRecording(recording)) return BadRequest("Invalid recording.");
             }
-            answers.Add(new PracticeAnswer(string.IsNullOrEmpty(text) ? null : text, recording?.Content, recording?.Type));
+            var clear = form[$"clear{index}"].ToString() == "true";
+            if (clear && (text.Length > 0 || recording is not null)) return BadRequest("Conflicting answer changes.");
+            var keep = !clear && recording is null && text.Length == 0 && room.Questions[index].HasRecording &&
+                form[$"keepRecording{index}"].ToString() == "true";
+            var delivery = recording is null ? null : AnswerDelivery.Read(form[$"delivery{index}"]);
+            answers.Add(new PracticeAnswer(string.IsNullOrEmpty(text) ? null : text, recording?.Content, recording?.Type, clear,
+                Transcript: (recording is null && !keep) || transcript.Length == 0 ? null : transcript,
+                Delivery: delivery, KeepRecording: keep));
         }
-        var finished = seeker.Finish(UserId, room, answers, Math.Clamp(seconds, 0, room.Settings.DurationMin * 60),
+        var saved = seeker.SaveProgress(UserId, room, answers, Math.Clamp(seconds, 0, room.Settings.DurationMin * 60),
             draft, Math.Clamp(position, 0, room.Questions.Count - 1));
-        if (draft && finished) return Go("dashboard", "Your progress was saved.");
-        if (!finished && seeker.Room(UserId, interview)?.Interview.Status != "completed")
-            return Go("history", "This practice could not be completed.");
-        return Go("report", interview: interview);
+        if (!saved) return Go("interview-room", "This session changed. Check its current status.", interview);
+        if (draft) return Go("dashboard", "Your progress was saved.");
+        return await CompletePracticeReview(room);
+    }
+
+    [Authorize(Roles = "job_seeker")]
+    [HttpPost("retry-practice-review")]
+    public async Task<IActionResult> RetryPracticeReview(int interview)
+    {
+        var room = seeker.Room(UserId, interview);
+        if (room is null) return NotFound();
+        if (room.Interview.Status == "completed") return Go("report", interview: interview);
+        if (!room.ReviewPending || !room.Interview.CanOpen) return Go("interview-room", interview: interview);
+        return await CompletePracticeReview(room);
+    }
+
+    private async Task<IActionResult> CompletePracticeReview(PracticeRoom room)
+    {
+        var id = room.Interview.Id;
+        if (!RunningReviews.TryAdd(id, 0))
+            return Go("interview-room", "Your report is already being generated.", id);
+        try
+        {
+            var answers = seeker.AnswersForReview(UserId, id);
+            if (answers.Count != room.Questions.Count)
+                return Go("interview-room", "This session changed. Check its current status.", id);
+            var rubric = admin.Settings("rubric").On("applied")
+                ? admin.Criteria().Where(item => item.Active && item.Weight > 0).ToArray() : [];
+            var previousTopics = seeker.PriorTrainingTopics(UserId, id);
+            var review = await ai.Evaluate(room, answers, HttpContext.RequestAborted, rubric, previousTopics);
+            if (review is null)
+                return Go("interview-room", "AI review is temporarily unavailable. Your answers are saved and you can retry.", id);
+            return seeker.CompleteReview(UserId, room, review)
+                ? Go("report", interview: id)
+                : Go("interview-room", "This session changed. Check its current status.", id);
+        }
+        finally { RunningReviews.TryRemove(id, out _); }
     }
 
     [Authorize(Roles = "job_seeker,admin")]
@@ -175,39 +403,95 @@ public partial class JobSeekerController
 
     [Authorize(Roles = "job_seeker")]
     [HttpPost("repeat-practice")]
-    public IActionResult RepeatPractice(int interview, string when, DateTimeOffset? scheduledUtc, int reminderMin)
+    public async Task<IActionResult> RepeatPractice(int interview, string when, DateTimeOffset? scheduledUtc, int reminderMin)
     {
+        var journey = seeker.Journey(UserId);
+        if (journey.Step == CandidateJourneyStep.Training)
+            return Go("ai-training-plan", "Complete all training tasks before taking the follow-up interview.", journey.InterviewId);
         var room = seeker.Room(UserId, interview);
         if (room is null) return NotFound();
         if (when is not ("now" or "schedule") || (when == "schedule" && !IsFuture(scheduledUtc)))
             return Go("report", "Choose a future date and time.", interview);
         room.Settings.ScheduledUtc = when == "schedule" ? scheduledUtc : null;
+        var firstTrainingDay = room.Settings.ScheduledUtc is { } scheduled ? TrainingSchedule.CalendarDate(scheduled) : TrainingSchedule.Today;
+        if (room.Settings.RealInterviewDate?.Date < firstTrainingDay) room.Settings.RealInterviewDate = null;
+        room.Settings.CvId = seeker.ReviewedCv(UserId, room.Settings.CvId) ?? seeker.ReviewedCv(UserId);
+        if (room.Settings.CvId is null) return Go("cv-analyzer", "Analyze a CV before starting your practice.");
         room.Settings.ReminderMin = when == "schedule" && reminderMin is 15 or 60 or 1440 &&
             admin.Settings("schedule").On("reminder", true) ? reminderMin : 0;
-        var questions = room.Questions.Count > 0 ? room.Questions : Questions(room.Settings);
-        if (questions.Count == 0) return Go("report", "No practice questions are available in that language.", interview);
-        var id = seeker.Start(UserId, room.Settings, questions, DailyLimit());
+        if (room.Settings.ScheduledUtc is not null)
+            return SaveScheduledPractice(room.Settings, "report", interview);
+
+        var (questions, model) = await GenerateQuestions(room.Settings);
+        if (questions.Count != room.Settings.QuestionCount)
+            return Go("report", "There aren’t enough questions in the selected language.", interview);
+        var id = seeker.Start(UserId, room.Settings, questions, DailyLimit(), model);
         if (!id.HasValue) return Go("report", "Check your daily interview limit or the attached CV.", interview);
-        return when == "schedule" ? Go("history", "Interview scheduled.") : Go("interview-room", interview: id);
+        return Go("interview-room", interview: id);
     }
 
     [Authorize(Roles = "job_seeker")]
     [HttpPost("training-status")]
-    public IActionResult TrainingStatus(int item, string status)
+    public IActionResult TrainingStatus(int item, string status, int? interview, bool independent = false)
     {
-        if (status is not ("not_started" or "in_progress" or "completed")) return BadRequest();
-        return Go("ai-training-plan", seeker.SetTraining(UserId, item, status) ? "Training progress updated." : "This task is unavailable.");
+        if (!ModelState.IsValid || item <= 0 || status is not ("not_started" or "in_progress")) return BadRequest();
+        var message = seeker.SetTraining(UserId, item, status) ? "Training progress updated." : "This task is unavailable.";
+        if (!independent) return Go("ai-training-plan", message, interview);
+        TempData["PageMessage"] = message;
+        return LocalRedirect("/Job%20seeker/ai-training-plan.html?scope=independent");
+    }
+
+    [Authorize(Roles = "job_seeker")]
+    [HttpPost("training-quiz")]
+    public IActionResult SubmitTrainingQuiz([FromForm] int item, [FromForm] int[] answers)
+    {
+        if (!ModelState.IsValid || item <= 0 || answers is not { Length: 2 }) return BadRequest();
+        var task = seeker.Training(UserId, item: item).SingleOrDefault();
+        if (task is null) return NotFound();
+        var quiz = TrainingQuiz.For(task, UiLanguage.Preference(HttpContext));
+        if (quiz.Grade(answers) is not int score) return BadRequest();
+        var passed = score >= TrainingQuiz.PassingScore;
+        if (passed && !seeker.CompleteTraining(UserId, item, score)) return NotFound();
+        var plan = passed ? seeker.TrainingHistory(UserId).FirstOrDefault(entry => entry.InterviewId == task.InterviewId) : null;
+        Response.Headers.CacheControl = "private, no-store";
+        return Json(new { score, passed, progress = plan is null ? null : new { plan.Completed, plan.Tasks, plan.CompletionPercent } });
+    }
+
+    private IActionResult TrainingPage(int? interview, bool independent)
+    {
+        var journey = seeker.Journey(UserId);
+        var history = seeker.TrainingHistory(UserId);
+        var selected = interview.HasValue || independent
+            ? history.FirstOrDefault(plan => plan.InterviewId == interview)
+            : null;
+        if (selected is null && (interview.HasValue || independent)) return NotFound();
+        var current = selected is null ? [] : seeker.Training(UserId, selected.InterviewId, independent: selected.InterviewId is null);
+        var language = selected?.InterviewId is int session ? seeker.PracticeLanguage(UserId, session) : null;
+        UiLanguage.FollowInterview(HttpContext, language);
+        return PageView("ai-training-plan", new TrainingDashboard(history, selected, current, journey));
     }
 
     private int DailyLimit() => Limit(admin.Settings("schedule"), "max-sessions", int.MaxValue);
     private static int Limit(AdminSettings settings, string name, int fallback) =>
         int.TryParse(settings.Get(name).Split(' ')[0], out var value) && value > 0 ? value : fallback;
     private static bool IsFuture(DateTimeOffset? date) => date > DateTimeOffset.UtcNow.AddMinutes(4);
+    private static bool ValidAudioUpload(IFormFile audio) => audio.Length is > 0 and <= 5_000_000 &&
+        audio.ContentType.Split(';')[0] is "audio/webm" or "audio/ogg" or "audio/mp4" or "audio/wav";
     private static bool ValidRecording(SeekerFile file) => file.Type switch
     {
         "audio/webm" => file.Content.AsSpan().StartsWith(new byte[] { 0x1a,0x45,0xdf,0xa3 }),
         "audio/ogg" => file.Content.AsSpan().StartsWith("OggS"u8),
         "audio/mp4" => file.Content.Length > 8 && file.Content.AsSpan(4).StartsWith("ftyp"u8),
+        "audio/wav" => ValidWave(file.Content),
         _ => false
     };
+
+    private static bool ValidWave(ReadOnlySpan<byte> audio) => audio.Length > 44 && audio.Length % 2 == 0 &&
+        audio.StartsWith("RIFF"u8) && audio[8..].StartsWith("WAVEfmt "u8) &&
+        BinaryPrimitives.ReadInt32LittleEndian(audio[4..]) == audio.Length - 8 &&
+        BinaryPrimitives.ReadInt32LittleEndian(audio[16..]) == 16 &&
+        BinaryPrimitives.ReadInt32LittleEndian(audio[20..]) == 0x00010001 &&
+        BinaryPrimitives.ReadInt32LittleEndian(audio[24..]) == 16000 &&
+        BinaryPrimitives.ReadInt16LittleEndian(audio[34..]) == 16 && audio[36..].StartsWith("data"u8) &&
+        BinaryPrimitives.ReadInt32LittleEndian(audio[40..]) == audio.Length - 44;
 }

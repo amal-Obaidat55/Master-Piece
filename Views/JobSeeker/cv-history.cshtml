@@ -1,0 +1,42 @@
+@model IReadOnlyList<CvAnalysis>
+@{
+  Layout = "_CandidateWorkspaceLayout";
+  ViewData["Title"] = "CV history";
+}
+
+<div class="page-head">
+  <div class="page-head__title"><h1 class="h1">CV history</h1></div>
+  <a class="btn btnOutline cv-page-action" href="cv-analyzer.html">Back to CV analyzer</a>
+</div>
+
+<section class="panel" aria-labelledby="t-past">
+  <div class="panel__head"><h2 class="panel__title" id="t-past">Past analyses</h2></div>
+  <div class="panel__body panel__body--flush">
+    @foreach (var item in Model)
+    {
+      var label = $"{item.Title ?? item.Resume} · {AdminText.Date(item.Created)}";
+      <div class="cv-history-row">
+        <a class="list__item item" href="cv-analyzer.html?analysis=@item.Id">
+          <span class="item__main">
+            <strong dir="auto">@item.Resume</strong>
+            <span class="item__meta" dir="auto">@item.Title · @AdminText.Date(item.Created)</span>
+          </span>
+          <span class="pill pill--brand">@(item.Score.HasValue ? $"{item.Score:0.#}%" : "—")</span>
+        </a>
+        <button class="iconBtn cv-delete-button" type="button" aria-haspopup="dialog" aria-label="Delete analysis for @label"
+          data-delete-kind="analysis" data-delete-id="@item.Id" data-delete-name="@label">
+          <svg class="icon" aria-hidden="true"><use href="#i-x" /></svg>
+        </button>
+      </div>
+    }
+    @if (Model.Count == 0)
+    {
+      <div class="empty">
+        <div class="empty__icon"><svg class="icon" aria-hidden="true"><use href="#i-file" /></svg></div>
+        <div class="empty__title">No analyses yet</div>
+        <p class="empty__text">Your saved analyses will appear here.</p>
+      </div>
+    }
+  </div>
+</section>
+

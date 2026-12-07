@@ -3,13 +3,18 @@ const dropzone = $('#dz');
 const fileInput = $('#cv-file');
 const cvError = $('#cv-error');
 const descriptionBox = cvForm.jobDescription;
+const analyzing = $('#analyzing');
+const analyzeButton = $('#btn-analyze');
 
 function takeFile(file) {
   if (!file) return;
-  const accepted = /\.(pdf|docx|txt)$/i.test(file.name) && file.size <= 5000000;
+  const allowed = fileInput.accept.split(',').filter(Boolean);
+  const accepted = !fileInput.disabled && allowed.some(extension => file.name.toLowerCase().endsWith(extension)) &&
+    file.size > 0 && file.size <= Number(fileInput.dataset.maxSize);
   if (!accepted) {
     fileInput.value = '';
-    cvError.textContent = 'Choose a PDF, DOCX or TXT up to 5 MB.';
+    cvError.textContent = fileInput.disabled ? 'New uploads are disabled.' :
+      `Choose an allowed CV file up to ${Number(fileInput.dataset.maxSize) / 1000000} MB.`;
     cvError.hidden = false;
     return;
   }
@@ -43,59 +48,174 @@ cvForm.addEventListener('change', event => {
   cvError.hidden = true;
 });
 
-$$('[data-resume]').forEach(button => button.addEventListener('click', event => {
-  event.preventDefault();
-  $('#modal-delete-cv input[name="resume"]').value = button.dataset.resume;
-}));
-
 $('#saved-jd').addEventListener('change', function () {
   const option = this.selectedOptions[0];
   if (!option.value) return;
   cvForm.jobTitle.value = option.dataset.title;
-  descriptionBox.value = option.dataset.text;
+  descriptionBox.value = option.dataset.text.slice(0, descriptionBox.maxLength);
   this.value = '';
   updateCount();
 });
 
 function updateCount() {
   const length = descriptionBox.value.length;
-  $('#jd-count').textContent = length ? length.toLocaleString() + ' / 8,000' : '';
+  $('#jd-count').textContent = length ? length.toLocaleString() + ' / ' + descriptionBox.maxLength.toLocaleString() : '';
 }
 descriptionBox.addEventListener('input', updateCount);
 updateCount();
 
 cvForm.addEventListener('submit', event => {
   if (!validateForm(cvForm)) { event.preventDefault(); return; }
-  if (event.submitter?.id === 'btn-save-description') { fileInput.value = ''; return; }
+  if (event.submitter?.id === 'btn-save-description') {
+    if (!descriptionBox.value.trim()) {
+      event.preventDefault();
+      descriptionBox.focus();
+      showToast('Enter a job description to save it.', 'bad');
+    } else fileInput.value = '';
+    return;
+  }
   if (!fileInput.files.length && !$('input[name="savedCv"]:checked')) {
     event.preventDefault();
     cvError.hidden = false;
     cvError.textContent = 'Upload a CV or choose a saved one.';
     return;
   }
-  if ($('#results')) $('#results').hidden = true;
-  $('#analyzing').hidden = false;
-  $('#btn-analyze').disabled = true;
+  if (descriptionBox.value.trim()) $('#cv-progress-message').textContent = 'Comparing your CV with the job posting.';
+  cvForm.hidden = true;
+  analyzing.hidden = false;
+  analyzeButton.disabled = true;
+});
+
+window.addEventListener('pageshow', () => {
+  if (analyzing.hidden) return;
+  analyzing.hidden = true;
+  analyzeButton.disabled = false;
+  cvForm.hidden = false;
 });
 
 $('#btn-reanalyze')?.addEventListener('click', () => {
+  $('#results').hidden = true;
+  cvForm.hidden = false;
   window.scrollTo({ top: 0, behavior: 'smooth' });
   descriptionBox.focus({ preventScroll: true });
+});
+
+$('#results-tabs')?.addEventListener('keydown', event => {
+  const tabs = $$('[role="tab"]', event.currentTarget);
+  const index = tabs.indexOf(event.target);
+  if (index < 0) return;
+
+  let next;
+  switch (event.key) {
+    case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+    case 'ArrowRight': next = (index + 1) % tabs.length; break;
+    case 'Home': next = 0; break;
+    case 'End': next = tabs.length - 1; break;
+    default: return;
+  }
+  event.preventDefault();
+  tabs[next].click();
+  tabs[next].focus();
 });
 
 $('#btn-optimize')?.addEventListener('click', () => {
   $('#opt-start').hidden = true;
   $('#opt-result').hidden = false;
+  recheckOptimizedMatch();
 });
+
+const optimizedText = $('#opt-text');
+let matchTimer;
+let matchRequest;
+optimizedText?.addEventListener('input', () => {
+  clearTimeout(matchTimer);
+  matchTimer = setTimeout(recheckOptimizedMatch, 350);
+});
+
+async function recheckOptimizedMatch() {
+  const form = $('#opt-export');
+  const panel = $('#opt-match');
+  if (!form || !panel || !optimizedText) return;
+  matchRequest?.abort();
+  matchRequest = new AbortController();
+  const status = $('#opt-match-status');
+  const result = $('#opt-match-result');
+  status.hidden = false;
+  status.textContent = 'Rechecking your edited CV…';
+  result.hidden = true;
+  try {
+    const body = new FormData(form);
+    const response = await fetch(form.dataset.matchUrl, {
+      method: 'POST', body, signal: matchRequest.signal,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    if (!response.ok) throw new Error('Match check failed');
+    const data = await response.json();
+    const original = Number($('#pane-score .ring__label')?.textContent?.replace('%', ''));
+    $('#opt-match-score').textContent = data.score == null ? '—' : `${data.score}%`;
+    $('#opt-match-evidence').textContent = data.total
+      ? `${data.demonstrated} of ${data.total} requirements demonstrated`
+      : 'No clear requirements found in the job description';
+    $('#opt-match-delta').textContent = Number.isFinite(original) && data.score != null
+      ? `Change from the original CV: ${Number(data.score) - original > 0 ? '+' : ''}${(Number(data.score) - original).toFixed(1)} points.`
+      : 'This score reflects the edited text against the same job description.';
+    const fill = (list, values, empty) => {
+      if (!list) return;
+      list.replaceChildren();
+      if (!values.length) {
+        const item = document.createElement('li');
+        item.textContent = empty;
+        list.append(item);
+        return;
+      }
+      for (const value of values) {
+        const item = document.createElement('li');
+        item.textContent = typeof value === 'string' ? value : `${value.name} · ${value.coverageLabel}`;
+        list.append(item);
+      }
+    };
+    fill($('#opt-match-found'), data.matches, 'No requirements found in the edited text.');
+    fill($('#opt-match-gaps'), data.gaps, 'No missing requirements found.');
+    status.hidden = true;
+    result.hidden = false;
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    status.textContent = 'Could not recheck the match. Try editing the CV again.';
+  }
+}
+
 $('#opt-copy')?.addEventListener('click', async () => {
   await navigator.clipboard.writeText($('#opt-text').value);
   showToast('Copied to clipboard.', 'ok');
 });
-$('#opt-download')?.addEventListener('click', () => {
-  const link = document.createElement('a');
-  const url = URL.createObjectURL(new Blob([$('#opt-text').value], { type: 'text/plain' }));
-  link.href = url;
-  link.download = 'formatted-cv.txt';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+$('#opt-export')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = $('#opt-download');
+  if (button.disabled) return;
+  button.disabled = true;
+  const done = window.speakUpLoading?.begin();
+  try {
+    const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+    if (!response.ok || !response.headers.get('content-type')?.includes('wordprocessingml.document'))
+      throw new Error('Word download failed');
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    const filename = encoded ? decodeURIComponent(encoded[1].trim()) :
+      /filename="?([^";]+)/i.exec(disposition)?.[1] ?? 'resume-optimized.docx';
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  } catch {
+    showToast('Could not download the Word file. Try again.', 'bad');
+  } finally {
+    done?.();
+    button.disabled = false;
+  }
 });

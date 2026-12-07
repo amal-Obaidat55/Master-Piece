@@ -34,7 +34,7 @@ public partial class AdminController
     [HttpPost("regenerate-report")]
     public IActionResult Regenerate(int id)
         => Back("admin-interviews",id>0 && store.RegenerateReport(id)
-            ? "Report rebuilt from the saved answers." : "A completed interview with saved answers is required.");
+            ? "Report rebuilt from the saved answers." : "This action requires a completed interview with saved answers and a standard report.");
 
     [HttpPost("save-option")]
     public IActionResult SaveOption(int id,string kind,string? name,string? description,int sortOrder,bool active,string? code,string? dir,bool overview)
@@ -51,6 +51,8 @@ public partial class AdminController
             return Back(page,"Check the option details.",tab);
         var value=kind=="language" ? code! : Regex.Replace(name.ToLowerInvariant(),@"[^a-z0-9]+","_").Trim('_');
         if (value.Length==0) value=Guid.NewGuid().ToString("N");
+        if (id > 0 && kind != "language" && store.Options().FirstOrDefault(option => option.Id == id && option.Type == kind) is { } original)
+            value = original.Value;
         try
         {
             return Back(page,store.SaveOption(id,kind,value,name,description,sortOrder,active,dir)
@@ -85,15 +87,19 @@ public partial class AdminController
         var values = FormValues(["agent-prompt","prompt-role","prompt-level","prompt-type","prompt-language","prompt-count","prompt-difficulty"]);
         if (Clean(values.GetValueOrDefault("agent-prompt")) is not string prompt || prompt.Length>12000)
             return Back("admin-questions","Enter a prompt of up to 12,000 characters.");
+        if (!int.TryParse(values["prompt-count"], out var previewCount) ||
+            previewCount is < PracticeDefaults.MinimumQuestions or > PracticeDefaults.MaximumQuestions)
+            return Back("admin-questions","Choose a preview count from 5 to 40.");
         if (mode=="preview")
         {
             store.SetSettings($"prompt-preview:{UserId}",values,UserId);
             TempData["PageMessage"]="Preview loaded from the saved question bank.";
             return LocalRedirect("/Admin/admin-questions.html?preview=true");
         }
-        if (mode!="draft") return BadRequest();
+        if (mode is not ("draft" or "publish")) return BadRequest();
         store.SetSettings("prompt",values,UserId);
-        return Back("admin-questions","Prompt draft saved.");
+        if (mode == "publish") store.SetSettings("prompt-live", values, UserId);
+        return Back("admin-questions", mode == "publish" ? "Prompt published for new practice interviews." : "Prompt draft saved.");
     }
 
     [HttpPost("save-criterion")]
@@ -140,17 +146,6 @@ public partial class AdminController
         }
         store.SetSettings("rubric-draft",values,UserId);
         return Back("admin-score",mode=="draft" ? "Rubric draft saved." : "Rubric published.");
-    }
-
-    [HttpPost("save-schedule")]
-    public IActionResult SaveSchedule(int id,string? title,string? details,DateTime? starts,DateTime? ends)
-    {
-        title=Clean(title);
-        if (!ModelState.IsValid || id<0 || title is null || title.Length>200 || details?.Length>4000 ||
-            starts is null || ends is null || ends<=starts)
-            return Back("admin-schedules","Enter a title and valid start and end times.");
-        return Back("admin-schedules",store.SaveSchedule(new AdminSchedule(id,"rule",title,"","",starts.Value,ends,"scheduled",details),UserId)
-            ? "Schedule rule saved." : "Schedule rule unavailable.");
     }
 
     [HttpPost("cancel-schedule")]
@@ -261,12 +256,9 @@ public partial class AdminController
         var (page,fragment,keys)=scope switch
         {
             "general"=>("admin","settings",new[] {"siteName","supportEmail","registrationOpen","maintenanceMode","cvMaxMB","cvExtensions",
-                "jdMaxChars","questionsMin","questionsMax","durationMin2","durationMax","durationStep","typeId","levelId",
-                "difficultyId","languageId","questionCount","durationMin"}),
-            "platform"=>("admin-settings",(string?)null,new[] {"seeker-practice","seeker-cv","employer-cv","expert-cv",
-                "seeker-matching","employer-matching","expert-matching","seeker-bookings","employer-bookings","expert-bookings",
-                "default-language","question-count","fallback-bank","review-generated","timezone","default-theme","support-email",
-                "maintenance-controls","review-prompts","review-access","review-copy"}),
+                "jdMaxChars","questionsMin","questionsMax","durationMin2","durationMax","durationStep","typeId","levelId","difficultyId"}),
+            "platform"=>("admin-settings","platform-access",new[] {"seeker-practice","seeker-cv","seeker-matching",
+                "employer-matching","seeker-bookings","expert-bookings","default-language","question-count","fallback-bank","default-theme","support-email"}),
             "cv"=>("admin-cv",null,new[] {"cv-skills","cv-ats","cv-keywords","cv-suggestions","cv-tone","allow-pdf","allow-docx","require-review","file-limit"}),
             "schedule"=>("admin-schedules",null,new[] {"session-length","max-sessions","allow-reschedule","reminder","booking-window","cancel-window","pause-bookings"}),
             _=>("admin",null,Array.Empty<string>())
@@ -275,21 +267,35 @@ public partial class AdminController
         var values=FormValues(keys);
         if (values.Values.Any(value=>value.Length>255) || scope=="general" && !ValidGeneral(values))
             return Back(page,"Check the settings and limits.",fragment);
-        if (scope=="platform" && values["support-email"]!="" && !new EmailAddressAttribute().IsValid(values["support-email"]))
-            return Back(page,"Enter a valid support email.",fragment);
+        if (scope=="platform" && !ValidPlatform(values, new PracticeDefaults(store.Settings("general"), new(), new()), store.Options()))
+            return Back(page,"Check the interview defaults, appearance and support email.",fragment);
+        if (scope == "general")
+        {
+            var previous = store.Settings(scope);
+            string[] retained = ["questionCount", "durationMin", "languageId", "supportEmail"];
+            foreach (var key in retained)
+                if (previous.TryGet(key, out var value) && value is not null) values[key] = value;
+        }
         store.SetSettings(scope,values,UserId);
         return Back(page,"Settings saved.",fragment);
     }
+
+    private static bool ValidPlatform(IReadOnlyDictionary<string,string> settings, PracticeDefaults limits, IEnumerable<AdminOption> options) =>
+        settings["default-language"] is "Match user's language" or "English" or "Arabic" &&
+        int.TryParse(settings["question-count"], out var count) && count >= limits.MinQuestions && count <= limits.MaxQuestions &&
+        (settings["fallback-bank"] == "" || options.Any(option => PracticeDefaults.IsBankCategory(option) && option.Value == settings["fallback-bank"])) &&
+        settings["default-theme"] is "Follow device" or "Light" or "Dark" &&
+        (settings["support-email"] == "" || new EmailAddressAttribute().IsValid(settings["support-email"]));
 
     private static bool ValidGeneral(Dictionary<string,string> values)
     {
         bool InRange(string key,int min,int max) => int.TryParse(values[key],out int n) && n>=min && n<=max;
         return (values["supportEmail"]=="" || new EmailAddressAttribute().IsValid(values["supportEmail"])) &&
-            InRange("cvMaxMB",1,50) && InRange("jdMaxChars",500,12000) &&
-            InRange("questionsMin",1,100) && InRange("questionsMax",int.Parse(values["questionsMin"]),100) &&
-            InRange("questionCount",int.Parse(values["questionsMin"]),int.Parse(values["questionsMax"])) &&
+            values["siteName"] is { Length: > 0 and <= 40 } && CvAnalysisPolicy.ValidExtensions(values["cvExtensions"]) &&
+            InRange("cvMaxMB",1,50) && InRange("jdMaxChars",500,8000) &&
+            InRange("questionsMin",PracticeDefaults.MinimumQuestions,PracticeDefaults.MaximumQuestions) &&
+            InRange("questionsMax",int.Parse(values["questionsMin"]),PracticeDefaults.MaximumQuestions) &&
             InRange("durationMin2",1,240) && InRange("durationMax",int.Parse(values["durationMin2"]),240) &&
-            InRange("durationMin",int.Parse(values["durationMin2"]),int.Parse(values["durationMax"])) &&
             InRange("durationStep",1,240);
     }
 
@@ -299,7 +305,7 @@ public partial class AdminController
         path=Clean(path)?.ToLowerInvariant();
         reason=Clean(reason);
         if (path is null || !Regex.IsMatch(path,@"^/(job seeker|employer|expert)/[a-z0-9-]+\.html$") ||
-            path.Length>93 || (!enabled && (reason is null || reason.Length>400)))
+            path.Length>93 || (!enabled && (path is "/job seeker/auth.html" or "/job seeker/index.html" || reason is null || reason.Length>400)))
             return Back("admin-content","Select a workspace page and enter a reason.");
         store.SetContent("admin","access:"+path,path,enabled ? "" : reason!,!enabled,UserId);
         return Back("admin-content",enabled ? "Page access restored." : "Page disabled.");

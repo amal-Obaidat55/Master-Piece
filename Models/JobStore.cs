@@ -2,7 +2,7 @@ using Microsoft.Data.SqlClient;
 
 namespace SpeakUp.Models;
 
-public class JobStore(Database database)
+public partial class JobStore(Database database)
 {
     private const string OpenJob = "j.Status = 'open' AND (j.ExpiresAt IS NULL OR j.ExpiresAt >= CONVERT(date, SYSUTCDATETIME()))";
     private const string SavedJob = "EXISTS (SELECT 1 FROM dbo.SavedJobs s WHERE s.UserId = @user AND s.JobId = j.JobId)";
@@ -29,7 +29,7 @@ public class JobStore(Database database)
                 COALESCE(j.SalaryRange, CASE WHEN j.SalaryMin IS NOT NULL AND j.SalaryMax IS NOT NULL
                     THEN CONCAT(j.Currency, ' ', j.SalaryMin, ' – ', j.SalaryMax) END),
                 CASE WHEN {SavedJob} THEN 1 ELSE 0 END,
-                CASE WHEN {AppliedJob} THEN 1 ELSE 0 END,
+                (SELECT a.ApplicationId FROM dbo.JobApplications a WHERE a.CandidateUserId=@user AND a.JobId=j.JobId),
                 (SELECT COUNT(*) FROM dbo.JobApplications a WHERE a.JobId = j.JobId), j.ViewCount
             FROM dbo.Jobs j JOIN dbo.Companies c ON c.CompanyId = j.CompanyId
             WHERE {filter}
@@ -46,7 +46,7 @@ public class JobStore(Database database)
                 Department = Text(reader, 6), ExperienceLevel = Text(reader, 7), Requirements = Text(reader, 8),
                 HiringManager = Text(reader, 9), Deadline = Date(reader, 10), Posted = Date(reader, 11),
                 Company = reader.GetString(12), Status = reader.GetString(13), SalaryRange = Text(reader, 14),
-                Saved = reader.GetInt32(15) == 1, Applied = reader.GetInt32(16) == 1, Applicants = reader.GetInt32(17),
+                Saved = reader.GetInt32(15) == 1, ApplicationId = reader.IsDBNull(16) ? null : reader.GetInt32(16), Applicants = reader.GetInt32(17),
                 Views = reader.GetInt32(18)
             });
         }
@@ -138,7 +138,7 @@ public class JobStore(Database database)
         command.ExecuteNonQuery();
     }
 
-    public bool Apply(int user, int id)
+    public int? Apply(int user, int id)
     {
         using var connection = database.Open();
         using var command = Database.Command(connection, $"""
@@ -146,16 +146,26 @@ public class JobStore(Database database)
             SET XACT_ABORT ON;
             BEGIN TRANSACTION;
             DECLARE @submitted TABLE (ApplicationId INT);
-            INSERT dbo.JobApplications (JobId, CandidateUserId, ResumeId)
+            DECLARE @owner INT=(SELECT UserId FROM dbo.JobSeekerProfiles WITH (UPDLOCK) WHERE UserId=@user);
+            INSERT dbo.JobApplications (JobId, CandidateUserId, ResumeId, SubmittedJobTitle, SubmittedCompanyName,
+                SubmittedJobDescription, SubmittedJobRequirements, SubmittedResumeName)
             OUTPUT inserted.ApplicationId INTO @submitted
-            SELECT j.JobId, @user, (SELECT TOP (1) ResumeId FROM dbo.Resumes
-                WHERE UserId = @user AND IsPrimary = 1 ORDER BY UploadedAt DESC, ResumeId DESC)
-            FROM dbo.Jobs j WITH (UPDLOCK)
+            SELECT j.JobId, @user, resume.ResumeId, j.Title, c.Name, j.Description, j.Requirements, resume.FileName
+            FROM dbo.Jobs j WITH (UPDLOCK) JOIN dbo.Companies c ON c.CompanyId=j.CompanyId
+            CROSS APPLY (SELECT TOP (1) r.ResumeId,r.FileName FROM dbo.Resumes r
+                WHERE r.UserId=@user AND EXISTS (SELECT 1 FROM dbo.CVAnalyses a WHERE a.ResumeId=r.ResumeId
+                    AND a.CandidateUserId=@user AND a.Status='completed') ORDER BY r.IsPrimary DESC,r.UploadedAt DESC,r.ResumeId DESC) resume
             WHERE j.JobId = @id AND {OpenJob}
+              AND EXISTS (SELECT 1 FROM dbo.CandidateJourney WHERE UserId=@owner AND Unlocked=1)
               AND NOT EXISTS (SELECT 1 FROM dbo.JobApplications WITH (UPDLOCK, HOLDLOCK)
                 WHERE JobId = @id AND CandidateUserId = @user)
             INSERT dbo.ApplicationStageHistory (ApplicationId, ChangedByUserId, NewStatus)
             SELECT ApplicationId, @user, 'applied' FROM @submitted;
+
+            INSERT dbo.Notifications (UserId, Title, Message, TargetUrl)
+            SELECT @user, 'Application submitted', CONCAT('Your application for ', j.Title, ' was submitted.'),
+                CONCAT('/Job%20seeker/application-details.html?application=', s.ApplicationId)
+            FROM @submitted s JOIN dbo.Jobs j ON j.JobId=@id;
 
             INSERT dbo.Notifications (UserId, Title, Message, TargetUrl)
             SELECT recipient.UserId, 'New application received', CONCAT(u.FirstName, ' ', u.LastName, ' applied for ', j.Title, '.'),
@@ -181,9 +191,9 @@ public class JobStore(Database database)
                 AND NOT EXISTS (SELECT 1 FROM dbo.JobSkills js WHERE js.JobId = j.JobId AND js.IsRequired = 1
                     AND NOT EXISTS (SELECT 1 FROM dbo.UserSkills us WHERE us.UserId = @user AND us.SkillId = js.SkillId));
             COMMIT;
-            SELECT COUNT(*) FROM @submitted;
+            SELECT ApplicationId FROM @submitted;
             """, ("@user", user), ("@id", id));
-        return (int)command.ExecuteScalar()! == 1;
+        return command.ExecuteScalar() as int?;
     }
 
     public void RecordView(int id)
@@ -208,16 +218,16 @@ public class JobStore(Database database)
     }
 
     public List<ApplicationRow> CandidateApplications(int user) =>
-        Applications("a.CandidateUserId = @user", user, null);
+        Applications("a.CandidateUserId = @user", user, null, forCandidate: true);
 
     public List<ApplicationRow> EmployerApplications(int user, int? id) =>
         Applications("j.PostedByUserId = @user AND (@id IS NULL OR j.JobId = @id)", user, id);
 
-    private List<ApplicationRow> Applications(string filter, int user, int? id)
+    private List<ApplicationRow> Applications(string filter, int user, int? id, bool forCandidate = false)
     {
         using var connection = database.Open();
         using var command = Database.Command(connection, $"""
-            SELECT j.JobId, j.Title, c.Name, a.Status, a.AppliedAt,
+            SELECT j.JobId, {(forCandidate ? "COALESCE(a.SubmittedJobTitle,j.Title), COALESCE(a.SubmittedCompanyName,c.Name)" : "j.Title, c.Name")}, a.Status, a.AppliedAt,
                 CONCAT(u.FirstName, ' ', u.LastName), p.Headline, a.MatchScore, a.ApplicationId, a.UpdatedAt
             FROM dbo.JobApplications a
             JOIN dbo.Jobs j ON a.JobId = j.JobId

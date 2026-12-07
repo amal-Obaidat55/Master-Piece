@@ -1,0 +1,156 @@
+@model EmailDeliverySettings
+@{
+  var recipients = ViewData["EmailRecipients"] as IReadOnlyList<AccountRow> ?? [];
+  var selected = ViewData["SelectedEmailRecipients"] as IReadOnlySet<int> ?? new HashSet<int>();
+  var everyone = ViewData["EmailEveryone"] is true;
+  var history = ViewData["EmailHistory"] as IReadOnlyList<AdminEmailDeliveryLog> ?? [];
+  var historyPage = (int?)ViewData["EmailHistoryPage"] ?? 1;
+  var historyOutcome = (string?)ViewData["EmailHistoryOutcome"];
+  string HistoryLink(int page) => $"{Url.Action("Page", "Admin", new { page = "admin-settings", emailPage = page, emailOutcome = historyOutcome })}#admin-email-history";
+}
+<section class="panel email-delivery" id="admin-email" aria-labelledby="admin-email-title">
+  <div class="panel__head">
+    <div>
+      <h2 class="h3" id="admin-email-title">Email delivery</h2>
+      <p class="muted small">Send account confirmation links and email users from SpeakUp.</p>
+    </div>
+    <span class="pill @(Model.Ready ? "pill--ok" : "pill--outline")">@(Model.Ready ? "Enabled" : Model.Enabled ? "Check settings" : "Email is off")</span>
+  </div>
+  <form id="email-delivery-settings" class="panel__body email-delivery__fields" method="post" action="@Url.Action("SaveEmailDelivery", "Admin")">
+    @Html.AntiForgeryToken()
+    <fieldset class="email-delivery__group">
+      <legend>SMTP connection</legend>
+      <div class="email-delivery__grid">
+        <div class="field"><label class="field__label" for="smtp-host">SMTP host</label>
+          <input class="input" type="text" id="smtp-host" name="host" maxlength="253" value="@Model.Host" placeholder="smtp.example.com" dir="ltr"></div>
+        <div class="field"><label class="field__label" for="smtp-port">SMTP port</label>
+          <input class="input" type="number" id="smtp-port" name="port" min="1" max="65535" value="@Model.Port" aria-describedby="smtp-port-hint"></div>
+        <p class="field__hint email-delivery__full" id="smtp-port-hint">465 uses TLS on connect. 587 uses STARTTLS.</p>
+        <div class="field"><label class="field__label" for="smtp-user">SMTP username</label>
+          <input class="input" type="text" id="smtp-user" name="username" maxlength="254" value="@Model.Username" autocomplete="off" dir="ltr"></div>
+        <div class="field"><label class="field__label" for="smtp-password">SMTP password</label>
+          <input class="input" type="password" id="smtp-password" name="password" maxlength="512" autocomplete="new-password" aria-describedby="smtp-password-hint">
+          <span class="field__hint" id="smtp-password-hint">@(Model.HasPassword ? "Leave blank to keep the saved password." : "Use an app password if your provider requires one.")</span></div>
+      </div>
+    </fieldset>
+    <fieldset class="email-delivery__group">
+      <legend>Sender and confirmation links</legend>
+      <div class="email-delivery__grid">
+        <div class="field"><label class="field__label" for="smtp-from">Sender email</label>
+          <input class="input" type="email" id="smtp-from" name="fromEmail" maxlength="254" value="@Model.FromEmail" dir="ltr"></div>
+        <div class="field"><label class="field__label" for="smtp-name">Sender name</label>
+          <input class="input" type="text" id="smtp-name" name="fromName" maxlength="80" value="@Model.FromName"></div>
+        <div class="field email-delivery__full"><label class="field__label" for="email-site-url">Website address</label>
+          <input class="input" type="url" id="email-site-url" name="siteUrl" maxlength="300" value="@Model.SiteUrl" placeholder="https://speakup.example.com" dir="ltr" aria-describedby="email-site-hint">
+          <span class="field__hint" id="email-site-hint">Confirmation links use this address. Enter the URL your users can open.</span></div>
+      </div>
+    </fieldset>
+  </form>
+  <div class="email-delivery__footer">
+    <div class="email-delivery__actions">
+      <button class="btn btnAccent" type="submit" form="email-delivery-settings">Save email settings</button>
+      @if (Model.Configured || Model.Enabled)
+      {
+        @if (Model.Configured)
+        {
+          <form method="post" action="@Url.Action("TestEmailDelivery", "Admin")">
+            @Html.AntiForgeryToken()
+            <button class="btn btnOutline" type="submit">Send a test email to me</button>
+          </form>
+        }
+        <form method="post" action="@Url.Action("SetEmailDelivery", "Admin")">
+          @Html.AntiForgeryToken()
+          <input type="hidden" name="enabled" value="@(Model.Enabled ? "false" : "true")">
+          <button class="btn @(Model.Enabled ? "btnOutline" : "btnAccent")" type="submit">@(Model.Enabled ? "Disable email delivery" : "Enable email delivery")</button>
+        </form>
+      }
+    </div>
+    <p class="small muted">When delivery is enabled, new accounts must confirm their email.</p>
+  </div>
+</section>
+<section class="panel" id="admin-email-compose" aria-labelledby="admin-email-compose-title">
+  <div class="panel__head"><h2 class="h3" id="admin-email-compose-title">Send an email</h2></div>
+  <form class="panel__body stack" method="post" action="@Url.Action("SendUserEmail", "Admin")" style="--gap:16px" data-email-recipients>
+    @Html.AntiForgeryToken()
+    @if (ViewData["EmailError"] is string error)
+    { <p class="field__error" role="alert" tabindex="-1" data-email-result>@error</p> }
+    <fieldset class="email-delivery__group email-recipients">
+      <legend>Recipients</legend>
+      @if (recipients.Count > 0)
+      {
+        <label class="check email-recipients__all"><input type="checkbox" name="sendToAll" value="true" checked="@everyone" aria-controls="email-recipient-list"> Select all active users (@recipients.Count)</label>
+        <div class="email-recipients__list" id="email-recipient-list" data-recipient-list>
+        @foreach (var account in recipients)
+        {
+          <label class="check email-recipients__option">
+            <input type="checkbox" name="recipient" value="@account.Id" checked="@selected.Contains(account.Id)">
+            <span><strong>@account.Name</strong><span class="small muted" dir="ltr">@account.Email</span></span>
+          </label>
+        }
+        </div>
+        <p class="field__hint" aria-live="polite" data-email-count>@(everyone ? recipients.Count : recipients.Count(account => selected.Contains(account.Id))) selected</p>
+      }
+      else { <p class="small muted">No active users to email.</p> }
+    </fieldset>
+    <div class="field"><label class="field__label" for="email-subject">Subject</label>
+      <input class="input" id="email-subject" name="subject" maxlength="160" value="@ViewData["EmailSubject"]" required></div>
+    <div class="field"><label class="field__label" for="email-message">Message</label>
+      <textarea class="textarea" id="email-message" name="body" rows="5" maxlength="8000" required>@ViewData["EmailBody"]</textarea></div>
+    @if (!Model.Ready) { <p class="small muted">Enable email delivery to send a message.</p> }
+    <div><button class="btn btnAccent" type="submit" disabled="@(!Model.Ready || recipients.Count == 0)">Send email</button></div>
+  </form>
+</section>
+<section class="panel email-history" id="admin-email-history" aria-labelledby="admin-email-history-title">
+  <div class="panel__head"><div><h2 class="h3" id="admin-email-history-title">Email delivery history</h2>
+    <p class="small muted">Accepted means the SMTP server took the message.</p></div>
+    <form method="get" action="/Admin/admin-settings.html#admin-email-history" class="row">
+      <label class="sr-only" for="email-outcome">Filter outcome</label>
+      <select class="select" name="emailOutcome" id="email-outcome">
+        <option value="">All outcomes</option>
+        @foreach (var status in new[] { "accepted", "failed", "unconfirmed", "sending" })
+        { <option value="@status" selected="@(historyOutcome == status)">@(status == "sending" ? "Awaiting confirmation" : AdminText.Label(status))</option> }
+      </select>
+      <button class="btn btnOutline btn--sm" type="submit">Filter</button>
+    </form>
+  </div>
+  @if (history.Count == 0) { <div class="panel__body"><p>No delivery attempts match this view.</p></div> }
+  else
+  {
+    <div class="panel__body panel__body--flush table-wrap">
+      <table class="table"><thead><tr><th>Recipient</th><th>Subject</th><th>Outcome</th><th>Last attempt (UTC)</th><th>Actions</th></tr></thead><tbody>
+      @foreach (var item in history.Take(50))
+      {
+        var pending = item.Outcome == "sending";
+        <tr>
+          <td data-label="Recipient" dir="ltr">@item.Recipient</td><td data-label="Subject" dir="auto">@item.Subject</td>
+          <td data-label="Outcome"><strong>@(pending ? "Awaiting confirmation" : AdminText.Label(item.Outcome))</strong>
+            @if (item.Outcome != "accepted" && !pending && item.Detail is { } detail)
+            { <div class="small muted">@(Enum.TryParse<EmailSendResult>(detail, out var result) ? result switch {
+                EmailSendResult.AuthenticationFailed => "SMTP sign-in failed", EmailSendResult.ConnectionFailed => "Connection interrupted",
+                EmailSendResult.TimedOut => "SMTP timeout", EmailSendResult.SettingsUnavailable => "Email delivery unavailable",
+                EmailSendResult.Interrupted => "Sending interrupted", _ => "Message rejected" } : detail)</div> }
+          </td>
+          <td data-label="Last attempt (UTC)">@AdminText.Date(item.LastAttempt, "MMM d, yyyy · HH:mm")<div class="small muted">@item.Attempts attempt(s)</div></td>
+          <td data-label="Actions">
+            @if (item.Outcome == "failed")
+            {
+              <form method="post" action="@Url.Action("RetryUserEmail", "Admin")">
+                @Html.AntiForgeryToken()<input type="hidden" name="delivery" value="@item.Id">
+                <button class="btn btnOutline btn--sm" type="submit" disabled="@(!Model.Ready)">Retry</button>
+              </form>
+            }
+          </td>
+        </tr>
+      }
+      </tbody></table>
+    </div>
+  }
+  @if (historyPage > 1 || history.Count > 50)
+  {
+    <nav class="panel__body row" aria-label="Email history pages">
+      @if (historyPage > 1) { <a class="btn btnOutline btn--sm" href="@HistoryLink(historyPage - 1)">Previous</a> }
+      <span>Page @historyPage</span>
+      @if (history.Count > 50) { <a class="btn btnOutline btn--sm" href="@HistoryLink(historyPage + 1)">Next</a> }
+    </nav>
+  }
+</section>

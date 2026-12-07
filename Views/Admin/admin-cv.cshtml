@@ -1,4 +1,5 @@
 @model AdminConfiguration<AdminDocument>
+@{ var cvPolicy = (CvAnalysisPolicy)ViewData["CvPolicy"]!; }
 <!DOCTYPE html>
 <html lang="en">
 
@@ -30,7 +31,7 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
+                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
@@ -78,10 +79,7 @@
                     </svg><span class="side-label">Settings</span></a>
             </nav>
             <div class="side-foot">
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
-                        <use href="#i-arrow-left" />
-                    </svg><span class="side-label">Back to app</span></a>
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
                     </svg><span class="side-label">Log out</span></a>
             </div>
@@ -92,7 +90,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
+                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
                         aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
@@ -114,9 +112,7 @@
                         <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small"
                                 type="button" id="notif-read">Mark all read</button></div>
                         <div class="notif__list">
-                            <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your
-                                    demo workspace is
-                                    ready.</span><time class="small faint">Today</time></a>
+                            <div class="notif__item"><span>No notifications yet.</span></div>
                         </div>
                     </div>
                 </div>
@@ -131,13 +127,10 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
-                            </svg> Profile</a>
-                        <a class="menu-item" href="admin.html"><svg class="icon" aria-hidden="true">
-                                <use href="#i-shield" />
-                            </svg> Admin panel</a><!-- يظهر للأدمن فقط -->
-                        <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                            </svg> Manage users</a>
+                        <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
                                 <use href="#i-logout" />
                             </svg> Log out</a>
                     </div>
@@ -164,7 +157,11 @@
   </tr>
 }
 </tbody></table></div></section>
- <form method="post" action="/Admin/save-settings">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="cv"><div class="ov"><section class="panel"><div class="panel__head"><div><h2 class="h3">CV analysis template</h2><p class="muted small">Default feedback sections included in job seeker analysis.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" name="cv-skills" checked="@Model.Settings.On("cv-skills",true)"> Skills and experience match</label><label class="check"><input type="checkbox" name="cv-ats" checked="@Model.Settings.On("cv-ats",true)"> ATS readability and structure</label><label class="check"><input type="checkbox" name="cv-keywords" checked="@Model.Settings.On("cv-keywords",true)"> Missing keywords from job description</label><label class="check"><input type="checkbox" name="cv-suggestions" checked="@Model.Settings.On("cv-suggestions",true)"> Actionable improvement suggestions</label><div class="field"><label class="field__label" for="cv-tone">Feedback tone</label><select class="select" id="cv-tone" name="cv-tone"><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Supportive and specific")">Supportive and specific</option><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Concise and direct")">Concise and direct</option><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Detailed coaching")">Detailed coaching</option></select></div></div></section><section class="panel"><div class="panel__head"><div><h2 class="h3">Document handling</h2><p class="muted small">Platform defaults for uploaded files.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" name="allow-pdf" checked="@Model.Settings.On("allow-pdf",true)"> Allow PDF uploads</label><label class="check"><input type="checkbox" name="allow-docx" checked="@Model.Settings.On("allow-docx",true)"> Allow DOCX uploads</label><label class="check"><input type="checkbox" name="require-review" checked="@Model.Settings.On("require-review",false)"> Require admin review before analysis</label><div class="field"><label class="field__label" for="file-limit">Maximum file size</label><select class="select" id="file-limit" name="file-limit"><option selected="@(Model.Settings.Get("file-limit","10 MB") == "10 MB")">10 MB</option><option selected="@(Model.Settings.Get("file-limit","10 MB") == "20 MB")">20 MB</option><option selected="@(Model.Settings.Get("file-limit","10 MB") == "50 MB")">50 MB</option></select></div></div></section></div>
+ <form method="post" action="/Admin/save-settings">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="cv"><div class="ov"><section class="panel"><div class="panel__head"><div><h2 class="h3">CV analysis template</h2><p class="muted small">Default feedback sections included in job seeker analysis.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" name="cv-skills" checked="@Model.Settings.On("cv-skills",true)"> Skills and experience match</label><label class="check"><input type="checkbox" name="cv-ats" checked="@Model.Settings.On("cv-ats",true)"> ATS readability and structure</label><label class="check"><input type="checkbox" name="cv-keywords" checked="@Model.Settings.On("cv-keywords",true)"> Missing keywords from job description</label><label class="check"><input type="checkbox" name="cv-suggestions" checked="@Model.Settings.On("cv-suggestions",true)"> Actionable improvement suggestions</label><div class="field"><label class="field__label" for="cv-tone">Feedback tone</label><select class="select" id="cv-tone" name="cv-tone"><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Supportive and specific")">Supportive and specific</option><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Concise and direct")">Concise and direct</option><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Detailed coaching")">Detailed coaching</option></select></div></div></section><section class="panel"><div class="panel__head"><div><h2 class="h3">Document handling</h2><p class="muted small">Platform defaults for uploaded files.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" name="allow-pdf" checked="@Model.Settings.On("allow-pdf",true)"> Allow PDF uploads</label><label class="check"><input type="checkbox" name="allow-docx" checked="@Model.Settings.On("allow-docx",true)"> Allow DOCX uploads</label><label class="check"><input type="checkbox" name="require-review" checked="@Model.Settings.On("require-review",false)"> Require admin review before analysis</label><div class="field"><label class="field__label" for="file-limit">Maximum file size</label><select class="select" id="file-limit" name="file-limit">
+  @foreach (var size in new[] { 10, 20, 50, cvPolicy.ReviewFileLimit }.Distinct().Order())
+  { <option value="@size" selected="@(size == cvPolicy.ReviewFileLimit)">@size MB</option> }
+</select>
+<span class="field__hint">Job seekers can currently upload files up to @cvPolicy.MaxMegabytes MB. The lower of this setting and the general upload limit applies.</span></div></div></section></div>
  <div class="savebar"><span class="muted small">Review settings</span><button class="btn btnAccent" type="submit">Save review settings</button></div></form>
 </main>
         </div>
@@ -297,6 +294,7 @@
 
         @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
+  <script src="../js/admin.js" asp-append-version="true"></script>
     </div>
 </body>
 

@@ -2,12 +2,38 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.RateLimiting;
+using SpeakUp.Ai;
 using SpeakUp.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddHttpClient<OpenAiClient>(client =>
+{
+    client.BaseAddress = new Uri("https://api.openai.com/v1/");
+    client.Timeout = TimeSpan.FromSeconds(90);
+});
+builder.Services.AddHttpClient<OllamaClient>(client =>
+{
+    client.BaseAddress = new Uri("http://127.0.0.1:11434/");
+    client.Timeout = TimeSpan.FromMinutes(4);
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    AllowAutoRedirect = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(3)
+});
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<CoachVideoSearch>(client => client.BaseAddress = new Uri("https://youtube.googleapis.com/youtube/v3/"))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<PracticeAi>();
+builder.Services.AddScoped<EmployerResearchService>();
+builder.Services.AddScoped<CvEmployerResearchService>();
+builder.Services.AddHttpClient<CvEmployerWebSources>(client => client.Timeout = TimeSpan.FromSeconds(12))
+    .ConfigurePrimaryHttpMessageHandler(CvEmployerWebSources.CreateHandler);
+builder.Services.AddSingleton<EdgeTts>();
+builder.Services.AddHttpClient<LocalTranscription>()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.LoginPath = "/Job seeker/auth.html";
@@ -16,7 +42,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         var accounts = context.HttpContext.RequestServices.GetRequiredService<Accounts>();
         var account = int.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
             ? accounts.Find(id) : null;
-        if (account is null || !account.Active || !context.Principal!.IsInRole(account.Role))
+        if (account is null || !account.Active || account.NeedsEmailConfirmation || !context.Principal!.IsInRole(account.Role))
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync();
@@ -30,6 +56,18 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 });
 builder.Services.AddScoped<Database>();
 builder.Services.AddScoped<Accounts>();
+builder.Services.AddScoped<SiteEmail>();
+builder.Services.AddHostedService<NotificationEmailWorker>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("registration", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(10) }));
+    options.AddPolicy("authentication", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
+});
 builder.Services.AddScoped<JobStore>();
 builder.Services.AddScoped<Profiles>();
 builder.Services.AddScoped<AdminStore>();
@@ -62,9 +100,12 @@ if (args is ["--set-password", var email])
     return 0;
 }
 
+app.Use(RequestCancellation.Handle);
 app.UseStaticFiles();
+app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.Use(WorkspaceAccess.Check);
 app.MapControllers();
 app.Run();

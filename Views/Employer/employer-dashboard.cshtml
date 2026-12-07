@@ -125,9 +125,6 @@
             <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Admin/admin.html"><svg class="icon" aria-hidden="true">
-                <use href="#i-shield" />
-              </svg> Admin panel</a>
             <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
@@ -138,7 +135,7 @@
         <div class="page-head">
           <div class="page-head__title">
             <h1 class="h1">Welcome, @User.Identity?.Name</h1>
-            <p class="lead">@((string?)ViewData["Welcome"] ?? "Here’s what’s happening with your hiring this week.")</p>
+            <p class="lead">@((string?)ViewData["Welcome"] ?? AdminText.DefaultWelcome("employer"))</p>
           </div>
           <div class="page-head__actions"><a class="btn btnOutline" href="ai-candidate-matching.html">✦ Find candidates</a>
             @if (access.ManageJobs) { <a class="btn btnAccent" href="create-edit-job.html">＋ Post a job</a> }

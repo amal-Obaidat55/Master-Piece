@@ -147,6 +147,12 @@ public class ExpertStore(Database database)
             candidateLock.Transaction=transaction;
             if (candidateLock.ExecuteScalar() is null) return null;
         }
+        using (var eligibility = Database.Command(connection,
+            "SELECT 1 FROM dbo.CandidateJourney WHERE UserId=@candidate AND Unlocked=1", ("@candidate",candidate)))
+        {
+            eligibility.Transaction = transaction;
+            if (eligibility.ExecuteScalar() is null) return null;
+        }
         LockExpert(connection,transaction,expert);
         var existing=Read(connection,transaction,"""
             SELECT BookingId FROM dbo.ExpertBookings WHERE CandidateUserId=@candidate AND ExpertUserId=@expert
@@ -203,6 +209,24 @@ public class ExpertStore(Database database)
         if (action!="details")
             Notify(connection,transaction,candidate,"Coaching session updated",
                 $"Your coaching session was {status}.","/Job%20seeker/my-sessions.html");
+        transaction.Commit();
+        return true;
+    }
+
+    public bool CancelForCandidate(int candidate, int booking, int noticeHours)
+    {
+        using var connection = database.Open();
+        using var transaction = connection.BeginTransaction();
+        using var cancel = Database.Command(connection, """
+            UPDATE dbo.ExpertBookings SET Status='cancelled'
+            OUTPUT inserted.ExpertUserId
+            WHERE BookingId=@booking AND CandidateUserId=@candidate AND Status IN ('booked','confirmed')
+                AND StartsAt>=DATEADD(hour,@noticeHours,SYSUTCDATETIME())
+            """, ("@booking", booking), ("@candidate", candidate), ("@noticeHours", noticeHours));
+        cancel.Transaction = transaction;
+        if (cancel.ExecuteScalar() is not int expert) return false;
+        Notify(connection, transaction, expert, "Coaching session cancelled", "The candidate cancelled a coaching session.",
+            $"/Expert/expert-session-details.html?session={booking}");
         transaction.Commit();
         return true;
     }

@@ -30,7 +30,7 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
+                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
@@ -78,10 +78,7 @@
                     </svg><span class="side-label">Settings</span></a>
             </nav>
             <div class="side-foot">
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
-                        <use href="#i-arrow-left" />
-                    </svg><span class="side-label">Back to app</span></a>
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
                     </svg><span class="side-label">Log out</span></a>
             </div>
@@ -92,7 +89,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
+                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
                         aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
@@ -114,9 +111,7 @@
                         <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small"
                                 type="button" id="notif-read">Mark all read</button></div>
                         <div class="notif__list">
-                            <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your
-                                    demo workspace is
-                                    ready.</span><time class="small faint">Today</time></a>
+                            <div class="notif__item"><span>No notifications yet.</span></div>
                         </div>
                     </div>
                 </div>
@@ -131,13 +126,10 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
-                            </svg> Profile</a>
-                        <a class="menu-item" href="admin.html"><svg class="icon" aria-hidden="true">
-                                <use href="#i-shield" />
-                            </svg> Admin panel</a><!-- يظهر للأدمن فقط -->
-                        <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                            </svg> Manage users</a>
+                        <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
                                 <use href="#i-logout" />
                             </svg> Log out</a>
                     </div>
@@ -197,7 +189,10 @@
                                                 <td data-label="Name"><div class="item"><span class="avatar" style="width:34px;height:34px;font-size:13px">@(string.Concat(account.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(name => name[0])))</span>
                                                     <span class="item__main"><span class="item__title truncate">@account.Name</span><span class="item__meta truncate">@account.Email</span></span></div></td>
                                                 <td data-label="Role"><span class="pill">@account.RoleLabel</span></td>
-                                                <td data-label="Status"><span class="pill @(account.Active ? "pill--ok" : "")">@(account.Active ? "Active" : "Suspended")</span></td>
+                                                <td data-label="Status"><span class="pill @(account.Active ? "pill--ok" : "")">@(account.Active ? "Active" : "Suspended")</span>
+                                                    @if (account.NeedsEmailConfirmation) { <span class="small muted">Email confirmation pending</span> }
+                                                    else if (account.EmailConfirmed) { <span class="small muted">Email confirmed</span> }
+                                                </td>
                                                 <td data-label="Job seeker practice interviews" class="num">@(account.Role == "job_seeker" ? account.Interviews.ToString() : "—")</td>
                                                 <td data-label="Joined">@account.Joined.ToString("MMM d, yyyy")</td>
                                                 <td data-label="Actions">
@@ -208,7 +203,8 @@
                                                             <input type="hidden" name="active" value="@((!account.Active).ToString().ToLowerInvariant())">
                                                             <button class="btn btnGhost btn--sm" type="submit">@(account.Active ? "Suspend" : "Activate")</button>
                                                         </form>
-                                                        <button class="btn btnGhost btn--sm" type="button" data-toast="Email password reset is unavailable here.">Send reset link</button>
+                                                        @if (account.Active)
+                                                        { <a class="btn btnGhost btn--sm" href="admin-settings.html?recipient=@(account.Id)#admin-email-compose">Email user</a> }
                                                         <button class="iconBtn" type="button" data-open="modal-user" data-edit data-title="Edit user" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button>
                                                         <button class="iconBtn" type="button" data-open="modal-delete" data-admin-delete="@account.Id" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button>
                                                     </div>

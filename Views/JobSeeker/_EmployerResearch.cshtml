@@ -1,0 +1,16 @@
+@model EmployerResearchRequest
+@{ var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context)); string T(string en, string ar) => arabic ? ar : en; }
+<section class="employer-research stack" data-employer-research data-purpose="@Model.Purpose" data-url="@Url.Content("~/Job%20seeker/research-employer")" style="--gap:12px" lang="@(arabic ? "ar" : "en")" dir="@(arabic ? "rtl" : "ltr")">
+  <h3 class="h3">@T("Prepare for this company", "حضّر تقديمك لهذه الشركة")</h3>
+  <div class="field"><label class="field__label" for="companyName">@T("Company / organization", "اسم الشركة أو المؤسسة")</label>
+    <input class="input" name="companyName" id="companyName" maxlength="160" value="@Model.CompanyName" placeholder="@T("Company name and location", "اسم الشركة والموقع")"></div>
+  <div class="field"><label class="field__label" for="companyWebsite">@T("Company website (optional)", "موقع الشركة (اختياري)")</label>
+    <input class="input" type="text" inputmode="url" name="companyWebsite" id="companyWebsite" maxlength="500" value="@Model.CompanyWebsite" placeholder="https://company.com" dir="ltr"></div>
+  <div class="field"><label class="field__label" for="jobPostingUrl">@T("LinkedIn job or post URL (optional)", "رابط إعلان أو بوست لينكدإن (اختياري)")</label>
+    <input class="input" type="text" inputmode="url" name="jobPostingUrl" id="jobPostingUrl" maxlength="1000" value="@Model.JobPostingUrl" placeholder="https://www.linkedin.com/… / https://lnkd.in/…" dir="ltr"></div>
+  <p class="small muted">@T("Research the company, import an accessible posting, and preview likely interview questions. Private posts may require pasting the job text.", "ابحث عن الشركة واستورد الإعلان المتاح واطّلع على أسئلة مقابلة متوقعة. الإعلانات الخاصة قد تحتاج إلى لصق النص.")</p>
+  <input type="hidden" name="language" value="@(arabic ? "ar" : "en")">
+  <button class="btn btnOutline" type="button" data-research-button>@T("Research company & job", "ابحث عن الشركة والوظيفة")</button>
+  <p class="small muted" data-research-status role="status"></p>
+  <div data-research-result class="stack" style="--gap:12px" hidden></div>
+</section>

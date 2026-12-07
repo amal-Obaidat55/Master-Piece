@@ -4,33 +4,51 @@ namespace SpeakUp.Models;
 
 public static class WorkspaceAccess
 {
+    public const string UnavailableHeading = "This page is temporarily unavailable";
+    public const string UnavailableLabel = "Workspace page unavailable";
+    public const string DashboardLabel = "Go to dashboard";
+    public static string? HomeForRole(string? role) => role switch
+    {
+        "admin" => "/Admin/admin.html",
+        "employer" => "/Employer/employer-dashboard.html",
+        "expert" => "/Expert/expert-dashboard.html",
+        "job_seeker" => "/Job%20seeker/dashboard.html",
+        _ => null
+    };
+
     public static async Task Check(HttpContext context, Func<Task> next)
     {
         var path=context.Request.Path.Value?.ToLowerInvariant() ?? "";
         var role=path.StartsWith("/job seeker/") ? "job_seeker" :
             path.StartsWith("/employer/") ? "employer" : path.StartsWith("/expert/") ? "expert" : "";
         if (role=="" || context.User.IsInRole("admin") || path is "/job seeker/auth.html" or "/job seeker/login"
-            or "/job seeker/signup" or "/job seeker/index.html")
+            or "/job seeker/signup" or "/job seeker/index.html" or "/job seeker/confirm-email")
         {
             await next();
             return;
         }
         var store=context.RequestServices.GetRequiredService<AdminStore>();
         var settings=store.Settings("platform");
+        context.Items[typeof(AdminSettings)] = settings;
         var page=path switch
         {
             "/job seeker/schedule-practice" => "/job seeker/interview-setup.html",
             "/job seeker/repeat-practice" => "/job seeker/interview-setup.html",
-            "/job seeker/finish-practice" => "/job seeker/interview-room.html",
+            "/job seeker/advance-practice" or "/job seeker/finish-practice" or "/job seeker/retry-practice-review"
+                or "/job seeker/practice-question-speech" or "/job seeker/transcribe-practice-answer" => "/job seeker/interview-room.html",
             "/job seeker/practice-action" => "/job seeker/history.html",
             "/job seeker/analyze-cv" or "/job seeker/save-description" or "/job seeker/delete-cv" or "/job seeker/optimized-cv"
+                or "/job seeker/cv-history.html" or "/job seeker/delete-cv-analysis" or "/job seeker/optimized-cv-match"
                 => "/job seeker/cv-analyzer.html",
             "/job seeker/save-profile" or "/job seeker/save-preferences" or "/job seeker/change-password"
                 or "/job seeker/delete-account" or "/job seeker/save-avatar" or "/job seeker/export-profile" => "/job seeker/profile.html",
-            "/job seeker/training-status" => "/job seeker/ai-training-plan.html",
+            "/job seeker/training-status" or "/job seeker/training-quiz" => "/job seeker/ai-training-plan.html",
+            "/job seeker/interview-coach" => "/job seeker/interview-coach.html",
             "/job seeker/review-coaching" => "/job seeker/session-details.html",
             "/job seeker/confirm-coaching" => "/job seeker/booking-confirmation.html",
             "/job seeker/respond-hiring-interview" => "/job seeker/interview-management.html",
+            "/job seeker/save-application-follow-up" or "/job seeker/application-resume" or "/job seeker/save-application-preparation"
+                => "/job seeker/application-details.html",
             "/employer/save-company" => "/employer/company-profile.html",
             "/employer/save-job" => "/employer/create-edit-job.html",
             "/employer/job-status" => "/employer/manage-jobs.html",
@@ -42,10 +60,12 @@ public static class WorkspaceAccess
             "/expert/save-availability" => "/expert/expert-availability.html",
             "/expert/respond-to-session" => "/expert/expert-session-details.html",
             "/expert/save-profile" => "/expert/expert-account.html",
+            "/job seeker/cancel-coaching" or "/job seeker/join-session" => "/job seeker/my-sessions.html",
+            "/expert/join-session" => "/expert/expert-sessions.html",
             _ => path
         };
         var reason=store.DisabledPage(page);
-        if (store.Settings("general").On("maintenanceMode"))
+        if (reason is null && store.Settings("general").On("maintenanceMode"))
             reason="SpeakUp is temporarily unavailable while maintenance is in progress.";
         if (reason is null && !IsAvailable(page,settings,store.Settings("schedule")))
             reason="This feature is currently disabled for this workspace.";
@@ -62,9 +82,9 @@ public static class WorkspaceAccess
             <title>Page unavailable — SpeakUp</title><link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/shell.css">
             </head><body><section class="page-disabled-screen" role="alertdialog" aria-modal="true" aria-labelledby="page-disabled-title">
             <div class="page-disabled-card"><span class="page-disabled-icon" aria-hidden="true">!</span>
-            <p class="eyebrow">Workspace page unavailable</p><h1 id="page-disabled-title">This page is temporarily unavailable</h1>
-            <p class="page-disabled-reason">{WebUtility.HtmlEncode(reason)}</p>
-            <a class="btn btnAccent" href="/">Go to dashboard</a></div></section></body></html>
+            <p class="eyebrow">{UnavailableLabel}</p><h1 id="page-disabled-title">{UnavailableHeading}</h1>
+            <p class="page-disabled-reason" dir="auto">{WebUtility.HtmlEncode(reason)}</p>
+            <a class="btn btnAccent" href="/">{DashboardLabel}</a></div></section></body></html>
             """);
     }
 

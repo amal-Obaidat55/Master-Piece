@@ -84,7 +84,7 @@
   function render() {
     const year=month.getFullYear();
     const index=month.getMonth();
-    title.textContent=month.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    title.textContent=month.toLocaleDateString(document.documentElement.lang === 'ar' ? 'ar-JO' : 'en-US',{month:'long',year:'numeric'});
     grid.replaceChildren();
     for(const label of ['S','M','T','W','T','F','S']) {
       const weekday=document.createElement('span');

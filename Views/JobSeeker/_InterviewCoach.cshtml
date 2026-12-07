@@ -1,0 +1,52 @@
+@model bool
+@{
+  var language = UiLanguage.Current(Context);
+  var arabic = language == "ar";
+  var title = arabic ? "مدرّب المقابلات" : "Interview Coach";
+  var close = arabic ? "إغلاق المحادثة" : "Close chat";
+  var expand = arabic ? "تكبير المحادثة" : "Expand chat";
+}
+<section class="panel coach" aria-labelledby="coach-title" data-coach data-default-language="@language"
+         dir="@(arabic ? "rtl" : "ltr")" lang="@language" translate="no">
+  <header class="coach__head">
+    <span class="coach__avatar">@await Html.PartialAsync("~/Views/JobSeeker/_CoachRobot.cshtml", false)</span>
+    <div class="coach__heading">
+      @if (Model)
+      {
+        <h2 class="h1" id="coach-title" data-coach-copy="title">@title</h2>
+        <div class="coach__actions">
+          <button class="iconBtn coach__expand" type="button" data-coach-expand aria-label="@expand"
+                  title="@expand" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path data-expand-icon d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" />
+              <path data-restore-icon d="M4 8h4V4m12 4h-4V4M8 20v-4H4m12 4v-4h4" />
+            </svg>
+          </button>
+          <button class="iconBtn coach__close" type="button" data-coach-close aria-label="@close" title="@close" autofocus>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+      }
+      else
+      {
+        <h1 class="h1" id="coach-title" data-coach-copy="title">@title</h1>
+      }
+      <p class="muted" data-coach-copy="intro">@(arabic ? "اسأل عن السيرة، المقابلات، التدريب، البحث عن عمل، أو التحضير لجلسة مع خبير." : "Ask about CVs, interviews, training, job searches, or preparing for an expert session.")</p>
+    </div>
+  </header>
+  <div class="coach__starters" data-coach-starters>
+    <button class="btn btnOutline btn--sm" type="button" data-coach-copy="practice">@(arabic ? "درّبني على سؤال مقابلة" : "Practice an interview question")</button>
+    <button class="btn btnOutline btn--sm" type="button" data-coach-copy="star">@(arabic ? "اشرح طريقة STAR" : "Explain the STAR method")</button>
+    <button class="btn btnOutline btn--sm" type="button" data-coach-copy="video">@(arabic ? "اقترح فيديو للتدريب" : "Suggest a training video")</button>
+  </div>
+  <div class="coach__log" role="log" aria-live="polite" aria-labelledby="coach-title" data-coach-log></div>
+  <form class="coach__form" method="post" action="@Url.Content("~/Job%20seeker/interview-coach")" data-no-loading>
+    @Html.AntiForgeryToken()
+    <label for="coach-question" class="sr-only" data-coach-copy="question">@(arabic ? "سؤال المقابلة" : "Interview question")</label>
+    <textarea class="input" id="coach-question" name="question" required maxlength="5000" rows="2" dir="auto"
+              placeholder="@(arabic ? "اسأل عن مقابلة أو الصق جزء من سيرتك…" : "Ask about an interview or paste part of your CV…")"></textarea>
+    <button class="btn btnAccent" type="submit" data-coach-copy="send">@(arabic ? "إرسال" : "Send")</button>
+  </form>
+  <p class="small coach__status" role="status" data-coach-status></p>
+  <noscript><p class="coach__status">@(arabic ? "فعّل JavaScript لاستخدام مساعد المقابلات." : "Enable JavaScript to use the Interview Coach.")</p></noscript>
+</section>

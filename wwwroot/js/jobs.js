@@ -27,8 +27,20 @@
   const sqlJobs = document.body.dataset.sqlJobs === "yes";
   const detailId = new URLSearchParams(location.search).get('job') || 'northstar';
   const job = jobs[detailId] || jobs.northstar;
-  const formatDate = date => new Intl.DateTimeFormat('en-US',
+  const formatDate = date => new Intl.DateTimeFormat(document.documentElement.lang === 'ar' ? 'ar-JO' : 'en-US',
     { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+
+  document.querySelectorAll('button[data-session-start][data-session-end]').forEach(button => {
+    const startsAt = Number(button.dataset.sessionStart);
+    const endsAt = Number(button.dataset.sessionEnd);
+    function updateJoinButton() {
+      const now = Date.now();
+      button.disabled = !(startsAt <= now && now < endsAt);
+      const nextChange = now < startsAt ? startsAt : endsAt;
+      if (nextChange > now) setTimeout(updateJoinButton, Math.min(nextChange - now, 2_147_483_647));
+    }
+    updateJoinButton();
+  });
 
   if (!sqlJobs && document.querySelector('.detail-layout .detail-main') && location.pathname.endsWith('job-details.html')) {
     const main = document.querySelector('.detail-main');
@@ -47,7 +59,8 @@
     const headings = [...main.querySelectorAll('h2')];
     if (headings[0]?.nextElementSibling) headings[0].nextElementSibling.textContent = job.about;
     const renderList = (heading, items) => {
-      const h = headings.find(x => x.textContent.trim() === heading);
+      const localized = window.speakUpLocale?.translate(heading) ?? heading;
+      const h = headings.find(x => [heading, localized].includes(x.textContent.trim()));
       const ul = h?.nextElementSibling;
       if (ul?.tagName === 'UL') ul.innerHTML = items.map(x => `<li>${x}</li>`).join('');
     };

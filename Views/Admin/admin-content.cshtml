@@ -34,7 +34,7 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
+                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
@@ -82,10 +82,7 @@
                     </svg><span class="side-label">Settings</span></a>
             </nav>
             <div class="side-foot">
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
-                        <use href="#i-arrow-left" />
-                    </svg><span class="side-label">Back to app</span></a>
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
                     </svg><span class="side-label">Log out</span></a>
             </div>
@@ -96,7 +93,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
+                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
                         aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
@@ -118,9 +115,7 @@
                         <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small"
                                 type="button" id="notif-read">Mark all read</button></div>
                         <div class="notif__list">
-                            <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your
-                                    demo workspace is
-                                    ready.</span><time class="small faint">Today</time></a>
+                            <div class="notif__item"><span>No notifications yet.</span></div>
                         </div>
                     </div>
                 </div>
@@ -135,13 +130,10 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
-                            </svg> Profile</a>
-                        <a class="menu-item" href="admin.html"><svg class="icon" aria-hidden="true">
-                                <use href="#i-shield" />
-                            </svg> Admin panel</a><!-- يظهر للأدمن فقط -->
-                        <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                            </svg> Manage users</a>
+                        <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
                                 <use href="#i-logout" />
                             </svg> Log out</a>
                     </div>
@@ -159,58 +151,75 @@
  <section class="panel role-intro view-in"><div class="role-intro__mark">◎</div><div><strong>One place for all three experiences</strong><p>Choose which pages each role can open, keep unavailable pages visible or hidden, and review the current destination.</p></div><span class="pill pill--ok">Interface preview</span></section>
  <div class="role-toolbar"><label class="field__label" for="role-scope">Workspace</label><select class="select" id="role-scope"><option>All roles</option><option>Job seeker</option><option>Employer</option><option>Expert</option></select><span class="muted small">3 workspaces · 38 pages</span></div>
  <section class="panel view-in"><div class="panel__head"><div><h2 class="h3">Job seeker pages</h2><p class="muted small">Practice, job discovery, CV tools, and personal progress.</p></div><span class="pill pill--ok">20 pages enabled</span></div><div class="panel__body role-page-grid">
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">⌂</span><label class="switch" aria-label="Enable job seeker dashboard"><input type="checkbox" checked><span></span></label></div><h3>Dashboard</h3><p>Sessions, progress, and next steps.</p><a href="../Job seeker/dashboard.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">▤</span><label class="switch" aria-label="Enable CV analyzer"><input type="checkbox" checked><span></span></label></div><h3>CV analyzer</h3><p>Upload and review CV feedback.</p><a href="../Job seeker/cv-analyzer.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◉</span><label class="switch" aria-label="Enable interview practice"><input type="checkbox" checked><span></span></label></div><h3>Interview practice</h3><p>Set up and run practice sessions.</p><a href="../Job seeker/interview-setup.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">⌕</span><label class="switch" aria-label="Enable job discovery"><input type="checkbox" checked><span></span></label></div><h3>Find jobs</h3><p>Browse opportunities and applications.</p><a href="../Job seeker/find-jobs.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">✧</span><label class="switch" aria-label="Enable expert booking"><input type="checkbox" checked><span></span></label></div><h3>Expert sessions</h3><p>Discover experts and book coaching.</p><a href="../Expert/find-experts.html">Open page ↗</a></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/dashboard.html"><div class="role-page-card__top"><span class="role-page-card__icon">⌂</span><label class="switch" aria-label="Enable job seeker dashboard"><input type="checkbox" checked><span></span></label></div><h3>Dashboard</h3><p>Sessions, progress, and next steps.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/cv-analyzer.html"><div class="role-page-card__top"><span class="role-page-card__icon">▤</span><label class="switch" aria-label="Enable CV analyzer"><input type="checkbox" checked><span></span></label></div><h3>CV analyzer</h3><p>Upload and review CV feedback.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/interview-setup.html"><div class="role-page-card__top"><span class="role-page-card__icon">◉</span><label class="switch" aria-label="Enable interview practice"><input type="checkbox" checked><span></span></label></div><h3>Interview practice</h3><p>Set up and run practice sessions.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/find-jobs.html"><div class="role-page-card__top"><span class="role-page-card__icon">⌕</span><label class="switch" aria-label="Enable job discovery"><input type="checkbox" checked><span></span></label></div><h3>Find jobs</h3><p>Browse opportunities and applications.</p></article>
+  <article class="role-page-card" data-workspace-path="/Expert/find-experts.html"><div class="role-page-card__top"><span class="role-page-card__icon">✧</span><label class="switch" aria-label="Enable expert booking"><input type="checkbox" checked><span></span></label></div><h3>Expert sessions</h3><p>Discover experts and book coaching.</p></article>
  
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Page not found page"><input type="checkbox" checked><span></span></label></div><h3>Page not found</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/404.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable AI training plan page"><input type="checkbox" checked><span></span></label></div><h3>AI training plan</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/ai-training-plan.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Log in & sign up page"><input type="checkbox" checked><span></span></label></div><h3>Log in & sign up</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/auth.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Candidate profile page"><input type="checkbox" checked><span></span></label></div><h3>Candidate profile</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/candidate-profile.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Practice history page"><input type="checkbox" checked><span></span></label></div><h3>Practice history</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/history.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Home page page"><input type="checkbox" checked><span></span></label></div><h3>Home page</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/index.html">Open page ↗</a></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/404.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Page not found page"><input type="checkbox" checked><span></span></label></div><h3>Page not found</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/ai-training-plan.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable AI training plan page"><input type="checkbox" checked><span></span></label></div><h3>AI training plan</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/auth.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Log in & sign up page"><input type="checkbox" checked><span></span></label></div><h3>Log in & sign up</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/candidate-profile.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Candidate profile page"><input type="checkbox" checked><span></span></label></div><h3>Candidate profile</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/history.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Practice history page"><input type="checkbox" checked><span></span></label></div><h3>Practice history</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/index.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Home page"><input type="checkbox" checked><span></span></label></div><h3>Home page</h3><p>Configure page access, visibility, and workspace content.</p></article>
   
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Interview room page"><input type="checkbox" checked><span></span></label></div><h3>Interview room</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/interview-room.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Job details page"><input type="checkbox" checked><span></span></label></div><h3>Job details</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/job-details.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Job history page"><input type="checkbox" checked><span></span></label></div><h3>Job history</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/job-history.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable My applications page"><input type="checkbox" checked><span></span></label></div><h3>My applications</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/my-applications.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable My expert sessions page"><input type="checkbox" checked><span></span></label></div><h3>My expert sessions</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/my-sessions.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Notifications page"><input type="checkbox" checked><span></span></label></div><h3>Notifications</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/notifications.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Profile page"><input type="checkbox" checked><span></span></label></div><h3>Profile</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/profile.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Interview report page"><input type="checkbox" checked><span></span></label></div><h3>Interview report</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/report.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Saved jobs page"><input type="checkbox" checked><span></span></label></div><h3>Saved jobs</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Job seeker/saved-jobs.html">Open page ↗</a></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/interview-room.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Interview room page"><input type="checkbox" checked><span></span></label></div><h3>Interview room</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/job-details.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Job details page"><input type="checkbox" checked><span></span></label></div><h3>Job details</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/job-history.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Job history page"><input type="checkbox" checked><span></span></label></div><h3>Job history</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/my-applications.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable My applications page"><input type="checkbox" checked><span></span></label></div><h3>My applications</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/my-sessions.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable My expert sessions page"><input type="checkbox" checked><span></span></label></div><h3>My expert sessions</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/notifications.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Notifications page"><input type="checkbox" checked><span></span></label></div><h3>Notifications</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/profile.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Profile page"><input type="checkbox" checked><span></span></label></div><h3>Profile</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/report.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Interview report page"><input type="checkbox" checked><span></span></label></div><h3>Interview report</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Job seeker/saved-jobs.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Saved jobs page"><input type="checkbox" checked><span></span></label></div><h3>Saved jobs</h3><p>Configure page access, visibility, and workspace content.</p></article>
  </div></section>
  <section class="panel view-in"><div class="panel__head"><div><h2 class="h3">Employer pages</h2><p class="muted small">Recruitment tools for company teams.</p></div><span class="pill pill--ok">9 pages enabled</span></div><div class="panel__body role-page-grid">
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">⌂</span><label class="switch" aria-label="Enable employer dashboard"><input type="checkbox" checked><span></span></label></div><h3>Dashboard</h3><p>Hiring activity and key metrics.</p><a href="../Employer/employer-dashboard.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">＋</span><label class="switch" aria-label="Enable job management"><input type="checkbox" checked><span></span></label></div><h3>Manage jobs</h3><p>Create, edit, and close listings.</p><a href="../Employer/manage-jobs.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">♙</span><label class="switch" aria-label="Enable applicants"><input type="checkbox" checked><span></span></label></div><h3>Applicants</h3><p>Review candidates and applications.</p><a href="../Employer/applicants.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">⇢</span><label class="switch" aria-label="Enable recruitment pipeline"><input type="checkbox" checked><span></span></label></div><h3>Recruitment pipeline</h3><p>Track progress through hiring stages.</p><a href="../Employer/recruitment-pipeline.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">▣</span><label class="switch" aria-label="Enable company profile"><input type="checkbox" checked><span></span></label></div><h3>Company profile</h3><p>Manage public company information.</p><a href="../Employer/company-profile.html">Open page ↗</a></article>
+  <article class="role-page-card" data-workspace-path="/Employer/employer-dashboard.html"><div class="role-page-card__top"><span class="role-page-card__icon">⌂</span><label class="switch" aria-label="Enable employer dashboard"><input type="checkbox" checked><span></span></label></div><h3>Dashboard</h3><p>Hiring activity and key metrics.</p></article>
+  <article class="role-page-card" data-workspace-path="/Employer/manage-jobs.html"><div class="role-page-card__top"><span class="role-page-card__icon">＋</span><label class="switch" aria-label="Enable job management"><input type="checkbox" checked><span></span></label></div><h3>Manage jobs</h3><p>Create, edit, and close listings.</p></article>
+  <article class="role-page-card" data-workspace-path="/Employer/applicants.html"><div class="role-page-card__top"><span class="role-page-card__icon">♙</span><label class="switch" aria-label="Enable applicants"><input type="checkbox" checked><span></span></label></div><h3>Applicants</h3><p>Review candidates and applications.</p></article>
+  <article class="role-page-card" data-workspace-path="/Employer/recruitment-pipeline.html"><div class="role-page-card__top"><span class="role-page-card__icon">⇢</span><label class="switch" aria-label="Enable recruitment pipeline"><input type="checkbox" checked><span></span></label></div><h3>Recruitment pipeline</h3><p>Track progress through hiring stages.</p></article>
+  <article class="role-page-card" data-workspace-path="/Employer/company-profile.html"><div class="role-page-card__top"><span class="role-page-card__icon">▣</span><label class="switch" aria-label="Enable company profile"><input type="checkbox" checked><span></span></label></div><h3>Company profile</h3><p>Manage public company information.</p></article>
  
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable AI candidate matching page"><input type="checkbox" checked><span></span></label></div><h3>AI candidate matching</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Employer/ai-candidate-matching.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Create & edit job page"><input type="checkbox" checked><span></span></label></div><h3>Create & edit job</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Employer/create-edit-job.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Notifications page"><input type="checkbox" checked><span></span></label></div><h3>Notifications</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Employer/employer-notifications.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Company settings page"><input type="checkbox" checked><span></span></label></div><h3>Company settings</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Employer/employer-settings.html">Open page ↗</a></article>
+  <article class="role-page-card" data-workspace-path="/Employer/ai-candidate-matching.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable AI candidate matching page"><input type="checkbox" checked><span></span></label></div><h3>AI candidate matching</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Employer/create-edit-job.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Create & edit job page"><input type="checkbox" checked><span></span></label></div><h3>Create & edit job</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Employer/employer-notifications.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Notifications page"><input type="checkbox" checked><span></span></label></div><h3>Notifications</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Employer/employer-settings.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Company settings page"><input type="checkbox" checked><span></span></label></div><h3>Company settings</h3><p>Configure page access, visibility, and workspace content.</p></article>
  </div></section>
  <section class="panel view-in"><div class="panel__head"><div><h2 class="h3">Expert pages</h2><p class="muted small">Coaching profile, availability, and sessions.</p></div><span class="pill pill--ok">9 pages enabled</span></div><div class="panel__body role-page-grid">
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">⌂</span><label class="switch" aria-label="Enable expert dashboard"><input type="checkbox" checked><span></span></label></div><h3>Dashboard</h3><p>Upcoming work and coaching overview.</p><a href="../Expert/expert-dashboard.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◷</span><label class="switch" aria-label="Enable availability"><input type="checkbox" checked><span></span></label></div><h3>Availability</h3><p>Set bookable coaching times.</p><a href="../Expert/expert-availability.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">▤</span><label class="switch" aria-label="Enable sessions"><input type="checkbox" checked><span></span></label></div><h3>Sessions</h3><p>Review and manage sessions.</p><a href="../Expert/expert-sessions.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">☆</span><label class="switch" aria-label="Enable reviews"><input type="checkbox" checked><span></span></label></div><h3>Reviews</h3><p>View coaching feedback.</p><a href="../Expert/expert-reviews.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">♙</span><label class="switch" aria-label="Enable expert account"><input type="checkbox" checked><span></span></label></div><h3>Account & profile</h3><p>Manage expert details and profile.</p><a href="../Expert/expert-account.html">Open page ↗</a></article>
+  <article class="role-page-card" data-workspace-path="/Expert/expert-dashboard.html"><div class="role-page-card__top"><span class="role-page-card__icon">⌂</span><label class="switch" aria-label="Enable expert dashboard"><input type="checkbox" checked><span></span></label></div><h3>Dashboard</h3><p>Upcoming work and coaching overview.</p></article>
+  <article class="role-page-card" data-workspace-path="/Expert/expert-availability.html"><div class="role-page-card__top"><span class="role-page-card__icon">◷</span><label class="switch" aria-label="Enable availability"><input type="checkbox" checked><span></span></label></div><h3>Availability</h3><p>Set bookable coaching times.</p></article>
+  <article class="role-page-card" data-workspace-path="/Expert/expert-sessions.html"><div class="role-page-card__top"><span class="role-page-card__icon">▤</span><label class="switch" aria-label="Enable sessions"><input type="checkbox" checked><span></span></label></div><h3>Sessions</h3><p>Review and manage sessions.</p></article>
+  <article class="role-page-card" data-workspace-path="/Expert/expert-reviews.html"><div class="role-page-card__top"><span class="role-page-card__icon">☆</span><label class="switch" aria-label="Enable reviews"><input type="checkbox" checked><span></span></label></div><h3>Reviews</h3><p>View coaching feedback.</p></article>
+  <article class="role-page-card" data-workspace-path="/Expert/expert-account.html"><div class="role-page-card__top"><span class="role-page-card__icon">♙</span><label class="switch" aria-label="Enable expert account"><input type="checkbox" checked><span></span></label></div><h3>Account & profile</h3><p>Manage expert details and profile.</p></article>
  
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Book a session page"><input type="checkbox" checked><span></span></label></div><h3>Book a session</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Expert/book-a-session.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Expert profile page"><input type="checkbox" checked><span></span></label></div><h3>Expert profile</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Expert/expert-profile.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Expert discovery page page"><input type="checkbox" checked><span></span></label></div><h3>Expert discovery page</h3><p>Configure page access, visibility, and workspace content.</p><a href="../Expert/find-experts.html">Open page ↗</a></article>
-  <article class="role-page-card"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Session details page"><input type="checkbox" checked><span></span></label></div><h3>Session details</h3><p>Review the candidate, schedule, and focus for a coaching session.</p><a href="../Expert/expert-session-details.html">Open page ↗</a></article>
+  <article class="role-page-card" data-workspace-path="/Expert/book-a-session.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Book a session page"><input type="checkbox" checked><span></span></label></div><h3>Book a session</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Expert/expert-profile.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Expert profile page"><input type="checkbox" checked><span></span></label></div><h3>Expert profile</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Expert/find-experts.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Expert discovery page page"><input type="checkbox" checked><span></span></label></div><h3>Expert discovery page</h3><p>Configure page access, visibility, and workspace content.</p></article>
+  <article class="role-page-card" data-workspace-path="/Expert/expert-session-details.html"><div class="role-page-card__top"><span class="role-page-card__icon">◈</span><label class="switch" aria-label="Enable Session details page"><input type="checkbox" checked><span></span></label></div><h3>Session details</h3><p>Review the candidate, schedule, and focus for a coaching session.</p></article>
  </div></section>
- <form method="post" action="/Admin/workspace-copy">@Html.AntiForgeryToken()<section class="panel view-in"><div class="panel__head"><div><h2 class="h3">Workspace copy</h2><p class="muted small">Edit headings and welcome text shown on role dashboards.</p></div></div><div class="panel__body role-copy-grid">
-  <div class="field"><label class="field__label" for="copy-seeker">Job seeker welcome</label><input class="input" id="copy-seeker" name="seeker" maxlength="200" value="@copy.Get("job_seeker", (string?)ViewData["SeekerWelcome"] ?? "Your next opportunity starts here.")"><span class="field__hint">Shown on the job seeker dashboard.</span></div>
-  <div class="field"><label class="field__label" for="copy-employer">Employer welcome</label><input class="input" id="copy-employer" name="employer" maxlength="200" value="@copy.Get("employer", (string?)ViewData["EmployerWelcome"] ?? "Build your next great team.")"><span class="field__hint">Shown on the employer dashboard.</span></div>
-  <div class="field"><label class="field__label" for="copy-expert">Expert welcome</label><input class="input" id="copy-expert" name="expert" maxlength="200" value="@copy.Get("expert", (string?)ViewData["ExpertWelcome"] ?? "Make every coaching session count.")"><span class="field__hint">Shown on the expert dashboard.</span></div>
- </div><div class="panel__foot role-footer"><span class="muted small">Drafts stay here until published.</span><div class="row"><button class="btn btnOutline" type="submit" name="mode" value="draft">Save draft</button><button class="btn btnAccent" type="submit" name="mode" value="publish">Publish changes</button></div></div></section></form>
+ <form method="post" action="/Admin/workspace-copy">@Html.AntiForgeryToken()<section class="panel view-in"><div class="panel__head"><div><h2 class="h3">Workspace copy</h2><p class="muted small">Edit the welcome message shown beneath each dashboard heading.</p></div></div><div class="panel__body role-copy-grid">
+  <div class="field"><label class="field__label" for="copy-seeker">Job seeker welcome</label><input class="input" id="copy-seeker" name="seeker" maxlength="200" value="@copy.Get("job_seeker", (string?)ViewData["SeekerWelcome"] ?? AdminText.DefaultWelcome("job_seeker"))"><span class="field__hint">Shown on the job seeker dashboard.</span></div>
+  <div class="field"><label class="field__label" for="copy-employer">Employer welcome</label><input class="input" id="copy-employer" name="employer" maxlength="200" value="@copy.Get("employer", (string?)ViewData["EmployerWelcome"] ?? AdminText.DefaultWelcome("employer"))"><span class="field__hint">Shown on the employer dashboard.</span></div>
+  <div class="field"><label class="field__label" for="copy-expert">Expert welcome</label><input class="input" id="copy-expert" name="expert" maxlength="200" value="@copy.Get("expert", (string?)ViewData["ExpertWelcome"] ?? AdminText.DefaultWelcome("expert"))"><span class="field__hint">Shown on the expert dashboard.</span></div>
+ </div>
+ <details class="panel__body workspace-preview" data-welcome-preview>
+   <summary>Preview dashboard messages</summary>
+   <div class="role-copy-grid workspace-preview__grid">
+     @foreach (var (role, title, input, heading) in new[] {
+         ("job_seeker", "Job seeker", "copy-seeker", "Good morning, Maya"),
+         ("employer", "Employer", "copy-employer", "Welcome, Maya"),
+         ("expert", "Expert", "copy-expert", "Expert dashboard") })
+     {
+       <div class="panel workspace-preview__card">
+         <div class="panel__body"><span class="small muted">@title</span><h3 class="h3">@heading</h3>
+           <p class="lead" dir="auto" data-preview-input="@input" data-preview-default="@AdminText.DefaultWelcome(role)"></p>
+         </div>
+       </div>
+     }
+   </div>
+ </details>
+ <div class="panel__foot role-footer"><span class="muted small">Drafts stay here until published.</span><div class="row"><button class="btn btnOutline" type="submit" name="mode" value="draft">Save draft</button><button class="btn btnAccent" type="submit" name="mode" value="publish">Publish changes</button></div></div></section></form>
 </main>
         </div>
         <div class="modal" id="modal-disable-page" role="dialog" aria-modal="true" aria-labelledby="modal-disable-page-title" hidden>
@@ -223,7 +232,15 @@
                     <p class="muted" id="disable-page-name"></p>
                     <label class="field__label" for="disable-page-reason">Reason shown to the user</label>
                     <textarea class="input" id="disable-page-reason" rows="4" required maxlength="400" placeholder="Explain why this page is temporarily unavailable."></textarea>
-                    <span class="field__hint">The user will see this message when they open the page.</span>
+                    <details class="workspace-preview" data-disabled-preview>
+                      <summary>Preview what users will see</summary>
+                      <div class="page-disabled-card workspace-preview__unavailable">
+                        <span class="page-disabled-icon" aria-hidden="true">!</span>
+                        <p class="eyebrow">@WorkspaceAccess.UnavailableLabel</p><h3>@WorkspaceAccess.UnavailableHeading</h3>
+                        <p class="page-disabled-reason" dir="auto" data-preview-reason></p>
+                        <span class="btn btnAccent">@WorkspaceAccess.DashboardLabel</span>
+                      </div>
+                    </details>
                 </div>
                 <div class="modal__foot"><button class="btn btnGhost" type="button" data-disable-cancel>Cancel</button>
                     <button class="btn btn--primary" type="button" data-disable-confirm>Disable page</button>
@@ -358,6 +375,7 @@
 
         @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
+  <script src="../js/admin.js" asp-append-version="true"></script>
     </div>
 </body>
 

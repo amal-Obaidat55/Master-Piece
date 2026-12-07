@@ -10,6 +10,14 @@ public static class AdminText
     public static string Date(DateTime date, string format = "MMM d, yyyy") =>
         date.ToString(format, CultureInfo.InvariantCulture);
 
+    public static string DefaultWelcome(string role) => role switch
+    {
+        "job_seeker" => "Your practice at a glance.",
+        "employer" => "Here’s what’s happening with your hiring this week.",
+        "expert" => "Your coaching practice at a glance.",
+        _ => ""
+    };
+
     public static string Style(string status) => status.ToLowerInvariant() switch
     {
         "completed" or "confirmed" or "scheduled" or "reviewed" => "pill--ok",
@@ -45,7 +53,8 @@ public record AdminContent(int Id, string Key, string Title, string Body, bool P
 public record AdminNotification(int Id, string Title, string Message, string? Url, bool Read, DateTime Created);
 
 public record AdminReport(AdminInterview Interview, string? Summary, string? Strengths, string? Improvements,
-    string? Recommendations, IReadOnlyList<AdminReportScore> Scores, IReadOnlyList<AdminReportAnswer> Answers)
+    string? Recommendations, IReadOnlyList<AdminReportScore> Scores, IReadOnlyList<AdminReportAnswer> Answers, string? AiModel,
+    string? LanguageId = null, InterviewCommunicationReview? Communication = null)
 {
     public static IReadOnlyList<string> Lines(string? json)
     {
@@ -56,7 +65,24 @@ public record AdminReport(AdminInterview Interview, string? Summary, string? Str
 }
 public record AdminReportScore(string Name, decimal Score, string? Feedback);
 public record AdminReportAnswer(string Question, string? Answer, decimal? Score, string? Feedback, int? RecordingId,
-    string? Situation, string? Task, string? Action, string? Result);
+    string? Situation, string? Task, string? Action, string? Result, string? Transcript, string? Evidence)
+{
+    public bool HasStarEvidence => Situation is not null || Task is not null || Action is not null || Result is not null;
+    public string? ReviewText => string.IsNullOrWhiteSpace(Answer) ? Transcript : Answer;
+
+    public AdminReportAnswer WithStarEvidence(string interviewType, bool includeUnprompted = false)
+    {
+        if ((!includeUnprompted && !InterviewStar.Applies(interviewType, Question) && !HasStarEvidence) ||
+            string.IsNullOrWhiteSpace(ReviewText) || (Situation is not null && Task is not null && Action is not null && Result is not null))
+            return this;
+        var evidence = InterviewStar.Extract(ReviewText);
+        return this with
+        {
+            Situation = Situation ?? evidence.Situation, Task = Task ?? evidence.Task,
+            Action = Action ?? evidence.Action, Result = Result ?? evidence.Result
+        };
+    }
+}
 
 public record AdminHome(AdminOverview Overview, IReadOnlyList<AdminOption> Options, IReadOnlyList<AdminCriterion> Criteria,
     IReadOnlyList<AdminSchedule> Schedules, IReadOnlyList<AdminDocument> Documents, IReadOnlyList<AdminContent> Content,
@@ -76,6 +102,7 @@ public sealed class AdminSettings(Dictionary<string, string> values)
 {
     public AdminSettings() : this(new Dictionary<string, string>()) { }
     public string Get(string key, string fallback = "") => values.GetValueOrDefault(key, fallback);
+    public bool TryGet(string key, out string? value) => values.TryGetValue(key, out value);
     public bool On(string key, bool fallback = false) => Get(key, fallback ? "on" : "") == "on";
 }
 

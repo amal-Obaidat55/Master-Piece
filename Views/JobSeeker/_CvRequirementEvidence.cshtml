@@ -1,0 +1,8 @@
+@model CvRequirement
+@if (!string.IsNullOrWhiteSpace(Model.ResumeEvidence))
+{
+  <details>
+    <summary class="small muted">View CV excerpt</summary>
+    <blockquote class="small" dir="auto">@Model.ResumeEvidence</blockquote>
+  </details>
+}

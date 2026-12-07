@@ -1,0 +1,83 @@
+@model AdminReport
+@{
+  var uiLanguage = UiLanguage.Current(Context);
+  var feedbackLanguage = Model.LanguageId is null ? uiLanguage : UiLanguage.IsArabic(Model.LanguageId) ? "ar" : "en";
+  var communication = Model.Communication;
+  var evaluation = communication?.Language;
+  string T(string english, string arabic) => uiLanguage == "ar" ? arabic : english;
+  var languageLevel = evaluation?.Level switch
+  {
+    "strong" => T("Strong language use", "استخدام قوي للغة"),
+    "developing" => T("Room to improve", "تحتاج إلى تطوير"),
+    _ => T("Insufficient evidence", "عيّنة غير كافية للتقييم")
+  };
+  var missing = T("Not measured", "لم يُقَس");
+  var metrics = new[]
+  {
+    (Title: T("Pitch variation", "تنوّع طبقة الصوت"), Icon: "i-mic", Value: communication?.PitchRangeSemitones?.ToString("0.#"), Unit: T("semitones", "أنصاف نغمات")),
+    (Title: T("Speaking pace", "سرعة الكلام"), Icon: "i-pace", Value: communication?.WordsPerMinute?.ToString(), Unit: T("words/min", "كلمة/دقيقة")),
+    (Title: T("Longest pause", "أطول وقفة"), Icon: "i-pause-metric", Value: communication?.LongestPauseSeconds?.ToString("0.#"), Unit: T("sec", "ثانية")),
+    (Title: T("Eye contact", "التواصل البصري"), Icon: "i-eye", Value: (string?)null, Unit: "")
+  };
+}
+<section class="panel communication-review" aria-labelledby="t-communication" lang="@uiLanguage"
+         dir="@(uiLanguage == "ar" ? "rtl" : "ltr")" translate="no">
+  <h2 class="panel__title" id="t-communication">@T("Language and delivery", "اللغة وطريقة الإلقاء")</h2>
+  <div class="communication-review__grid">
+    <article class="communication-review__card">
+      <h3 class="h3 communication-review__heading">
+        <span class="communication-review__icon"><svg class="icon" aria-hidden="true"><use href="#i-language-review" /></svg></span>
+        @T("Language use", "استخدام اللغة")
+      </h3>
+      <div class="communication-review__body">
+        <p class="communication-review__level">@languageLevel</p>
+        @if (evaluation is not null)
+        {
+          <div lang="@feedbackLanguage" dir="auto">
+            <p>@evaluation.Feedback</p>
+            <p>@evaluation.NextStep</p>
+          </div>
+        }
+        else
+        {
+          <p>@T("Language feedback is unavailable for this interview.", "ملاحظات اللغة غير متاحة لهذه المقابلة.")</p>
+        }
+      </div>
+    </article>
+    <article class="communication-review__card">
+      <h3 class="h3 communication-review__heading">
+        <span class="communication-review__icon"><svg class="icon" aria-hidden="true"><use href="#i-delivery-review" /></svg></span>
+        @T("Speaking delivery", "طريقة الإلقاء")
+      </h3>
+      <div class="communication-review__body">
+        @if (communication is not null)
+        {
+          <p lang="@feedbackLanguage" dir="auto">@communication.DeliveryFeedback</p>
+        }
+        else
+        {
+          <p>@T("Delivery feedback is unavailable for this interview.", "ملاحظات الإلقاء غير متاحة لهذه المقابلة.")</p>
+        }
+        <dl class="communication-review__metrics">
+          @foreach (var metric in metrics)
+          {
+            <div>
+              <svg class="icon" aria-hidden="true"><use href="#@metric.Icon" /></svg>
+              <dt>@metric.Title</dt>
+              <dd class="@(metric.Value is null ? "muted" : "tnum")">
+                @if (metric.Value is string value) { <bdi>@value</bdi> @metric.Unit }
+                else { @missing }
+              </dd>
+            </div>
+          }
+        </dl>
+      </div>
+    </article>
+  </div>
+  <svg width="0" height="0" class="sr-only" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-language-review" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7.5h14M5 16.5h14"/></symbol>
+    <symbol id="i-delivery-review" viewBox="0 0 24 24"><path d="M5 20v-4l-2-2 2-4a5 5 0 0 1 10 0v3a3 3 0 0 1-3 3h-1v4H5Zm13-12a5 5 0 0 1 0 8m2-10a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-pace" viewBox="0 0 24 24"><path d="M4 19a9 9 0 1 1 16 0H4Zm8-3 4-4M5 12l2 1m10 0 2-1M12 7v2"/></symbol>
+    <symbol id="i-pause-metric" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+  </svg>
+</section>

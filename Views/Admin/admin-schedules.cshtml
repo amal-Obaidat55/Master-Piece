@@ -30,7 +30,7 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
+                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
@@ -78,10 +78,7 @@
                     </svg><span class="side-label">Settings</span></a>
             </nav>
             <div class="side-foot">
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
-                        <use href="#i-arrow-left" />
-                    </svg><span class="side-label">Back to app</span></a>
-                <a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
                     </svg><span class="side-label">Log out</span></a>
             </div>
@@ -92,7 +89,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
+                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
                         aria-hidden="true">
                         <use href="#i-logo" />
                     </svg><span class="brandName">SpeakUp </span></a>
@@ -114,9 +111,7 @@
                         <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small"
                                 type="button" id="notif-read">Mark all read</button></div>
                         <div class="notif__list">
-                            <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your
-                                    demo workspace is
-                                    ready.</span><time class="small faint">Today</time></a>
+                            <div class="notif__item"><span>No notifications yet.</span></div>
                         </div>
                     </div>
                 </div>
@@ -131,13 +126,10 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
-                            </svg> Profile</a>
-                        <a class="menu-item" href="admin.html"><svg class="icon" aria-hidden="true">
-                                <use href="#i-shield" />
-                            </svg> Admin panel</a>
-                        <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+                            </svg> Manage users</a>
+                        <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
                                 <use href="#i-logout" />
                             </svg> Log out</a>
                     </div>
@@ -145,19 +137,16 @@
             </header>
 
             <main class="page" id="main">
- <div class="page-head view-in"><div class="page-head__title"><h1 class="h1">Schedules & sessions</h1><p class="lead">Oversee job-seeker practice interviews, expert coaching bookings, and platform availability.</p></div><button class="btn btnAccent" type="button" data-open="modal-schedule-rule" data-title="Add schedule rule">Add schedule rule</button></div>
+ <div class="page-head view-in"><div class="page-head__title"><h1 class="h1">Schedules & sessions</h1><p class="lead">Oversee job-seeker practice interviews and expert coaching bookings.</p></div></div>
  <div class="kpis kpis--6"><article class="kpi"><div class="kpi__top"><span class="kpi__label">Upcoming job-seeker practice interviews</span><span class="kpi__icon">◷</span></div><div class="kpi__value">@Model.Items.Count(x => x.Kind=="interview" && x.Status=="scheduled" && x.Date>=DateTime.UtcNow && x.Date<DateTime.UtcNow.AddDays(7))</div><div class="kpi__hint">Next 7 days</div></article><article class="kpi"><div class="kpi__top"><span class="kpi__label">Expert sessions</span><span class="kpi__icon">♙</span></div><div class="kpi__value">@Model.Items.Count(x => x.Kind=="booking")</div><div class="kpi__hint">Across @Model.Items.Where(x => x.Kind=="booking").Select(x => x.Host).Distinct().Count() experts</div></article><article class="kpi"><div class="kpi__top"><span class="kpi__label">Open incidents</span><span class="kpi__icon">!</span></div><div class="kpi__value">@Model.Items.Count(x => x.Status is "failed" or "no_show")</div><div class="kpi__hint">Need attention</div></article></div>
- <section class="panel view-in"><div class="panel__head"><div><h2 class="h3">Upcoming schedule</h2><p class="muted small">Manage practice interview and expert coaching booking records.</p></div><div class="toolbar"><form class="filters"><div class="input-wrap"><input class="input" type="search" placeholder="Search schedule" aria-label="Search schedule"></div></form><select class="select" data-filter="kind"><option value="">All session types</option><option value="interview">Practice interview</option><option value="booking">Expert coaching session</option><option value="rule">Schedule rule</option></select><select class="select" data-filter="range"><option value="7">Next 7 days</option><option value="30">Next 30 days</option><option value="" selected>All dates</option></select></div></div><div class="panel__body panel__body--flush table-wrap"><table class="table"><thead><tr><th>Session</th><th>Participant</th><th>Host</th><th>Date & time</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+ <section class="panel view-in"><div class="panel__head"><div><h2 class="h3">Scheduled sessions</h2><p class="muted small">Manage practice interview and expert coaching booking records.</p></div><div class="toolbar"><form class="filters"><div class="input-wrap"><input class="input" type="search" placeholder="Search schedule" aria-label="Search schedule"></div></form><select class="select" data-filter="kind"><option value="">All session types</option><option value="interview">Practice interview</option><option value="booking">Expert coaching session</option></select><select class="select" data-filter="range"><option value="7">Next 7 days</option><option value="30">Next 30 days</option><option value="" selected>All dates</option></select></div></div><div class="panel__body panel__body--flush table-wrap"><table class="table"><thead><tr><th>Session</th><th>Participant</th><th>Host</th><th>Date & time</th><th>Status</th><th>Actions</th></tr></thead><tbody>
 @foreach (var item in Model.Items)
 {
   <tr data-row data-id="@item.Id" data-kind="@item.Kind" data-date="@item.Date.ToString("yyyy-MM-ddTHH:mm:ss")"
-      data-detail-title="@item.Title" data-detail="@(item.Details ?? AdminText.Date(item.Date,"MMM d, yyyy · h:mm tt"))"
-      data-title="@item.Title" data-details="@item.Details" data-starts="@item.Date.ToString("yyyy-MM-ddTHH:mm")"
-      data-ends="@item.Ends?.ToString("yyyy-MM-ddTHH:mm")">
+      data-detail-title="@item.Title" data-detail="@(item.Details ?? AdminText.Date(item.Date,"MMM d, yyyy · h:mm tt"))">
     <td data-label="Session"><strong>@item.Title</strong></td><td data-label="Participant">@item.Participant</td>
     <td data-label="Host">@item.Host</td><td data-label="Date &amp; time">@AdminText.Date(item.Date,"MMM d · h:mm tt")</td>
     <td data-label="Status"><span class="pill @AdminText.Style(item.Status)">@AdminText.Label(item.Status)</span></td><td data-label="Actions"><div class="actions"><button class="btn btnGhost btn--sm" type="button" data-open="modal-admin-details" data-admin-detail>Details</button>
-      @if (item.Kind=="rule" && item.Status=="scheduled") { <button class="iconBtn" type="button" data-open="modal-schedule-rule" data-edit data-title="Edit schedule rule" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button> }
       <form method="post" action="/Admin/cancel-schedule">@Html.AntiForgeryToken()
         <input type="hidden" name="id" value="@item.Id"><input type="hidden" name="kind" value="@item.Kind">
         <button class="btn btnOutline btn--sm" type="submit" disabled="@(item.Status is not ("scheduled" or "booked" or "confirmed"))">Cancel</button>
@@ -166,26 +155,11 @@
   </tr>
 }
 </tbody></table></div></section>
- <form method="post" action="/Admin/save-settings">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="schedule"><div class="ov"><section class="panel"><div class="panel__head"><div><h2 class="h3">Interview availability</h2><p class="muted small">Set defaults for AI practice sessions.</p></div></div><div class="panel__body"><div class="field"><label class="field__label" for="session-length">Default session length</label><select class="select" id="session-length" name="session-length"><option selected="@(Model.Settings.Get("session-length","30 minutes") == "30 minutes")">30 minutes</option><option selected="@(Model.Settings.Get("session-length","30 minutes") == "45 minutes")">45 minutes</option><option selected="@(Model.Settings.Get("session-length","30 minutes") == "60 minutes")">60 minutes</option></select></div><div class="field"><label class="field__label" for="max-sessions">Maximum daily sessions per user</label><select class="select" id="max-sessions" name="max-sessions"><option selected="@(Model.Settings.Get("max-sessions","3 sessions") == "3 sessions")">3 sessions</option><option selected="@(Model.Settings.Get("max-sessions","3 sessions") == "5 sessions")">5 sessions</option><option selected="@(Model.Settings.Get("max-sessions","3 sessions") == "Unlimited")">Unlimited</option></select></div><label class="check"><input type="checkbox" name="allow-reschedule" checked="@Model.Settings.On("allow-reschedule",true)"> Allow users to reschedule sessions</label><label class="check"><input type="checkbox" name="reminder" checked="@Model.Settings.On("reminder",true)"> Send reminder 24 hours before a session</label></div></section><section class="panel"><div class="panel__head"><div><h2 class="h3">Expert booking rules</h2><p class="muted small">Controls for bookings on Expert pages.</p></div></div><div class="panel__body"><div class="field"><label class="field__label" for="booking-window">Booking window</label><select class="select" id="booking-window" name="booking-window"><option selected="@(Model.Settings.Get("booking-window","30 days ahead") == "30 days ahead")">30 days ahead</option><option selected="@(Model.Settings.Get("booking-window","30 days ahead") == "60 days ahead")">60 days ahead</option><option selected="@(Model.Settings.Get("booking-window","30 days ahead") == "90 days ahead")">90 days ahead</option></select></div><div class="field"><label class="field__label" for="cancel-window">Cancellation notice</label><select class="select" id="cancel-window" name="cancel-window"><option selected="@(Model.Settings.Get("cancel-window","24 hours") == "24 hours")">24 hours</option><option selected="@(Model.Settings.Get("cancel-window","24 hours") == "12 hours")">12 hours</option><option selected="@(Model.Settings.Get("cancel-window","24 hours") == "48 hours")">48 hours</option></select></div><label class="check"><input type="checkbox" name="pause-bookings" checked="@Model.Settings.On("pause-bookings",false)"> Pause new expert bookings platform-wide</label></div></section></div>
+ <form id="schedule-rules" method="post" action="/Admin/save-settings">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="schedule"><div class="ov"><section class="panel"><div class="panel__head"><div><h2 class="h3">Interview availability</h2><p class="muted small">Set defaults for AI practice sessions.</p></div></div><div class="panel__body"><div class="field"><label class="field__label" for="session-length">Default session length</label><select class="select" id="session-length" name="session-length"><option selected="@(Model.Settings.Get("session-length","15 minutes") == "15 minutes")">15 minutes</option><option selected="@(Model.Settings.Get("session-length","15 minutes") == "30 minutes")">30 minutes</option><option selected="@(Model.Settings.Get("session-length","30 minutes") == "45 minutes")">45 minutes</option><option selected="@(Model.Settings.Get("session-length","30 minutes") == "60 minutes")">60 minutes</option></select></div><div class="field"><label class="field__label" for="max-sessions">Maximum daily sessions per user</label><select class="select" id="max-sessions" name="max-sessions"><option selected="@(Model.Settings.Get("max-sessions","3 sessions") == "3 sessions")">3 sessions</option><option selected="@(Model.Settings.Get("max-sessions","3 sessions") == "5 sessions")">5 sessions</option><option selected="@(Model.Settings.Get("max-sessions","3 sessions") == "Unlimited")">Unlimited</option></select></div><label class="check"><input type="checkbox" name="allow-reschedule" checked="@Model.Settings.On("allow-reschedule",true)"> Allow users to reschedule sessions</label><label class="check"><input type="checkbox" name="reminder" checked="@Model.Settings.On("reminder",true)"> Allow practice reminders</label></div></section><section class="panel"><div class="panel__head"><div><h2 class="h3">Expert booking rules</h2><p class="muted small">Controls for bookings on Expert pages.</p></div></div><div class="panel__body"><div class="field"><label class="field__label" for="booking-window">Booking window</label><select class="select" id="booking-window" name="booking-window"><option selected="@(Model.Settings.Get("booking-window","30 days ahead") == "30 days ahead")">30 days ahead</option><option selected="@(Model.Settings.Get("booking-window","30 days ahead") == "60 days ahead")">60 days ahead</option><option selected="@(Model.Settings.Get("booking-window","30 days ahead") == "90 days ahead")">90 days ahead</option></select></div><div class="field"><label class="field__label" for="cancel-window">Cancellation notice</label><select class="select" id="cancel-window" name="cancel-window"><option selected="@(Model.Settings.Get("cancel-window","24 hours") == "24 hours")">24 hours</option><option selected="@(Model.Settings.Get("cancel-window","24 hours") == "12 hours")">12 hours</option><option selected="@(Model.Settings.Get("cancel-window","24 hours") == "48 hours")">48 hours</option></select></div><label class="check"><input type="checkbox" name="pause-bookings" checked="@Model.Settings.On("pause-bookings",false)"> Pause new expert bookings platform-wide</label></div></section></div>
  <div class="savebar"><span class="muted small">Schedule rules</span><button class="btn btnAccent" type="submit">Save schedule rules</button></div></form>
 </main>
         </div>
       @await Html.PartialAsync("_AdminDetails")
-<div class="modal" id="modal-schedule-rule" role="dialog" aria-modal="true" aria-labelledby="schedule-rule-title" hidden>
-  <div class="modal__dialog">
-    <div class="modal__head"><h2 class="h3" id="schedule-rule-title" data-title>Add schedule rule</h2>
-      <button class="iconBtn" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button></div>
-    <div class="modal__body"><form class="form-grid" id="admin-schedule-rule" method="post" action="/Admin/save-schedule">
-      @Html.AntiForgeryToken()<input type="hidden" name="id" value="0">
-      <div class="field full"><label class="field__label" for="schedule-title">Title</label><input class="input" id="schedule-title" name="title" maxlength="200" required></div>
-      <div class="field"><label class="field__label" for="schedule-start">Starts</label><input class="input" type="datetime-local" id="schedule-start" name="starts" required></div>
-      <div class="field"><label class="field__label" for="schedule-end">Ends</label><input class="input" type="datetime-local" id="schedule-end" name="ends" required></div>
-      <div class="field full"><label class="field__label" for="schedule-details">Details</label><textarea class="textarea" id="schedule-details" name="details" rows="3"></textarea></div>
-    </form></div>
-    <div class="modal__foot"><button class="btn btnGhost" type="button" data-close>Cancel</button>
-      <button class="btn btn--primary" type="submit" form="admin-schedule-rule">Save</button></div>
-  </div>
-</div>
   <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden"
             aria-hidden="true" focusable="false">
             <symbol id="i-logo" viewBox="0 0 32 32">
@@ -314,6 +288,7 @@
 
         @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
+  <script src="../js/admin.js" asp-append-version="true"></script>
     </div>
 </body>
 
