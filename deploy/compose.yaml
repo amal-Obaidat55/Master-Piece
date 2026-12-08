@@ -1,0 +1,15 @@
+services:
+  speakup:
+    build:
+      context: ..
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__SpeakUp: ${SPEAKUP_SQL_CONNECTION:?Set the shared SQL Server connection string}
+      DataProtection__ApplicationName: ${SPEAKUP_PROTECTION_APP:?Use the same application name on all instances}
+    volumes:
+      - password-link-keys:/home/app/.aspnet/DataProtection-Keys
+volumes:
+  password-link-keys:

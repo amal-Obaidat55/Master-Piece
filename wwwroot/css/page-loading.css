@@ -1,4 +1,5 @@
 .page-loading {
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -19,7 +20,8 @@
 }
 
 .page-loading::backdrop {
-  background: transparent;
+  background: var(--overlay, #17162966);
+  backdrop-filter: blur(4px);
 }
 
 .page-loading:focus-visible { outline: none; }

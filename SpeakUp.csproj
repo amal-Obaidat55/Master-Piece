@@ -3,10 +3,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;hero-experiment/**</DefaultItemExcludes>
     <UserSecretsId>SpeakUp-OpenAI-8df5a11a</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
     <EmbeddedResource Include="Templates/OptimizedCv.docx" LogicalName="SpeakUp.OptimizedCv.docx" />
     <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.7" />

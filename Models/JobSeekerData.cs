@@ -45,7 +45,7 @@ public record ReviewedAnswer(string? Transcript, decimal? Score, string? Feedbac
     string? Situation = null, string? Task = null, string? Action = null, string? Result = null);
 public record ReportCriterion(string Name, decimal Score);
 public record TrainingExercise(string Title, string Description, int DaysUntilDue, string? VideoTopic = null,
-    string Category = "Interview practice");
+    string Category = "Interview practice", int SourceQuestion = 0, string? Evidence = null, string? SuccessCriteria = null);
 
 public record InterviewReview(string? AiModel, IReadOnlyList<ReviewedAnswer> Answers,
     IReadOnlyList<ReportCriterion> Criteria, string Summary, string[] Strengths, string[] Improvements,
@@ -78,7 +78,12 @@ public record InterviewReview(string? AiModel, IReadOnlyList<ReviewedAnswer> Ans
     }
 }
 public record TrainingItem(int Id, int? InterviewId, string Title, string? Description, string? Category, DateTime? Due,
-    string Status, string? VideoTopic, string? Language = null, string? InterviewType = null);
+    string Status, string? VideoTopic, string? Language = null, string? InterviewType = null,
+    IReadOnlyList<TrainingItem>? RelatedTasks = null)
+{
+    public int[] MemberIds => RelatedTasks is { Count: > 0 } ? RelatedTasks.Select(item => item.Id).Order().ToArray() : [Id];
+    public string[] Objectives => (RelatedTasks ?? [this]).Select(item => $"{item.Title}: {item.Description?.Split('\n', 2)[0]}").ToArray();
+}
 public enum CandidateJourneyStep { Cv, Interview, Training, Apply }
 
 public record CandidateJourney(bool HasCv, int? InterviewId, int TotalTasks, int CompletedTasks, bool Unlocked,
@@ -115,9 +120,9 @@ public record CandidateJourney(bool HasCv, int? InterviewId, int TotalTasks, int
         CandidateJourneyStep.Cv => "Analyze a saved CV to start your preparation.",
         CandidateJourneyStep.Interview when TrainingComplete => "You completed 100% of your training. Take another interview to compare your results.",
         CandidateJourneyStep.Interview => "Complete a practice interview with your analyzed CV.",
-        CandidateJourneyStep.Apply => "Your follow-up score is at least 75%. Expert sessions and job applications are unlocked.",
-        CandidateJourneyStep.Training when PreviousScore is decimal before && LatestScore is decimal latest && latest < 75 =>
-            $"Your follow-up score was {latest:0.#}%, below the 75% goal. Complete this new plan with different topics, then try again.",
+        CandidateJourneyStep.Apply => "Your interview score is at least 50%. Expert sessions and job applications are unlocked.",
+        CandidateJourneyStep.Training when PreviousScore is decimal before && LatestScore is decimal latest && latest < 50 =>
+            $"Your follow-up score was {latest:0.#}%, below the 50% goal. Complete this new plan with different topics, then try again.",
         _ => "Complete every task in your current training plan."
     };
 

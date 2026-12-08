@@ -1,0 +1,44 @@
+.practice-review {
+  position: fixed;
+  inset: 0;
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: clamp(24px, 5vw, 40px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l, 24px);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+  text-align: center;
+}
+
+.practice-review::backdrop {
+  background: var(--overlay, #17162966);
+  backdrop-filter: blur(6px);
+}
+
+.practice-review__content { padding-block-start: 12px; }
+.practice-review .h1 { font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.2; }
+.practice-review p { margin: 0; overflow-wrap: anywhere; }
+.practice-review__actions { justify-content: center; margin-block-start: 12px; }
+.practice-review__close {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  color: var(--text);
+  text-decoration: none;
+}
+.practice-review__close:hover { background: var(--bg); }
+
+@media (max-width: 480px) {
+  .practice-review__actions { flex-direction: column; align-items: stretch; }
+  .practice-review__actions .btn { width: 100%; }
+}

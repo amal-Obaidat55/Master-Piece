@@ -194,9 +194,9 @@
       list.dir = direction(language);
       for (const resource of resources) {
         const item = document.createElement('li');
-        if (resourceLanguage) {
-          item.lang = resourceLanguage;
-          item.dir = direction(resourceLanguage);
+        if (resource.language || resourceLanguage) {
+          item.lang = resource.language || resourceLanguage;
+          item.dir = direction(item.lang);
         }
         for (const [url, label] of [[resource.url, resource.title], [resource.guide, copy[language].guide]]) {
           if (!url) continue;
@@ -207,6 +207,13 @@
           link.rel = 'noopener noreferrer';
           link.textContent = label;
           item.append(link);
+        }
+        if (resource.reason) {
+          const reason = document.createElement('p');
+          reason.textContent = resource.reason;
+          reason.lang = language;
+          reason.dir = direction(language);
+          item.append(reason);
         }
         list.append(item);
       }

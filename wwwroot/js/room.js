@@ -214,8 +214,14 @@ $('#btn-begin').addEventListener('click', async function () {
     const unlocked = unlockQuestionSpeech();
     this.disabled = true;
     $('#begin-note').textContent = 'Preparing question audio…';
-    await waitForQuestionSpeech(position);
-    await Promise.race([unlocked, new Promise(resolve => setTimeout(resolve, 200))]);
+    const audio = await waitForQuestionSpeech(position);
+    if (!audio) {
+      this.disabled = false;
+      $('#begin-note').textContent = arabicInterview ? 'الصوت ما جهز. جرّب بدء المقابلة مرة ثانية.' : 'Audio is not ready. Try starting the interview again.';
+      showToast(arabicInterview ? 'ما ظهر السؤال لأن صوته ما جهز.' : 'The question stayed hidden because its audio was not ready.', 'bad');
+      return;
+    }
+    await unlocked;
   }
   stopLevelMeter?.();
   $('#room-camera').append(cameraPreview);
@@ -688,15 +694,16 @@ async function nextQuestion(skip) {
     const next = await response.json();
     questionItems[current + 1].textContent = next.text;
     questionItems[current + 1].dataset.hint = next.hint ?? '';
+    if (readQuestions.checked && !await waitForQuestionSpeech(current + 1))
+      throw new Error('Question audio unavailable');
     delete typedAnswers[current];
     delete audioAnswers[current];
     delete transcriptAnswers[current];
     delete deliveryObservations[current];
     clearedAnswers.delete(current);
-    if (readQuestions.checked) await waitForQuestionSpeech(current + 1);
     showQuestion(current + 1);
   } catch {
-    showToast('The next question is unavailable. Your answer is still here. Try again.', 'bad');
+    showToast(arabicInterview ? 'السؤال التالي ما ظهر لأن صوته لسه ما جهز. جرّب مرة ثانية؛ إجابتك محفوظة.' : 'The next question stayed hidden until its audio is ready. Try again; your answer is saved.', 'bad');
     doneBtn.disabled = !typeMode && !hasRecording(current);
     questionTimer = setInterval(tickQuestion, 1000);
   } finally {
@@ -778,14 +785,16 @@ function unlockQuestionSpeech() {
 }
 
 function loadQuestionSpeech(index) {
-  if (speechRequest?.index === index && !speechRequest.failed) return speechRequest;
+  const text = questionItems[index]?.textContent.trim();
+  if (speechRequest?.index === index && speechRequest.text === text && !speechRequest.failed) return speechRequest;
   speechRequest?.controller.abort();
   const url = new URL(finishForm.dataset.questionSpeech, document.baseURI);
   url.searchParams.set('interview', finishForm.elements.interview.value);
   url.searchParams.set('question', questionItems[index].dataset.question);
-  const request = { index, controller: new AbortController() };
+  const request = { index, text, controller: new AbortController() };
   request.bytes = fetch(url, { signal: request.controller.signal }).then(response => {
-    if (!response.ok) throw new Error('Question audio unavailable');
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/'))
+      throw new Error('Question audio unavailable (HTTP ' + response.status + ')');
     return response.arrayBuffer();
   }).catch(() => {
     request.failed = true;
@@ -807,8 +816,7 @@ function decodeQuestionSpeech(request) {
 async function waitForQuestionSpeech(index) {
   const done = stage.hidden ? window.speakUpLoading?.begin() : null;
   try {
-    const audio = decodeQuestionSpeech(loadQuestionSpeech(index));
-    return await Promise.race([audio, new Promise(resolve => setTimeout(resolve, 3200))]);
+    return await decodeQuestionSpeech(loadQuestionSpeech(index));
   } finally {
     done?.();
   }
@@ -837,6 +845,8 @@ function setInterviewerState(state) {
 async function speakQuestion() {
   stopQuestionSpeech(false);
   const version = playbackVersion;
+  await unlockQuestionSpeech();
+  if (version !== playbackVersion) return;
   if (!speechContext || speechContext.state !== 'running') {
     showToast('Select Hear it again to play the question.', 'bad');
     return;
@@ -870,7 +880,7 @@ window.addEventListener('pagehide', () => stopQuestionSpeech());
 const resumePosition = Number(finishForm.dataset.position);
 if (readQuestions.checked) loadQuestionSpeech(resumePosition);
 readQuestions.addEventListener('change', () => {
-  if (readQuestions.checked) loadQuestionSpeech(resumePosition);
+  if (readQuestions.checked) loadQuestionSpeech(lobby.hidden ? current : resumePosition);
   else stopQuestionSpeech();
 });
 

@@ -181,7 +181,8 @@ public sealed partial class LocalTranscription(HttpClient http, IConfiguration c
     {
         var terms = EnglishTerm().Matches(question ?? "").Select(match => match.Value.TrimEnd('.'))
             .Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToArray();
-        return terms.Length == 0 ? null : string.Join(", ", terms);
+        var guidance = "اكتب الكلام العربي المحكي بالعربية كما قيل، وباللهجة نفسها. لا تترجمه إلى الإنجليزية ولا تحوّله إلى الفصحى. احتفظ بالكلمات والأسماء التقنية التي نُطقت بالإنجليزية بحروف لاتينية.";
+        return terms.Length == 0 ? guidance : $"{guidance} أسماء قد تظهر كما هي: {string.Join(", ", terms)}";
     }
 
     private static string NormalizeSpokenTerms(string transcript, string question) => SpokenArabicTechnicalTerm().Replace(transcript, match =>

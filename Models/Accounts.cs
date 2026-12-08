@@ -238,13 +238,26 @@ public class Accounts(Database database)
 
     public bool ResetPassword(PasswordResetVerification verification, string password)
     {
+        if (password.Length is < 8 or > 128) return false;
         using var connection = database.Open();
         using var command = Database.Command(connection, """
             UPDATE dbo.Users SET PasswordHash=@hash,PasswordResetSentAt=NULL,UpdatedAt=SYSUTCDATETIME()
             WHERE UserId=@id AND Email=@email AND IsActive=1 AND PasswordResetSentAt=@sentAt
+                AND PasswordResetSentAt>=DATEADD(hour,-1,SYSUTCDATETIME())
             """, ("@hash", passwords.HashPassword(verification.Email, password)),
             ("@id", verification.UserId), ("@email", verification.Email));
         command.Parameters.Add("@sentAt", System.Data.SqlDbType.DateTime2).Value = verification.SentAt;
         return command.ExecuteNonQuery() == 1;
+    }
+
+    public bool CanResetPassword(PasswordResetVerification verification)
+    {
+        using var connection = database.Open();
+        using var command = Database.Command(connection, """
+            SELECT 1 FROM dbo.Users WHERE UserId=@id AND Email=@email AND IsActive=1
+                AND PasswordResetSentAt=@sentAt AND PasswordResetSentAt>=DATEADD(hour,-1,SYSUTCDATETIME())
+            """, ("@id", verification.UserId), ("@email", verification.Email));
+        command.Parameters.Add("@sentAt", System.Data.SqlDbType.DateTime2).Value = verification.SentAt;
+        return command.ExecuteScalar() is int;
     }
 }

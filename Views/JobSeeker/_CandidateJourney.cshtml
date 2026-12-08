@@ -19,15 +19,15 @@
   };
   string Message(CandidateJourney journey)
   {
-    if (journey.Step == CandidateJourneyStep.Training && journey.PreviousScore is decimal && journey.LatestScore is decimal score && score < 75)
-      return T($"Your follow-up score was {score:0.#}%, below the 75% goal. Complete this new plan with different topics, then try again.",
-        $"نتيجتك في المقابلة الجديدة {score:0.#}%، وهي أقل من الهدف ٧٥٪. أكمل الخطة الجديدة بمواضيع مختلفة ثم أعد المقابلة.");
+    if (journey.Step == CandidateJourneyStep.Training && journey.PreviousScore is decimal && journey.LatestScore is decimal score && score < 50)
+      return T($"Your follow-up score was {score:0.#}%, below the 50% goal. Complete this new plan with different topics, then try again.",
+        $"نتيجتك في المقابلة الجديدة {score:0.#}%، وهي أقل من الهدف ٥٠٪. أكمل الخطة الجديدة بمواضيع مختلفة ثم أعد المقابلة.");
     return journey.Step switch
     {
       CandidateJourneyStep.Cv => T("Analyze a saved CV to start your preparation.", "حلّل سيرة محفوظة لتبدأ رحلة الاستعداد."),
       CandidateJourneyStep.Interview when journey.TrainingComplete => T("You completed 100% of your training. Take another interview to compare your results.", "أكملت ١٠٠٪ من التدريب. أعد المقابلة وقارن نتيجتك."),
       CandidateJourneyStep.Interview => T("Complete a practice interview with your analyzed CV.", "أكمل مقابلة تدريبية باستخدام سيرتك المحللة."),
-      CandidateJourneyStep.Apply => T("Your follow-up score is at least 75%. Expert sessions and job applications are unlocked.", "نتيجتك في المقابلة الجديدة ٧٥٪ أو أكثر. أصبح بإمكانك حجز خبير والتقديم للوظائف."),
+      CandidateJourneyStep.Apply => T("Your interview score is at least 50%. Expert sessions and job applications are unlocked.", "نتيجتك في المقابلة ٥٠٪ أو أكثر. أصبح بإمكانك حجز خبير والتقديم للوظائف."),
       _ => T("Complete every task in your current training plan.", "أكمل كل مهمة في خطتك التدريبية الحالية.")
     };
   }

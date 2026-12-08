@@ -29,7 +29,7 @@ public sealed partial class PracticeAi
                 "additionalProperties": false
               }
             },
-            "topics": {"type": "array", "items": {"type": "string", "enum": ["interview-basics", "self-introduction", "star", "technical", "sql", "delivery", "language-en", "cv", "job-search", "salary"]}}
+            "topics": {"type": "array", "items": {"type": "string"}}
           },
           "required": ["area", "sections", "topics"],
           "additionalProperties": false
@@ -38,7 +38,7 @@ public sealed partial class PracticeAi
 
     public async Task<CoachReply?> Coach(string question, string preference, string defaultLanguage,
         IReadOnlyList<CoachTurn> history, CoachCandidateProfile candidate, bool wantsVideo, IReadOnlyList<string> planVideoUrls,
-        CoachVideoSearch videoSearch, CancellationToken token, Func<CoachSection, string, Task>? onSection = null)
+        CoachVideoSearch videoSearch, OfficialResourceService officialResources, CancellationToken token, Func<CoachSection, string, Task>? onSection = null)
     {
         var safeQuestion = RemoveContactDetails(question);
         var language = ExplicitReplyLanguage(question) ?? DetectCoachLanguage(question.Split('\n', 2)[0]) ?? DetectCoachLanguage(question)
@@ -76,11 +76,19 @@ public sealed partial class PracticeAi
                 ResourceLanguage = language, VideoTopic = "interview-basics" };
         }
         var recent = history.TakeLast(6).ToArray();
+        var requestedTopic = LearningResources.Match(question);
+        var codingQuestion = requestedTopic is not null && requestedTopic.Id is not ("star" or "delivery" or "language-en" or "cv");
+        var requestedResource = !wantsVideo && (RequestsResource().IsMatch(question) || codingQuestion);
+        if (requestedResource && requestedTopic is null)
+            requestedTopic = recent.Reverse().Select(turn => LearningResources.Match(turn.Question)).FirstOrDefault(topic => topic is not null);
+        var reference = requestedResource && requestedTopic is not null ? await officialResources.Read(requestedTopic, token) : null;
         var candidateContext = candidate with
         {
             TargetRole = CoachProfileText(candidate.TargetRole, 100),
             ProfileSummary = CoachProfileText(candidate.ProfileSummary, 300),
             LatestPracticeRole = CoachProfileText(candidate.LatestPracticeRole, 100),
+            LatestWeaknesses = CoachProfileText(candidate.LatestWeaknesses, 1800),
+            CurrentTraining = CoachProfileText(candidate.CurrentTraining, 2400),
             LatestLanguageLevel = candidate.LatestLanguageLevel is "strong" or "developing" or "insufficient"
                 ? candidate.LatestLanguageLevel : null
         };
@@ -97,6 +105,8 @@ public sealed partial class PracticeAi
         var result = await ollama.Generate<CoachOutput>(CoachSchema, InterviewCoachPolicy.Answer, new
         {
             replyLanguage = language, question = safeQuestion, candidate = candidateContext, videoRequest = wantsVideo, videoLanguage,
+            supportedLearningTopics = LearningResources.TopicIds,
+            referenceSource = reference is null ? null : new { title = reference.Topic.Title, url = reference.Topic.Url, content = reference.Text[..Math.Min(8000, reference.Text.Length)] },
             priorVideoTopic = CoachVideoSearch.IsKnownTopic(priorVideo?.VideoTopic) ? priorVideo!.VideoTopic : null,
             history = recent.Select(turn => new
             {
@@ -104,7 +114,15 @@ public sealed partial class PracticeAi
                 answer = Limit(RemoveContactDetails(turn.Answer), 1_600)
             })
         }, token, outputBudget: 1_650, timeoutSeconds: 105, preferredModel: ollama.CoachModel,
-            onProgress: onSection is null ? null : StreamCompletedSections);
+            onProgress: onSection is null || reference is not null ? null : StreamCompletedSections);
+        if (reference is not null && result is not null)
+        {
+            result = await ollama.Generate<CoachOutput>(CoachSchema,
+                InterviewCoachPolicy.Answer + "\nFact-check and correct the draft against referenceSource before replying. Preserve accurate sample answers. Correct any false analogy or unsupported claim. In SQL, LEFT JOIN is not UNION; unmatched right-side columns are NULL and joins can preserve duplicates. Return the corrected final reply only using the schema.",
+                new { replyLanguage = language, question = safeQuestion, draft = result.Value.Output,
+                    referenceSource = reference.Text, supportedLearningTopics = LearningResources.TopicIds },
+                token, outputBudget: 1650, timeoutSeconds: 70, preferredModel: ollama.EvaluationModel);
+        }
         var area = result?.Output.Area;
         if (area is "about" or "clarify" or "outside") return CoachScopeReply(area, language);
         if (!IsCareerArea(area)) return null;
@@ -115,7 +133,7 @@ public sealed partial class PracticeAi
         var topics = result?.Output.Topics ?? [];
         if (wantsVideo)
         {
-            var videoTopics = CoachVideoSearch.IsKnownTopic(priorVideo?.VideoTopic) ? [priorVideo!.VideoTopic!]
+            var videoTopics = requestedTopic is not null ? [requestedTopic.Id] : CoachVideoSearch.IsKnownTopic(priorVideo?.VideoTopic) ? [priorVideo!.VideoTopic!]
                 : topics.Where(CoachVideoSearch.IsKnownTopic).ToArray();
             if (videoTopics.Length == 0) videoTopics = [area == "cv" ? "cv" : area == "job_search" ? "job-search" : "interview-basics"];
             var seenUrls = history.SelectMany(turn => (turn.VideoUrls ?? []).Take(3)).Concat(planVideoUrls);
@@ -123,17 +141,32 @@ public sealed partial class PracticeAi
             if (videos.Videos.Count == 0)
             {
                 var fallback = language == "ar"
-                    ? "هذا رابط بحث عن فيديوهات مناسبة للموضوع واللغة اللي طلبتها."
-                    : "Use this search link to find videos for the topic and language you requested.";
+                    ? "ما لقيت فيديو متحقق مطابق للموضوع واللغة. الرابط التالي للبحث، وليس توصية بفيديو محدّد."
+                    : "No verified video matched the topic and language. The following link is a search, not a recommendation of a specific video.";
                 sections = [.. sections, new CoachSection(language == "ar" ? "البحث عن فيديو" : "Find a video", [fallback])];
                 answer = CoachPlainText(sections);
             }
-            return new(answer, language, videos.Videos, sections, videos.SearchUrl, videoLanguage, videoTopics[0]);
+            var videoResources = videos.Videos.ToList();
+            if (requestedTopic is not null && await officialResources.Read(requestedTopic, token) is not null)
+                videoResources.Add(LearningResources.Resource(requestedTopic, language));
+            return new(answer, language, videoResources, sections, videos.SearchUrl, videoLanguage, videoTopics[0]);
         }
 
-        var resources = (area is "interview" or "training" && RequestsResource().IsMatch(question) ? topics : [])
-            .Where(topic => topic is "star" or "technical" or "delivery" or "language-en")
-            .Distinct().Take(3).Select(topic => TrainingSchedule.Video(topic, language)).OfType<TrainingVideo>().ToArray();
+        var resources = new List<TrainingVideo>();
+        if (requestedResource)
+        {
+            var matches = requestedTopic is not null ? new[] { requestedTopic.Id } : topics.Where(LearningResources.IsKnown).Take(2);
+            foreach (var id in matches.Distinct())
+                if (LearningResources.ById(id) is { } topic && await officialResources.Read(topic, token) is not null)
+                    resources.Add(LearningResources.Resource(topic, language));
+            if (resources.Count == 0)
+            {
+                sections = [.. sections, new CoachSection(language == "ar" ? "مصدر التعلّم" : "Learning source",
+                    [language == "ar" ? "ما قدرت أتحقق من درس مطابق لهالطلب. لمواضيع الكود بنستخدم W3Schools؛ حدّد اسم الأداة والمفهوم حتى نختار درس مرتبط فيهم."
+                        : "I could not verify a matching lesson. Coding resources use W3Schools; specify the tool and concept to find a relevant lesson."] )];
+                answer = CoachPlainText(sections);
+            }
+        }
         return new(answer, language, resources, sections);
     }
 
@@ -267,7 +300,7 @@ public sealed partial class PracticeAi
     [GeneratedRegex(@"(?:\b(?:answer|reply|respond|explain)\s+(?:me\s+)?in\s+|(?:جاوبني|ردّ?|اشرحلي)\s+)(?:(?<arabic>Arabic|بالعربي(?:ة)?)|English|بال[إأا]نجليزي(?:ة)?)", RegexOptions.IgnoreCase)]
     private static partial Regex ReplyLanguageMention();
 
-    [GeneratedRegex(@"(?:videos?|links?|resources?|guides?|youtube)\b|فيديو|يوتيوب|روابط|رابط|مصادر|شاهد|أحضر|احضر|اتفرج|دليل", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:videos?|links?|resources?|guides?|documentation|documents?|docs?|references?|youtube)\b|فيديو|يوتيوب|روابط|رابط|مصادر|شاهد|أحضر|احضر|اتفرج|دليل|توثيق|وثائق|دكيومنت|دوكيومنت|مصدر|مرجع", RegexOptions.IgnoreCase)]
     private static partial Regex RequestsResource();
 
     [GeneratedRegex(@"(?:https?://|www\.)\S+", RegexOptions.IgnoreCase)]

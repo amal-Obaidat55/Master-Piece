@@ -176,27 +176,37 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
     }
 
     [HttpGet("reset-password")]
+    [EnableRateLimiting("authentication")]
     public IActionResult ResetPassword(string? token)
     {
-        Response.Headers.CacheControl = "no-store";
-        return emailDelivery.ReadPasswordReset(token) is null
-            ? Notice(Text("This password reset link is expired or already used. Request a new one.", "انتهى رابط إعادة تعيين كلمة المرور أو استُخدم. اطلب رابطاً جديداً."))
-            : View("~/Views/JobSeeker/reset-password.cshtml", token);
+        var verification = emailDelivery.ReadPasswordReset(token);
+        return ResetPage(verification is not null && accounts.CanResetPassword(verification)
+            ? new PasswordResetPage(token, Valid: true) : new PasswordResetPage());
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting("authentication")]
     public IActionResult ApplyPasswordReset(string? token, string? password, string? confirmPassword)
     {
-        Response.Headers.CacheControl = "no-store";
         var verification = emailDelivery.ReadPasswordReset(token);
-        if (verification is null) return Notice(Text("This password reset link is expired or already used. Request a new one.", "انتهى رابط إعادة تعيين كلمة المرور أو استُخدم. اطلب رابطاً جديداً."));
+        if (verification is null || !accounts.CanResetPassword(verification)) return ResetPage(new());
         if (password is null || password.Length is < 8 or > 128 || password != confirmPassword)
         {
-            TempData["AuthError"] = Text("Use 8–128 characters and make sure both passwords match.", "استخدم كلمة مرور من ٨ إلى ١٢٨ حرفاً وتأكد من تطابق الحقلين.");
-            return View("~/Views/JobSeeker/reset-password.cshtml", token);
+            return ResetPage(new(token, Valid: true, Error: Text("Use 8–128 characters and make sure both passwords match.", "استخدم كلمة مرور من ٨ إلى ١٢٨ حرفاً وتأكد من تطابق الحقلين.")));
         }
-        if (!accounts.ResetPassword(verification, password)) return Notice(Text("This password reset link is expired or already used. Request a new one.", "انتهى رابط إعادة تعيين كلمة المرور أو استُخدم. اطلب رابطاً جديداً."));
-        return Notice(Text("Your password has been changed. You can now log in.", "تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن."));
+        if (!accounts.ResetPassword(verification, password)) return ResetPage(new());
+        return RedirectToAction(nameof(PasswordResetComplete));
+    }
+
+    [HttpGet("reset-password/complete")]
+    public IActionResult PasswordResetComplete() => ResetPage(new(Completed: true));
+
+    private IActionResult ResetPage(PasswordResetPage model)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+        return View("~/Views/JobSeeker/reset-password.cshtml", model);
     }
 
     private static string EmailCard(string name, string heading, string copy, string button, string link, string footnote)

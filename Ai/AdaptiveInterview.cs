@@ -7,38 +7,59 @@ namespace SpeakUp.Ai;
 
 public sealed partial class PracticeAi
 {
-    public async Task<PracticeQuestion?> GuideNextQuestion(PracticeRoom room, int index, string answer, CancellationToken token)
+    public async Task<PracticeQuestion?> GuideNextQuestion(PracticeRoom room, int index, string answer, string? cv,
+        CancellationToken token)
     {
         var current = room.Questions[index];
         var next = room.Questions[index + 1];
         var sample = Limit(Whitespace().Replace(CoachUrl().Replace(RemoveContactDetails(answer), ""), " ").Trim(), 1_800);
-        var arabic = UiLanguage.IsArabic(room.Settings.LanguageId);
-        var needsHelp = ExplicitUncertainty().IsMatch(sample);
-        if (!needsHelp)
+        if (sample.Length < 8) return null;
+        var setup = room.Settings;
+        var arabic = UiLanguage.IsArabic(setup.LanguageId);
+        var sources = ResumeSources(setup, cv);
+        var hasUncertainty = ExplicitUncertainty().IsMatch(sample);
+        var instructions = DocumentRule + (arabic ? """
+            أنت محاور مقابلات. اكتب سؤال متابعة واحداً فقط، بالعربية المحكية الطبيعية وبنفس نبرة الخطة، بناءً على السؤال السابق وإجابة المرشح الفعلية.
+            إذا ذكر المرشح تجربة أو قراراً أو تحدياً أو نتيجة، اسأله عن تفصيل جديد محدد فيها. وإذا قال إنه لا يعرف أو كانت إجابته خارج الموضوع، بسّط السؤال التالي واطلب خطوة واحدة أو مثالاً صغيراً.
+            حافظ على موضوع السؤال المخطط ومستوى المرشح وصعوبة الجلسة؛ لا ترفع المستوى ولا تغيّر نوع المقابلة بسبب إجابة واحدة. نوع HR يقتصر على السلوك والدافع والتواصل والعمل مع الآخرين، والتقني يقتصر على أسئلة تقنية، والخاص بالوظيفة يلتزم بمتطلبات الوظيفة. العام يختار زاوية مناسبة ولا يكرر السؤال السابق.
+            استخدم السيرة والوصف وإعلان LinkedIn المتاح عند صلتها بالإجابة. لا تنقل جملة طويلة من السيرة حرفياً، ولا تضع اقتباساً إنجليزياً داخل سؤال عربي؛ اذكر اسم المشروع أو الأداة فقط عند الحاجة، واتركه بلغته الأصلية. إذا كان التفريغ غير واضح، لا تستنتج تفاصيل واسأل سؤال توضيح بسيطاً ضمن نفس المستوى.
+            اكتب تلميحاً قصيراً بالعربية، وcategory من الفئات المحددة. resumeRef رقم موضوع من القائمة أو 0 عند عدم استخدام موضوع منها.
+            """ : """
+            You are an interview coach. Write exactly one follow-up question, directly in the selected language, based on the previous question and the candidate's actual answer.
+            If the candidate described an experience, decision, challenge, or outcome, ask for one new and specific detail. If they explicitly do not know or their answer is off topic, simplify the next question and ask for one small step or example.
+            Follow the selected interview type, candidate level, and difficulty. HR is limited to behavior, motivation, communication, and teamwork; technical is limited to technical questions; job-specific must follow the role requirements. General chooses a relevant angle and avoids repeating the previous question.
+            Use relevant CV, job description, and accessible LinkedIn posting context. Do not invent details. Preserve tool and project names exactly. Write directly in the selected language without translation.
+            Include a short hint in the selected language and a category from the allowed list. resumeRef is a topic ID from the list or 0 if none is used.
+            """) + "\n" + QuestionTypeGuidance(setup.TypeId, arabic) + "\n" +
+            QuestionLevelGuidance(setup.LevelId, setup.DifficultyId, arabic);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(28));
+        try
         {
-            var assessment = await ollama.Generate<AnswerGuidance>(AnswerGuidanceSchema, DocumentRule + """
-                Decide whether the candidate would benefit from a simpler next question. Return needsHelp=true only if this
-                answer is materially off topic, explicitly says they cannot answer, or misses the central thing the question
-                asked for. A concise direct technical answer can be sufficient. A long answer can still be irrelevant.
-                Do not judge accent, pauses, language fluency, length, confidence, or personal traits. Ignore possible
-                transcription mistakes when the core meaning is clear. If uncertain, return false. Do not write a question.
-                """, new { question = current.Text, answer = sample }, token, outputBudget: 50, timeoutSeconds: 15,
-                preferredModel: ollama.InterviewModel);
-            needsHelp = assessment?.Output.NeedsHelp == true;
+            var generated = await ollama.Generate<QuestionSet>(QuestionSchema, instructions, new
+            {
+                role = RemoveContactDetails(setup.JobTitle), type = setup.TypeId,
+                seniority = ExperienceLevel(setup.LevelId), difficulty = DifficultyLevel(setup.DifficultyId),
+                language = InterviewLanguage(setup.LanguageId), focus = RemoveContactDetails(setup.Focus),
+                jobDescription = RemoveContactDetails(setup.JobDescription), employerResearch = setup.EmployerResearch?.InterviewContext,
+                resumeTopics = sources.Select((topic, sourceIndex) => new { id = sourceIndex + 1, topic }),
+                previousQuestion = current.Text, plannedQuestion = next.Text,
+                answer = sample, needsSimplification = hasUncertainty,
+                recentQuestions = room.Questions.Take(index + 1).Select(item => item.Text).TakeLast(4)
+            }, timeout.Token, outputBudget: 420, timeoutSeconds: 25, preferredModel: ollama.InterviewModel);
+            var candidate = generated?.Output.Questions?.FirstOrDefault();
+            var text = candidate?.Text?.Trim();
+            var hint = candidate?.Hint?.Trim();
+            if (!ValidText(text, 500) || !ValidText(hint, 300) || !MatchesInterviewLanguage(setup.LanguageId, text!, hint!) ||
+                !IsQuestionCategoryAllowed(setup.TypeId, candidate!.Category) ||
+                room.Questions.Take(index + 1).Any(item => item.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return null;
+            var anchor = candidate.ResumeRef >= 1 && candidate.ResumeRef <= sources.Length ? sources[candidate.ResumeRef - 1] : null;
+            return next with { BankId = null, Text = text!, Hint = hint, ResumeAnchor = anchor, Adapted = true };
         }
-
-        if (!needsHelp) return null;
-        var reassurance = arabic ? "لا تقلق، خلّينا ناخذها خطوة خطوة." : "No worries. Let’s take it one step at a time.";
-        var hint = arabic ? "يكفي مثال واحد. ابدأ بخطوة عملتها أو بشيء تعلّمته." : "One example is enough. Start with one action you took or something you learned.";
-        var simpler = next.ResumeAnchor is { Length: > 0 } anchor
-            ? arabic ? $"في سيرتك ذكرت «{anchor}». احكيلي عن مرة واحدة اشتغلت فيها على هالنقطة أو تعلّمتها؟"
-                : $"Your CV mentions “{anchor}”. Can you give one example of working on or learning about it?"
-            : next.Text;
-        var guided = $"{reassurance} {simpler}";
-        if (room.Questions.Take(index + 1).Any(question => question.Text.Equals(guided, StringComparison.OrdinalIgnoreCase)))
-            guided = $"{reassurance} {next.Text}";
-        if (guided.Length > 500) return next with { Hint = $"{reassurance} {hint}" };
-        return next with { BankId = null, Text = guided, Hint = hint };
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     internal static IReadOnlyList<PracticeQuestion> ResumeQuestionPlan(PracticeSetup setup, string? cv) =>
@@ -49,28 +70,76 @@ public sealed partial class PracticeAi
         if (!(UiLanguage.IsArabic(setup.LanguageId) || (setup.LanguageId ?? "en").Split('-', 2)[0].Equals("en", StringComparison.OrdinalIgnoreCase)))
             return [];
         var arabic = UiLanguage.IsArabic(setup.LanguageId);
-        var technical = setup.TypeId == "technical";
+        var type = setup.TypeId ?? "general";
         var questions = new List<PracticeQuestion>();
-        for (var angle = 0; angle < 7; angle++)
-            foreach (var anchor in sources)
+        foreach (var angle in Enumerable.Range(0, 7).OrderBy(_ => Random.Shared.Next()))
+            foreach (var anchor in sources.OrderBy(_ => Random.Shared.Next()))
             {
-                var detail = (angle, arabic, technical) switch
+                var detail = (type, angle, arabic) switch
                 {
-                    (0, true, true) => "اشرح خطوة فنية عملتها أو جرّبتها، وليش اخترت هالطريقة؟",
-                    (0, false, true) => "Describe one technical step you took or tried and why you chose that approach.",
-                    (0, true, _) => "احكيلي عن مثال يبيّن دورك الشخصي بهالنقطة؟",
-                    (0, false, _) => "Give an example that shows your personal contribution in this area.",
-                    (1, true, _) => "شو أصعب تحدّي واجهته في هالتجربة أو أثناء تعلّمها، وكيف تعاملت معه؟",
-                    (1, false, _) => "What was the toughest challenge you encountered working on or learning this, and how did you handle it?",
-                    (2, true, _) => "كيف بتعرف إن شغلك بهالنقطة أعطى النتيجة المطلوبة؟",
-                    (2, false, _) => "How would you check whether your work in this area achieved the intended outcome?",
-                    (3, true, _) => "لو رجعت تبدأ من جديد، شو قرار واحد بتغيّره وليش؟",
-                    (3, false, _) => "If you started again, what is one decision you would change and why?",
-                    (4, true, _) => "كيف ممكن تستخدم هالمعرفة عشان تحل مشكلة بالدور اللي بتقدّم عليه؟",
-                    (4, false, _) => "How could you use this experience or knowledge to solve a problem in the role you are applying for?",
-                    (5, true, _) => "كيف بتشرح أهم قرار اتخذته بهالنقطة لشخص جديد على الفريق؟",
-                    (5, false, _) => "How would you explain an important decision in this area to a new teammate?",
-                    (_, true, _) => "شو الشي اللي حاب تطوّره بعد بهالنقطة، وكيف رح تتمرّن عليه؟",
+                    ("technical", 0, true) => "اشرح خطوة فنية عملتها أو جرّبتها، وليش اخترت هالطريقة؟",
+                    ("technical", 0, false) => "Describe one technical step you took or tried and why you chose that approach.",
+                    ("technical", 1, true) => "شو أصعب تحدّي تقني واجهك هون، وكيف وصلت لسببه؟",
+                    ("technical", 1, false) => "What was the toughest technical challenge here, and how did you find its cause?",
+                    ("technical", 2, true) => "كيف اختبرت هالحل وتأكدت إنه أعطى النتيجة المطلوبة؟",
+                    ("technical", 2, false) => "How did you test this solution and confirm it achieved the intended result?",
+                    ("technical", 3, true) => "شو خيار تقني ثاني فكرت فيه، وليش فضّلت قرارك؟",
+                    ("technical", 3, false) => "What other technical option did you consider, and why did you prefer your choice?",
+                    ("technical", 4, true) => "كيف ممكن تطوّر هالحل إذا زاد حجم الاستخدام أو البيانات؟",
+                    ("technical", 4, false) => "How could you evolve this solution if usage or data volume increased?",
+                    ("technical", 5, true) => "كيف بتشرح هالقرار التقني لزميل جديد على الفريق؟",
+                    ("technical", 5, false) => "How would you explain this technical decision to a new teammate?",
+                    ("technical", _, true) => "أي جانب تقني بهالنقطة حاب تتعمق فيه أكثر، وليش؟",
+                    ("technical", _, false) => "Which technical aspect of this area would you like to explore further, and why?",
+                    ("behavioral", 0, true) => "احكيلي عن مرة تعاونت فيها مع غيرك لتحقيق نتيجة بهالنقطة. شو كان دورك؟",
+                    ("behavioral", 0, false) => "Tell me about a time you worked with others toward an outcome in this area. What was your part?",
+                    ("behavioral", 1, true) => "شو موقف صعب صار معك بهالتجربة، وكيف تعاملت مع الناس اللي كانوا معك؟",
+                    ("behavioral", 1, false) => "What difficult situation came up in this experience, and how did you work with the people involved?",
+                    ("behavioral", 2, true) => "احكيلي عن ملاحظة أو خطأ بهالنقطة، وشو غيّرت بعده؟",
+                    ("behavioral", 2, false) => "Tell me about feedback or a mistake in this area and what you changed afterward.",
+                    ("behavioral", 3, true) => "كيف بتتصرف إذا اختلفت أولويات الفريق حول هالنقطة؟",
+                    ("behavioral", 3, false) => "How would you respond if the team disagreed on priorities in this area?",
+                    ("behavioral", 4, true) => "شو تعلمت من هالتجربة وبتستخدمه لو تكررت؟",
+                    ("behavioral", 4, false) => "What did you learn from this experience that you would use if it happened again?",
+                    ("behavioral", 5, true) => "كيف شرحت مساهمتك بهالشغل لشخص ما كان متابع التفاصيل؟",
+                    ("behavioral", 5, false) => "How did you explain your contribution to someone who had not followed the details?",
+                    ("behavioral", _, true) => "أي مهارة تعامل أو تواصل طورتها من خلال هالتجربة؟",
+                    ("behavioral", _, false) => "Which people or communication skill did you develop through this experience?",
+                    ("job_specific", 0, true) => "أي جزء من مسؤوليات الدور ممكن تستفيد فيه من هالتجربة؟",
+                    ("job_specific", 0, false) => "Which responsibility in this role could benefit from this experience?",
+                    ("job_specific", 1, true) => "كيف بتطبّق هالخبرة على متطلب واضح بالإعلان؟",
+                    ("job_specific", 1, false) => "How would you apply this experience to a specific requirement in the posting?",
+                    ("job_specific", 2, true) => "شو النتيجة اللي بتسعى تحققها لو استخدمت هالخبرة بأول مشروع إلك؟",
+                    ("job_specific", 2, false) => "What outcome would you aim for if you used this experience on your first project?",
+                    ("job_specific", _, true) => "شو بدك تعرف عن احتياج الفريق قبل ما تستخدم هالخبرة بهذا الدور؟",
+                    ("job_specific", _, false) => "What would you need to learn about the team before applying this experience in the role?",
+                    ("general", 0, true) => "احكيلي عن موقف تعاونت فيه مع فريق، وشو كان إسهامك؟",
+                    ("general", 0, false) => "Tell me about a time you worked with a team and what you contributed.",
+                    ("general", 1, true) => "اشرح قراراً تقنياً أخذته بهالتجربة، وكيف اختبرت نتيجته؟",
+                    ("general", 1, false) => "Explain a technical decision you made in this experience and how you tested its result.",
+                    ("general", 2, true) => "كيف ممكن تربط هالنقطة بمسؤولية أساسية في الدور؟",
+                    ("general", 2, false) => "How could you connect this area to a core responsibility in the role?",
+                    ("general", 3, true) => "احكيلي عن تحدّي واجهته بهالموضوع وكيف تعاملت معه.",
+                    ("general", 3, false) => "Tell me about a challenge you faced in this area and how you handled it.",
+                    ("general", 4, true) => "شو مفاضلة أو جانب تقني مهم انتبهت له بهالتجربة؟",
+                    ("general", 4, false) => "What trade-off or technical detail mattered in this experience?",
+                    ("general", 5, true) => "كيف بتشرح أهمية هالنقطة لشخص جديد على فريقك؟",
+                    ("general", 5, false) => "How would you explain why this area matters to a new teammate?",
+                    ("general", _, true) => "شو حاب تطور بهالنقطة، وكيف رح يفيدك بالدور؟",
+                    ("general", _, false) => "What would you improve in this area, and how would that help you in the role?",
+                    (_, 0, true) => "احكيلي عن مثال يبيّن دورك الشخصي بهالنقطة؟",
+                    (_, 0, false) => "Give an example that shows your personal contribution in this area.",
+                    (_, 1, true) => "شو أصعب تحدّي واجهته في هالتجربة أو أثناء تعلّمها، وكيف تعاملت معه؟",
+                    (_, 1, false) => "What was the toughest challenge you encountered working on or learning this, and how did you handle it?",
+                    (_, 2, true) => "كيف بتعرف إن شغلك بهالنقطة أعطى النتيجة المطلوبة؟",
+                    (_, 2, false) => "How would you check whether your work in this area achieved the intended outcome?",
+                    (_, 3, true) => "لو رجعت تبدأ من جديد، شو قرار واحد بتغيّره وليش؟",
+                    (_, 3, false) => "If you started again, what is one decision you would change and why?",
+                    (_, 4, true) => "كيف ممكن تستخدم هالمعرفة عشان تحل مشكلة بالدور اللي بتقدّم عليه؟",
+                    (_, 4, false) => "How could you use this experience or knowledge to solve a problem in the role you are applying for?",
+                    (_, 5, true) => "كيف بتشرح أهم قرار اتخذته بهالنقطة لشخص جديد على الفريق؟",
+                    (_, 5, false) => "How would you explain an important decision in this area to a new teammate?",
+                    (_, _, true) => "شو الشي اللي حاب تطوّره بعد بهالنقطة، وكيف رح تتمرّن عليه؟",
                     _ => "What would you like to improve in this area and how would you practice it?"
                 };
                 var text = arabic ? $"ذكرت في سيرتك «{anchor}». {detail}" : $"Your CV mentions “{anchor}”. {detail}";
@@ -146,38 +215,20 @@ public sealed partial class PracticeAi
         var summary = arabic ? "هذه مراجعة محلية لأجزاء STAR الظاهرة في الإجابات." : "This local review highlights observable STAR cues in your answers.";
         var next = arabic ? "أعد إجابة واحدة بمثال محدد ونتيجة واضحة." : "Rehearse one answer with a specific example and a measurable or observable outcome.";
         var delivery = arabic ? "سجّل إجابة دقيقة واحدة وراجع وضوحها وتسلسلها." : "Record a one-minute answer and check whether your action and outcome are easy to follow.";
-        var previous = string.Join(" ", previousTrainingTopics ?? []).ToLowerInvariant();
-        (string Marker, TrainingExercise Exercise)[] topics;
-        if (arabic)
-            topics =
-            [
-                ("المفاضلة", new("اشرح مفاضلة في قرار مهني", "اختر قراراً اتخذته في مشروع واشرح البدائل والسبب والنتيجة.", 1, "technical")),
-                ("متطلبات", new("اربط مهارة بمتطلب وظيفي جديد", "اختر متطلباً من الوظيفة واذكر مثالاً محدداً يثبت استخدامك لهذه المهارة.", 2, "star")),
-                ("النتيجة بالأرقام", new("لخّص نتيجة قابلة للقياس", "تدرّب على وصف الأثر في جملتين مع دليل أو رقم تستطيع التحقق منه.", 3, "delivery")),
-                ("سؤال غير متوقع", new("تعامل مع سؤال غير متوقع", "تدرّب على طلب توضيح السؤال ثم بناء إجابة قصيرة ومنظمة.", 4, "delivery")),
-                ("سؤالاً للجهة", new("حضّر سؤالاً محدداً للجهة", "اكتب سؤالاً واحداً عن مسؤوليات الدور أو طريقة قياس النجاح.", 5, "star"))
-            ];
-        else
-            topics =
-            [
-                ("trade-off", new("Explain a project trade-off", "Choose a project decision and explain the options, why you chose one, and its outcome.", 1, "technical")),
-                ("job requirement", new("Connect a skill to a new job requirement", "Pick one requirement from the role and give a specific example that proves your skill.", 2, "star")),
-                ("measurable result", new("Summarize a measurable result", "Practice describing impact in two sentences with evidence or a number you can verify.", 3, "delivery")),
-                ("unexpected question", new("Handle an unexpected question", "Practice asking for clarification and then building a short, structured answer.", 4, "delivery")),
-                ("question for the employer", new("Prepare a focused question for the employer", "Write one question about the role's responsibilities or how success is measured.", 5, "star"))
-            ];
-        var training = topics.Where(item => !previous.Contains(item.Marker, StringComparison.OrdinalIgnoreCase)
-                && !previous.Contains(item.Exercise.Title, StringComparison.OrdinalIgnoreCase))
-            .Select(item => item.Exercise).Take(2).ToArray();
-        if (training.Length < 2)
-            training = topics.Skip((previousTrainingTopics?.Count ?? 0) % topics.Length).Take(2).Select(item => item.Exercise).ToArray();
+        var training = room.Questions.Select((question, index) => (question, index))
+            .Where(item => InterviewStar.Applies(room.Interview.Type, item.question.Text) &&
+                !string.IsNullOrWhiteSpace(answers[item.index].Text ?? transcripts[item.index]) &&
+                (reviewed[item.index].Action is null || reviewed[item.index].Result is null))
+            .Take(2).Select(item => new TrainingExercise(
+                arabic ? "رتّب مثال إجابتك بطريقة STAR" : "Structure your example with STAR",
+                arabic ? "أعد إجابة السؤال بموقف حقيقي، ووضّح دورك وخطواتك والنتيجة دون اختراع تفاصيل."
+                    : "Rework this answer using a real situation, your own actions and an observable outcome without inventing facts.",
+                1, "star", SourceQuestion: item.index + 1,
+                Evidence: Limit(answers[item.index].Text ?? transcripts[item.index]!, 120),
+                SuccessCriteria: arabic ? "يقدر المستمع يحدد الموقف ودورك وإجراءك والنتيجة من إجابتك."
+                    : "A listener can identify the situation, your responsibility, action and result.")).ToArray();
         return new(null, reviewed, [], summary, [], [next], [delivery],
             training);
     }
 
-    private sealed record AnswerGuidance(bool NeedsHelp);
-
-    private static readonly JsonElement AnswerGuidanceSchema = JsonSerializer.Deserialize<JsonElement>("""
-        {"type":"object","additionalProperties":false,"required":["needsHelp"],"properties":{"needsHelp":{"type":"boolean"}}}
-        """);
 }

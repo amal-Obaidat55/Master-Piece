@@ -42,7 +42,7 @@ public static class WorkspaceAccess
                 => "/job seeker/cv-analyzer.html",
             "/job seeker/save-profile" or "/job seeker/save-preferences" or "/job seeker/change-password"
                 or "/job seeker/delete-account" or "/job seeker/save-avatar" or "/job seeker/export-profile" => "/job seeker/profile.html",
-            "/job seeker/training-status" or "/job seeker/training-quiz" => "/job seeker/ai-training-plan.html",
+            "/job seeker/training-status" or "/job seeker/training-quiz" or "/job seeker/prepare-training-quiz" => "/job seeker/ai-training-plan.html",
             "/job seeker/interview-coach" => "/job seeker/interview-coach.html",
             "/job seeker/review-coaching" => "/job seeker/session-details.html",
             "/job seeker/confirm-coaching" => "/job seeker/booking-confirmation.html",

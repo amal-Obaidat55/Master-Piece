@@ -20,7 +20,7 @@ public partial class JobSeekerController
     [HttpPost("interview-coach")]
     [RequestSizeLimit(200_000)]
     public async Task<IActionResult> AskInterviewCoach([FromBody] CoachRequest? request,
-        [FromServices] CoachVideoSearch videoSearch, CancellationToken token)
+        [FromServices] CoachVideoSearch videoSearch, [FromServices] OfficialResourceService officialResources, CancellationToken token)
     {
         if (UserId <= 0) return Challenge();
         if (!ModelState.IsValid || request is null || request.Language is not ("auto" or "ar" or "en") ||
@@ -36,7 +36,7 @@ public partial class JobSeekerController
         var planUrls = wantsVideo ? seeker.CoachTrainingVideoUrls(UserId, preference) : [];
         var stream = Request.GetTypedHeaders().Accept?.Any(type => type.MediaType.Equals(CoachStreamType, StringComparison.OrdinalIgnoreCase)) == true;
         if (stream) HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
-        var reply = await ai.Coach(question.Trim(), request.Language, preference, history, candidate, wantsVideo, planUrls, videoSearch, token,
+        var reply = await ai.Coach(question.Trim(), request.Language, preference, history, candidate, wantsVideo, planUrls, videoSearch, officialResources, token,
             stream ? (section, language) => Send(new { type = "section", section, language }) : null);
         if (reply is null && !Response.HasStarted) return StatusCode(StatusCodes.Status503ServiceUnavailable);
         if (!stream) return Json(reply);

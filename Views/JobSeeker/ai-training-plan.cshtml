@@ -197,19 +197,29 @@
             <div class="timeline">
               @foreach (var item in tasks)
               {
-                var quiz = TrainingQuiz.For(item, preferredLanguage);
-                var video = quiz.Resource;
-                var resourceArabic = quiz.Language == "ar";
+                var topics = LearningResources.ForTaskTopics(item);
+                var resources = topics.Where(topic => topic.Available).Select(topic => LearningResources.Resource(topic, preferredLanguage)).ToArray();
+                var canQuiz = topics.Length > 0 && topics.All(topic => topic.Available);
+                var quizLanguage = UiLanguage.IsArabic(item.Language ?? preferredLanguage) ? "ar" : "en";
                 <article class="training-day" id="training-task-@item.Id">
                   <div class="day-bubble">@(item.Due?.ToString("dd MMM", culture) ?? "—")</div>
                   <div>
                     @if (item.Category is "Language practice" or "Speaking practice") { <p class="eyebrow">@item.Category</p> }
-                    <strong>@item.Title</strong><p>@item.Description</p>
-                    <p lang="@quiz.Language" dir="@(resourceArabic ? "rtl" : "ltr")" translate="no">
-                      <a class="link" href="@video.Url" target="_blank" rel="noopener noreferrer">@video.Title</a>
-                      @if (video.Guide is not null)
-                      { <span> · </span><a class="link" href="@video.Guide" target="_blank" rel="noopener noreferrer">@(resourceArabic ? "اقرأ الدليل" : "Read the guide")</a> }
+                    <strong>@item.Title</strong>
+                    @if (item.RelatedTasks is { Count: > 0 } related)
+                    {
+                      <p class="small muted">@T("Study each lesson once, then take one quiz covering these goals:", "ادرس كل رابط مرة واحدة، وبعدها اختبار واحد يغطي هاي النقاط:")</p>
+                      <ul>@foreach (var goal in related) { <li><strong>@goal.Title</strong><p>@goal.Description</p></li> }</ul>
+                    }
+                    else { <p>@item.Description</p> }
+                    @foreach (var video in resources)
+                    {
+                    <p lang="en" dir="ltr" translate="no">
+                      <a class="link" href="@video.Url" target="_blank" rel="noopener noreferrer" data-training-resource>@video.Title</a>
                     </p>
+                    <p class="small muted">@video.Reason</p>
+                    }
+                    @if (!canQuiz) { <p class="small muted">@T("A matching lesson for this skill is not available yet. A coding quiz requires a relevant W3Schools lesson.", "لا يوجد حاليًا درس مطابق لكل مهارات هذه المهمة. اختبار الكود يحتاج درس W3Schools مرتبط بنفس المهارة.")</p> }
                     @if (selected?.HasReport == true) { <a href="report.html?interview=@item.InterviewId" class="link">Review</a> }
                     else { <a href="interview-setup.html" class="link">Practice</a> }
                   </div>
@@ -223,25 +233,8 @@
                       <option value="in_progress" selected="@(item.Status == "in_progress")">In progress</option>
                       <option value="completed" selected="@(item.Status == "completed")" disabled>Done</option>
                     </select><noscript><button class="link" type="submit">Save</button></noscript>
-                    <button class="btn btnOutline btn--sm" type="button" data-training-quiz-open hidden translate="no">@T("Take quiz", "ابدأ الاختبار")</button>
+                    <button class="btn btnOutline btn--sm" type="button" data-training-quiz-open data-quiz-language="@quizLanguage" disabled="@(!canQuiz)" hidden translate="no">@T("Take quiz", "ابدأ الاختبار")</button>
                   </form>
-                  <template data-training-quiz="@quiz.Language" translate="no">
-                    <p><a class="link" href="@quiz.SourceUrl" target="_blank" rel="noopener noreferrer">@(resourceArabic ? "راجع مصدر المهمة" : "Review the lesson source")</a></p>
-                    @for (var questionIndex = 0; questionIndex < quiz.Questions.Count; questionIndex++)
-                    {
-                      var question = quiz.Questions[questionIndex];
-                      <fieldset class="training-quiz__question">
-                        <legend>@(questionIndex + 1). @question.Text</legend>
-                        @for (var choiceIndex = 0; choiceIndex < question.Choices.Count; choiceIndex++)
-                        {
-                          <label class="training-quiz__choice">
-                            <input type="radio" name="answers[@questionIndex]" value="@choiceIndex" required>
-                            <span>@question.Choices[choiceIndex]</span>
-                          </label>
-                        }
-                      </fieldset>
-                    }
-                  </template>
                 </article>
               }
               @if (tasks.Count == 0) { <p class="muted">@T("This report has no training tasks.","لا توجد مهام مرتبطة بهذا التقرير.")</p> }
@@ -265,7 +258,7 @@
               <a class="video-link" href="../Expert/find-experts.html">Find an expert</a>
               <a class="video-link" href="find-jobs.html">Find matching jobs</a>
             }
-            else { <p>@T("Expert booking and job applications unlock after a follow-up score of 75% or higher.", "يتاح حجز الخبير والتقديم للوظائف بعد الحصول على ٧٥٪ أو أكثر في المقابلة الجديدة.")</p> }
+            else { <p>@T("Expert booking and job applications unlock with an interview score of 50% or higher.", "يتاح حجز الخبير والتقديم للوظائف عند الحصول على ٥٠٪ أو أكثر في المقابلة.")</p> }
           </aside>
         </div>
         }
@@ -320,9 +313,10 @@
       <h2 class="h3" id="training-quiz-title"></h2>
       <p class="muted small" id="training-quiz-intro"></p>
     </div>
-    <form method="post" action="@Url.Content("~/Job%20seeker/training-quiz")">
+    <form method="post" action="@Url.Content("~/Job%20seeker/training-quiz")" data-prepare="@Url.Content("~/Job%20seeker/prepare-training-quiz")">
       @Html.AntiForgeryToken()
       <input type="hidden" name="item">
+      <input type="hidden" name="attemptId">
       <div class="modal__body training-quiz__body">
         <div data-quiz-questions></div>
         <p class="training-quiz__result" role="status" data-quiz-result hidden></p>

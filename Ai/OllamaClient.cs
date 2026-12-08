@@ -21,13 +21,15 @@ public sealed class OllamaClient(HttpClient http, IConfiguration configuration, 
     public string? CoachModel { get; } = configuration["Ollama:CoachModel"]?.Trim();
     public string EvaluationModel => string.IsNullOrWhiteSpace(configuration["Ollama:EvaluationModel"])
         ? Model : configuration["Ollama:EvaluationModel"]!.Trim();
+    public string QuizModel => configuration["Ollama:QuizModel"]?.Trim() is { Length: > 0 } quizModel
+        ? quizModel : InterviewModel is { Length: > 0 } fastModel ? fastModel : EvaluationModel;
     private readonly string? fallbackModel = configuration["Ollama:FallbackModel"]?.Trim();
 
     public async Task<(T Output, string Model)?> Generate<T>(JsonElement schema, string instructions, object input, CancellationToken token,
         int outputBudget = 640, int timeoutSeconds = 25, string? preferredModel = null, Func<string, Task>? onProgress = null)
         where T : class
     {
-        token.ThrowIfCancellationRequested();
+        if (token.IsCancellationRequested) return null;
         var primaryModel = string.IsNullOrWhiteSpace(preferredModel) ? Model : preferredModel;
         var fallback = string.Equals(primaryModel, fallbackModel, StringComparison.OrdinalIgnoreCase) ? Model : fallbackModel;
         if (!IsLocal(primaryModel))
@@ -98,7 +100,6 @@ public sealed class OllamaClient(HttpClient http, IConfiguration configuration, 
         {
             logger.LogWarning("Could not read the Ollama response for {Model} ({ErrorType}).", activeModel, error.GetType().Name);
         }
-        token.ThrowIfCancellationRequested();
         return null;
     }
 

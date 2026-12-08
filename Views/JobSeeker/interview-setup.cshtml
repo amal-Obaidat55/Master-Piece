@@ -213,9 +213,11 @@
           <div class="choices">
             @foreach (var item in options.Where(item=>item.Type=="interview_type"))
             {
-              <label class="choice"><input type="radio" name="typeId" value="@item.Value" data-label="@item.Name" checked="@(item.Value == interviewType)">
-              <span class="choice__title">@item.Name</span>
-              @if (!string.IsNullOrWhiteSpace(item.Description)) { <span class="choice__text">@item.Description</span> }
+              var interviewLabel = item.Value == "behavioral" ? "HR / Behavioral Interview" : item.Name;
+              var interviewDescription = item.Value == "behavioral" ? "Motivation, teamwork, communication and workplace scenarios" : item.Description;
+              <label class="choice"><input type="radio" name="typeId" value="@item.Value" data-label="@interviewLabel" checked="@(item.Value == interviewType)">
+              <span class="choice__title">@interviewLabel</span>
+              @if (!string.IsNullOrWhiteSpace(interviewDescription)) { <span class="choice__text">@interviewDescription</span> }
               <span class="choice__tick"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span></label>
             }
           </div>
@@ -228,8 +230,8 @@
                             class="choice__tick"><svg class="icon" aria-hidden="true">
                               <use href="#i-check" />
                             </svg></span></label><label class="choice"><input type="radio" name="typeId" value="2"
-                            data-label="Behavioral Interview"><span class="choice__title">Behavioral
-                            Interview</span><span class="choice__text">Experience and soft skills</span><span
+                            data-label="HR / Behavioral Interview"><span class="choice__title">HR / Behavioral
+                            Interview</span><span class="choice__text">Motivation, teamwork, communication and workplace scenarios</span><span
                             class="choice__tick"><svg class="icon" aria-hidden="true">
                               <use href="#i-check" />
                             </svg></span></label><label class="choice"><input type="radio" name="typeId" value="3"

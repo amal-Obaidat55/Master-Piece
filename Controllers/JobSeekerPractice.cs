@@ -213,7 +213,7 @@ public partial class JobSeekerController
         var context = CvText.Terms($"{setup.Focus} {setup.JobDescription} {cv} {setup.JobTitle}");
         var arabic = UiLanguage.IsArabic(language);
         var english = language.Equals("en", StringComparison.OrdinalIgnoreCase) || language.StartsWith("en-", StringComparison.OrdinalIgnoreCase);
-        var bank = admin.Questions().Where(item => item.Active &&
+        var bank = admin.Questions().Where(item => item.Active && BankTypeMatches(setup.TypeId, item.Type) &&
                 (item.Language == language || (english && item.Language is null or "en") || (arabic && item.Language == "ar")))
             .Where(item => !arabic || UiLanguage.HasArabicLetters(item.Text))
             .OrderByDescending(item => fallback.Length > 0 && item.Type == fallback)
@@ -221,20 +221,31 @@ public partial class JobSeekerController
             .ThenByDescending(item => context.Count(term => EmployerText.MentionsSkill($"{item.Text} {item.Tags}", term)))
             .ThenByDescending(item => item.Difficulty == setup.DifficultyId)
             .ThenByDescending(item => item.Seniority == setup.LevelId)
+            .ThenBy(_ => Random.Shared.Next())
             .DistinctBy(item => item.Text.Trim(), StringComparer.OrdinalIgnoreCase)
             .Select(item => new PracticeQuestion(0, item.Id, item.Text,
                 !arabic || UiLanguage.HasArabicLetters(item.Hint) ? item.Hint : null, Math.Clamp(item.Limit ?? 120, 15, 600)));
-        var questions = PracticeAi.ResumeQuestionPlan(setup, cv).Concat(bank).DistinctBy(item => item.Text.Trim(), StringComparer.OrdinalIgnoreCase).ToList();
+        var questions = PracticeAi.ResumeQuestionPlan(setup, cv).OrderBy(_ => Random.Shared.Next())
+            .Concat(bank).DistinctBy(item => item.Text.Trim(), StringComparer.OrdinalIgnoreCase).ToList();
         var count = Math.Clamp(setup.QuestionCount, 1, 40);
         if (questions.Count < count && (arabic || english))
         {
             var seen = questions.Select(question => question.Text.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var prompts = arabic ? ArabicPracticeQuestions.All : EnglishPracticeQuestions.All;
+            var prompts = arabic ? ArabicPracticeQuestions.ForType(setup.TypeId) : EnglishPracticeQuestions.ForType(setup.TypeId);
             questions.AddRange(prompts.Where(seen.Add).Take(count - questions.Count)
                 .Select(text => new PracticeQuestion(0, null, text, null, 120)));
         }
         return questions.Take(count).ToArray();
     }
+
+    private static bool BankTypeMatches(string? selected, string? category) => selected switch
+    {
+        "general" => true,
+        "technical" => category == "technical",
+        "behavioral" => category == "behavioral",
+        "job_specific" => category == "job_specific",
+        _ => false
+    };
 
     [Authorize(Roles = "job_seeker")]
     [HttpPost("transcribe-practice-answer")]
@@ -255,7 +266,7 @@ public partial class JobSeekerController
             return BadRequest();
 
         var transcript = await ai.Transcribe(recording.Content, recording.Type, room.Settings.LanguageId, HttpContext.RequestAborted,
-            current.Text, preview);
+            $"{current.Text} {current.ResumeAnchor}", preview);
         return string.IsNullOrWhiteSpace(transcript) ? NoContent() : Json(new { transcript });
     }
 
@@ -285,11 +296,12 @@ public partial class JobSeekerController
         var keep = keepRecording && !skip && recording is null && current.HasRecording && text is null;
         transcript = (recording is null && !keep) || string.IsNullOrWhiteSpace(transcript) ? null : transcript.Trim();
         if (recording is not null && transcript is null && text is null)
-            transcript = await ai.Transcribe(recording.Content, recording.Type, room.Settings.LanguageId, HttpContext.RequestAborted, current.Text);
+            transcript = await ai.Transcribe(recording.Content, recording.Type, room.Settings.LanguageId, HttpContext.RequestAborted,
+                $"{current.Text} {current.ResumeAnchor}");
         var input = skip ? null : text ?? transcript ?? (recording is null ? current.SavedText ?? current.SavedTranscript : null);
-        var next = room.Questions[position + 1];
-        var proposal = skip || next.Adapted || string.IsNullOrWhiteSpace(input) ? null
-            : await ai.GuideNextQuestion(room, position, input, HttpContext.RequestAborted);
+        var cv = room.Settings.CvId is int cvId ? seeker.ResumeText(UserId, cvId) : null;
+        var proposal = skip || string.IsNullOrWhiteSpace(input) ? null
+            : await ai.GuideNextQuestion(room, position, input, cv, HttpContext.RequestAborted);
         var answer = new PracticeAnswer(text, recording?.Content, recording?.Type, skip, transcript,
             recording is not null && delivery?.IsUsable == true ? delivery : null, keep);
         seeker.AdvancePractice(UserId, room, position, answer, proposal, Math.Clamp(seconds, 0, room.Settings.DurationMin * 60));
@@ -442,19 +454,42 @@ public partial class JobSeekerController
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("training-quiz")]
-    public IActionResult SubmitTrainingQuiz([FromForm] int item, [FromForm] int[] answers)
+    [HttpPost("prepare-training-quiz")]
+    public async Task<IActionResult> PrepareTrainingQuiz([FromForm] int item, [FromServices] TrainingQuizService quizzes, CancellationToken token)
     {
-        if (!ModelState.IsValid || item <= 0 || answers is not { Length: 2 }) return BadRequest();
+        if (!ModelState.IsValid || item <= 0) return BadRequest();
         var task = seeker.Training(UserId, item: item).SingleOrDefault();
         if (task is null) return NotFound();
-        var quiz = TrainingQuiz.For(task, UiLanguage.Preference(HttpContext));
+        Response.Headers.CacheControl = "private, no-store";
+        var attempt = await quizzes.Create(UserId, task, UiLanguage.Preference(HttpContext), token);
+        if (token.IsCancellationRequested) return new EmptyResult();
+        if (attempt is null) return StatusCode(503, new { error = quizzes.Failure });
+        return Json(new { attemptId = attempt.Value.Id, attempt.Value.Quiz.Language, source = attempt.Value.Quiz.Resource,
+            additionalSources = attempt.Value.Quiz.AdditionalResources,
+            questions = attempt.Value.Quiz.Questions.Select(question => new { question.Text, question.Choices }) });
+    }
+
+    [Authorize(Roles = "job_seeker")]
+    [HttpPost("training-quiz")]
+    public IActionResult SubmitTrainingQuiz([FromForm] int item, [FromForm] string? attemptId, [FromForm] int[] answers,
+        [FromServices] TrainingQuizService quizzes)
+    {
+        if (!ModelState.IsValid || item <= 0 || answers is not { Length: >= 3 and <= 12 }) return BadRequest();
+        var task = seeker.Training(UserId, item: item).SingleOrDefault();
+        if (task is null) return NotFound();
+        var attempt = quizzes.Find(attemptId, UserId, task.Id);
+        if (attempt is null || attempt.TaskHash != TrainingQuizService.Fingerprint(task)) return Conflict();
+        var quiz = attempt.Quiz;
         if (quiz.Grade(answers) is not int score) return BadRequest();
+        if (!attempt.Consume()) return Conflict();
         var passed = score >= TrainingQuiz.PassingScore;
-        if (passed && !seeker.CompleteTraining(UserId, item, score)) return NotFound();
+        if (passed && !seeker.CompleteTraining(UserId, task.Id, score, attempt.Members)) return Conflict();
         var plan = passed ? seeker.TrainingHistory(UserId).FirstOrDefault(entry => entry.InterviewId == task.InterviewId) : null;
         Response.Headers.CacheControl = "private, no-store";
-        return Json(new { score, passed, progress = plan is null ? null : new { plan.Completed, plan.Tasks, plan.CompletionPercent } });
+        return Json(new { score, passed, feedback = quiz.Questions.Select((question, index) => new {
+            question.Text, correct = question.CorrectChoice == answers[index], answer = question.Choices[question.CorrectChoice],
+            question.Explanation, question.SourceQuote, sourceUrl = question.SourceUrl ?? quiz.SourceUrl }),
+            progress = plan is null ? null : new { plan.Completed, plan.Tasks, plan.CompletionPercent } });
     }
 
     private IActionResult TrainingPage(int? interview, bool independent)

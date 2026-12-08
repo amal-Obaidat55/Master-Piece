@@ -31,7 +31,18 @@
 .training-history { margin-block-start: 24px; }
 .training-dashboard { background: radial-gradient(ellipse at 95% 0%,#e9dcff99,transparent 50%); }
 .training-hero { position:relative; min-height:150px; align-items:center; justify-content:flex-start; gap:24px; padding-block:14px 26px; }
-.training-hero::after { content:""; width:300px; height:150px; margin-inline-start:auto; background:url('../images/training-illustration.svg') center/contain no-repeat; flex-shrink:0; }
+.training-hero::after {
+  content: "";
+  width: clamp(260px, 28vw, 380px);
+  aspect-ratio: 2 / 1;
+  margin-inline-start: auto;
+  background:
+    url('../images/training-workspace-transparent.png') center / contain no-repeat,
+    radial-gradient(ellipse 27% 5% at 35% 87%, #241b3b26, transparent),
+    radial-gradient(ellipse 20% 4% at 78% 82%, #241b3b24, transparent),
+    radial-gradient(ellipse 9% 3% at 57% 72%, #241b3b20, transparent);
+  flex-shrink: 0;
+}
 .training-hero__icon { display:grid;place-items:center;width:78px;height:78px;border-radius:23px;background:linear-gradient(135deg,#b371ff,#6224cf);color:white;box-shadow:inset 0 1px 3px #ffffff66;flex-shrink:0; }
 .training-hero__icon svg { width:46px;height:46px; }
 .training-hero .h1 { font-size:clamp(25px,3vw,42px);letter-spacing:-.04em;line-height:1.15; }
@@ -71,15 +82,15 @@
 .training-history__progress progress { accent-color: #8731df; width: 100%; height: 11px; margin-block-start: 12px; }
 .training-history__links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 @media (max-width: 1100px) {
-  .training-hero::after { width:180px; }
+  .training-hero::after { width:220px; }
   .training-history__head { display:none; }
   .training-history__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .training-history__row > :first-child, .training-history__links { grid-column: 1 / -1; }
   .training-history__mobile-label { display:block; margin-block-end:4px; }
 }
 @media (max-width:600px) {
-  .training-hero::after { display:none; }
-  .training-hero { gap:14px; }
+  .training-hero::after { width:100%; max-width:380px; margin-inline:auto; }
+  .training-hero { gap:14px; flex-wrap:wrap; }
   .training-hero__icon { width:56px;height:56px;border-radius:17px; }
   .training-dashboard .training-history { padding:14px;border-radius:20px; }
   .training-history__links { justify-content:space-between; }

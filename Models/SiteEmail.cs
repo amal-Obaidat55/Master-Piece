@@ -96,6 +96,9 @@ public sealed class SiteEmail(AdminStore store, IDataProtectionProvider protecti
     public async Task<bool> SendHtml(string recipient, string subject, string text, string html, CancellationToken token) =>
         (await SendCore([recipient], subject, text, token, htmlBody: html))[0].Result == EmailSendResult.Sent;
 
+    public async Task<EmailSendResult> SendHtmlResult(string recipient, string subject, string text, string html, CancellationToken token) =>
+        (await SendCore([recipient], subject, text, token, htmlBody: html))[0].Result;
+
     public async Task<EmailSendResult> SendTest(string recipient, CancellationToken token) =>
         (await SendCore([recipient], "SpeakUp test email", "SpeakUp sent this message using the saved SMTP settings.",
             token, requireEnabled: false))[0].Result;

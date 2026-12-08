@@ -1,0 +1,80 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Caching.Memory;
+using SpeakUp.Models;
+
+namespace SpeakUp.Ai;
+
+public sealed record OfficialSource(LearningTopic Topic, string Text, string Hash);
+
+public sealed class OfficialResourceService(HttpClient http, IMemoryCache cache, ILogger<OfficialResourceService> logger)
+{
+    public async Task<OfficialSource?> Read(LearningTopic topic, CancellationToken token)
+    {
+        if (!topic.Available || LearningResources.ById(topic.Id) is not { } known || known.Url != topic.Url) return null;
+        var key = (typeof(OfficialResourceService), topic.Url);
+        if (cache.TryGetValue<OfficialSource>(key, out var cached) && cached is not null) return cached with { Topic = topic };
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(12));
+        try
+        {
+            var original = new Uri(topic.Url);
+            var url = original;
+            for (var redirects = 0; redirects <= 3; redirects++)
+            {
+                using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } location)
+                {
+                    url = new Uri(url, location);
+                    if (url.Scheme != "https" || url.Host != original.Host || !string.IsNullOrEmpty(url.UserInfo)) return null;
+                    continue;
+                }
+                if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType is not ("text/html" or "text/plain")) return null;
+                await response.Content.LoadIntoBufferAsync(800_000, deadline.Token);
+                var html = await response.Content.ReadAsStringAsync(deadline.Token);
+                html = LessonHtml(html, original.Host);
+                var text = Regex.Replace(html, @"<(script|style|nav|header|footer)\b[^>]*>[\s\S]*?</\1>", " ", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+                text = text.Replace('\n', ' ').Replace('\r', ' ');
+                text = Regex.Replace(text, @"<h[1-3]\b[^>]*>", "\n## ", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+                text = Regex.Replace(text, @"</(?:p|li|tr|h[1-6]|pre)>|<hr\b[^>]*>", "\n", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+                text = Regex.Replace(text, @"<[^>]+>", " ", RegexOptions.None, TimeSpan.FromSeconds(1));
+                text = string.Join('\n', WebUtility.HtmlDecode(text).Split('\n').Select(Normalize).Where(line => line.Length > 0));
+                if (text.Length < 250 || !topic.Keywords.Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase))) return null;
+                text = text[..Math.Min(text.Length, 60_000)];
+                var source = new OfficialSource(topic, text, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
+                return cache.Set(key, source, TimeSpan.FromHours(6));
+            }
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { logger.LogInformation("Official source lookup timed out for {Topic}.", topic.Id); }
+        catch (Exception error) when (error is HttpRequestException or IOException or RegexMatchTimeoutException)
+        { logger.LogInformation("Official source lookup failed for {Topic} ({ErrorType}).", topic.Id, error.GetType().Name); }
+        return null;
+    }
+
+    public static string Normalize(string text) => Regex.Replace(text, @"\s+", " ").Trim();
+
+    public static string LessonHtml(string html, string host)
+    {
+        if (host is "www.w3schools.com" or "w3schools.com")
+        {
+            // W3Schools uses a nested div, not a main/article element. Exclude the entire tutorial menu.
+            html = Regex.Replace(html, @"<(script|style)\b[^>]*>[\s\S]*?</\1>", " ", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+            var start = Regex.Match(html, "<div\\b[^>]*\\bid=[\"']main[\"'][^>]*>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+            if (!start.Success) return "";
+            var depth = 1;
+            var body = html[(start.Index + start.Length)..];
+            foreach (Match tag in Regex.Matches(body, @"</?div\b[^>]*>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)))
+            {
+                depth += tag.Value.StartsWith("</", StringComparison.Ordinal) ? -1 : 1;
+                if (depth == 0) { body = body[..tag.Index]; break; }
+            }
+            // Ads and course promotions follow the lesson's bottom navigation.
+            var end = Regex.Match(body, "<div\\b[^>]*(?:class=[\"'][^\"']*bottomad|id=[\"'](?:bottomads|exercisecontainer))", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+            return end.Success ? body[..end.Index] : body;
+        }
+        var main = Regex.Match(html, @"<(?:main|article)\b[^>]*>([\s\S]*?)</(?:main|article)>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        return main.Success ? main.Groups[1].Value : html;
+    }
+}

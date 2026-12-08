@@ -18,7 +18,9 @@ public sealed record TrainingDashboard(IReadOnlyList<TrainingPlanSummary> Histor
 
 public partial class JobSeekerStore
 {
-    public List<TrainingPlanSummary> TrainingHistory(int user) => Read("""
+    public List<TrainingPlanSummary> TrainingHistory(int user)
+    {
+        var plans = Read("""
         WITH plans AS (
             SELECT SourceInterviewId, COUNT(*) AS Total,
                 SUM(CASE WHEN Status='completed' THEN 1 ELSE 0 END) AS Done,
@@ -35,4 +37,9 @@ public partial class JobSeekerStore
         ORDER BY PracticeDate DESC,InterviewId DESC
         """, r => new TrainingPlanSummary(Number(r,0),Text(r,1),Date(r,2),Amount(r,3),r.GetBoolean(4),
             r.GetInt32(5),r.GetInt32(6),r.GetInt32(7)), ("@user", user));
+        var tasks = Training(user).ToLookup(task => task.InterviewId);
+        return plans.Select(plan => plan with { Tasks = tasks[plan.InterviewId].Count(),
+            Completed = tasks[plan.InterviewId].Count(task => task.Status == "completed"),
+            InProgress = tasks[plan.InterviewId].Count(task => task.Status == "in_progress") }).ToList();
+    }
 }

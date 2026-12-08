@@ -12,20 +12,25 @@ public sealed partial class EdgeTts(IConfiguration configuration, IHostEnvironme
     private const string SynthesizeQuestion = """
         import asyncio, json, sys, edge_tts
 
+        async def synthesize(option):
+            audio = bytearray()
+            request = edge_tts.Communicate(option['text'], option['voice'], rate=option['rate'],
+                                           connect_timeout=5, receive_timeout=8)
+            async for chunk in request.stream():
+                if chunk['type'] == 'audio':
+                    audio.extend(chunk['data'])
+            if not audio:
+                raise RuntimeError('EmptyAudio')
+            return audio
+
         async def main():
             for option in json.load(sys.stdin):
                 try:
-                    audio = bytearray()
-                    request = edge_tts.Communicate(option['text'], option['voice'], rate=option['rate'],
-                                                   connect_timeout=5, receive_timeout=12)
-                    async for chunk in request.stream():
-                        if chunk['type'] == 'audio':
-                            audio.extend(chunk['data'])
-                    if audio:
-                        sys.stdout.buffer.write(audio)
-                        return
+                    audio = await asyncio.wait_for(synthesize(option), timeout=12)
+                    sys.stdout.buffer.write(audio)
+                    return
                 except Exception as error:
-                    print(type(error).__name__, file=sys.stderr)
+                    print(option['voice'] + ': ' + type(error).__name__, file=sys.stderr)
             sys.exit(1)
 
         asyncio.run(main())
@@ -62,11 +67,12 @@ public sealed partial class EdgeTts(IConfiguration configuration, IHostEnvironme
             using var process = Process.Start(startInfo);
             if (process is null) return null;
             using var audio = new MemoryStream();
+            var errors = process.StandardError.ReadToEndAsync();
             try
             {
                 var render = Task.WhenAll(
                     process.StandardOutput.BaseStream.CopyToAsync(audio),
-                    process.StandardError.BaseStream.CopyToAsync(Stream.Null),
+                    errors,
                     WriteInput(process.StandardInput, JsonSerializer.Serialize(voices, JsonSerializerOptions.Web)),
                     process.WaitForExitAsync());
 
@@ -83,7 +89,8 @@ public sealed partial class EdgeTts(IConfiguration configuration, IHostEnvironme
                 if (cancellationToken.IsCancellationRequested) return null;
 
                 if (process.ExitCode == 0 && audio.Length > 0) return audio.ToArray();
-                logger.LogWarning("Edge TTS produced no playable audio (exit code {ExitCode}).", process.ExitCode);
+                logger.LogWarning("Edge TTS produced no playable audio (exit code {ExitCode}): {Details}",
+                    process.ExitCode, (await errors).Trim());
             }
             finally
             {
@@ -135,18 +142,13 @@ public sealed partial class EdgeTts(IConfiguration configuration, IHostEnvironme
             "node.js" => "Node JS",
             _ => match.Value
         });
-        var localVoice = new SpeechOption(prepared, voice, "-3%");
-        if (!LatinWord().IsMatch(prepared) || !UiLanguage.HasArabicLetters(prepared)) return [localVoice];
-
         var bilingualVoice = configuration["EdgeTts:ArabicMixedVoice"] ?? "en-US-AvaMultilingualNeural";
+        var arabicVoice = new SpeechOption(prepared, voice, "-3%");
         return string.Equals(voice, bilingualVoice, StringComparison.OrdinalIgnoreCase)
-            ? [localVoice] : [new(prepared, bilingualVoice, "-3%"), localVoice];
+            ? [arabicVoice] : [arabicVoice, new(prepared, bilingualVoice, "-3%")];
     }
 
     private sealed record SpeechOption(string Text, string Voice, string Rate);
-
-    [GeneratedRegex(@"[A-Za-z]{2,}")]
-    private static partial Regex LatinWord();
 
     [GeneratedRegex(@"(?<![A-Za-z0-9.])(?:ASP\.NET|Node\.js|\.NET|C\+\+|C#)(?![A-Za-z0-9+#]|\.[A-Za-z])", RegexOptions.IgnoreCase)]
     private static partial Regex SpokenTechnicalTerm();

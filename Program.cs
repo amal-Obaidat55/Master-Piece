@@ -3,11 +3,17 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
 using SpeakUp.Ai;
 using SpeakUp.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
+var keyDirectory = builder.Configuration["DataProtection:KeyDirectory"];
+if (!string.IsNullOrWhiteSpace(keyDirectory))
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+if (builder.Configuration["DataProtection:ApplicationName"] is { Length: > 0 } protectionApplication)
+    builder.Services.AddDataProtection().SetApplicationName(protectionApplication);
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddHttpClient<OpenAiClient>(client =>
@@ -24,6 +30,9 @@ builder.Services.AddHttpClient<OllamaClient>(client =>
     AllowAutoRedirect = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(3)
 });
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<OfficialResourceService>(client => client.Timeout = TimeSpan.FromSeconds(15))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<TrainingQuizService>();
 builder.Services.AddHttpClient<CoachVideoSearch>(client => client.BaseAddress = new Uri("https://youtube.googleapis.com/youtube/v3/"))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<PracticeAi>();
@@ -57,7 +66,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddScoped<Database>();
 builder.Services.AddScoped<Accounts>();
 builder.Services.AddScoped<SiteEmail>();
-builder.Services.AddHostedService<NotificationEmailWorker>();
+builder.Services.AddScoped<NotificationEmailDelivery>();
+if (builder.Configuration.GetValue("Notifications:EmailWorkerEnabled", true))
+    builder.Services.AddHostedService<NotificationEmailWorker>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

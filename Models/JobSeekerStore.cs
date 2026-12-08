@@ -27,9 +27,9 @@ public partial class JobSeekerStore(Database database)
         SELECT TOP (20) CONCAT(t.Title,N': ',t.Description)
         FROM dbo.TrainingPlanItems t
         JOIN dbo.InterviewSessions source ON source.InterviewId=t.SourceInterviewId AND source.CandidateUserId=t.UserId
-        JOIN dbo.InterviewSessions current ON current.InterviewId=@interview AND current.CandidateUserId=@user
+        JOIN dbo.InterviewSessions activeSession ON activeSession.InterviewId=@interview AND activeSession.CandidateUserId=@user
         WHERE t.UserId=@user AND source.Status='completed' AND source.PracticeApplicationId IS NULL
-            AND source.CompletedAt<current.StartedAt
+            AND source.CompletedAt<activeSession.StartedAt
         ORDER BY source.CompletedAt DESC,t.PlanItemId DESC
         """, r => r.GetString(0), ("@user", user), ("@interview", interview)).ToArray();
 
@@ -261,7 +261,7 @@ public partial class JobSeekerStore(Database database)
             using var save = Command(connection, transaction, """
                 INSERT dbo.TrainingPlanItems (UserId,SourceInterviewId,Title,Description,Category,DueDate,VideoTopic)
                 VALUES (@user,@id,@title,@description,@category,@date,@video)
-                """, ("@user", user), ("@id", id), ("@title", exercise.Title), ("@description", exercise.Description), ("@category", exercise.Category),
+                """, ("@user", user), ("@id", id), ("@title", exercise.Title), ("@description", TrainingDescription(exercise, room.Settings.LanguageId)), ("@category", exercise.Category),
                 ("@date", TrainingSchedule.DueDate(room.Settings.RealInterviewDate, index, review.Training.Count, exercise.DaysUntilDue)),
                 ("@video", TrainingSchedule.VideoTopic(exercise, room.Settings.TypeId)));
             save.ExecuteNonQuery();
@@ -280,6 +280,15 @@ public partial class JobSeekerStore(Database database)
         NotifyJourneyProgress(connection, transaction, user, previousJourney);
         transaction.Commit();
         return true;
+    }
+
+    private static string TrainingDescription(TrainingExercise exercise, string? language)
+    {
+        if (exercise.SourceQuestion <= 0) return exercise.Description;
+        var arabic = SpeakUp.Localization.UiLanguage.IsArabic(language);
+        return exercise.Description + (arabic ? $"\nمرتبط بإجابة السؤال {exercise.SourceQuestion}." : $"\nBased on answer {exercise.SourceQuestion}.") +
+            (exercise.Evidence is { Length: > 0 } evidence ? (arabic ? "\nمن إجابتك: " : "\nFrom your answer: ") + evidence : "") +
+            (exercise.SuccessCriteria is { Length: > 0 } success ? (arabic ? "\nمعيار النجاح: " : "\nSuccess criterion: ") + success : "");
     }
 
     public bool Cancel(int user, int id) => Write("""
@@ -317,38 +326,64 @@ public partial class JobSeekerStore(Database database)
         WHERE a.AnswerId=@id AND a.Recording IS NOT NULL AND (@user IS NULL OR i.CandidateUserId=@user)
         """, r => new SeekerFile("Practice answer", (byte[])r[0], r.GetString(1)), ("@id", id), ("@user", user)).SingleOrDefault();
 
-    public List<TrainingItem> Training(int user, int? interview = null, int? item = null, bool independent = false) => Read("""
+    public List<TrainingItem> Training(int user, int? interview = null, int? item = null, bool independent = false)
+    {
+        using var connection = database.Open();
+        var tasks = ReadTraining(connection, null, user, interview, independent);
+        return item is int id ? tasks.Where(task => task.MemberIds.Contains(id)).ToList() : tasks;
+    }
+
+    private static List<TrainingItem> ReadTraining(SqlConnection connection, SqlTransaction? transaction, int user,
+        int? interview = null, bool independent = false)
+    {
+        using var command = Command(connection, transaction, """
         SELECT t.PlanItemId,t.SourceInterviewId,t.Title,t.Description,t.Category,t.DueDate,t.Status,t.VideoTopic,
             i.PracticeLanguage,i.InterviewType
         FROM dbo.TrainingPlanItems t
         LEFT JOIN dbo.InterviewSessions i ON i.InterviewId=t.SourceInterviewId AND i.CandidateUserId=t.UserId
         WHERE t.UserId=@user AND (@interview IS NULL OR t.SourceInterviewId=@interview)
-            AND (@item IS NULL OR t.PlanItemId=@item)
             AND (@independent=0 OR t.SourceInterviewId IS NULL)
         ORDER BY CASE WHEN t.DueDate IS NULL THEN 1 ELSE 0 END,t.DueDate,t.PlanItemId
-        """, r => new TrainingItem(r.GetInt32(0), Number(r, 1), r.GetString(2), Text(r, 3), Text(r, 4), Date(r, 5),
-            r.GetString(6), Text(r, 7), Text(r, 8), Text(r, 9)), ("@user", user), ("@interview", interview), ("@item", item), ("@independent", independent));
+        """, ("@user", user), ("@interview", interview), ("@independent", independent));
+        using var reader = command.ExecuteReader();
+        var tasks = new List<TrainingItem>();
+        while (reader.Read()) tasks.Add(new(reader.GetInt32(0), Number(reader, 1), reader.GetString(2), Text(reader, 3), Text(reader, 4), Date(reader, 5),
+            reader.GetString(6), Text(reader, 7), Text(reader, 8), Text(reader, 9)));
+        return TrainingLessons.Group(tasks);
+    }
 
     public bool SetTraining(int user, int id, string status) =>
         status is "not_started" or "in_progress" && UpdateTraining(user, id, status);
 
-    public bool CompleteTraining(int user, int id, int quizScore) =>
-        quizScore is >= TrainingQuiz.PassingScore and <= 100 && UpdateTraining(user, id, "completed");
+    public bool CompleteTraining(int user, int id, int quizScore, IReadOnlyList<int>? assessedMembers = null) =>
+        quizScore is >= TrainingQuiz.PassingScore and <= 100 && UpdateTraining(user, id, "completed", assessedMembers);
 
-    private bool UpdateTraining(int user, int id, string status)
+    private bool UpdateTraining(int user, int id, string status, IReadOnlyList<int>? assessedMembers = null)
     {
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction();
+        if (!UpdateTraining(connection, transaction, user, id, status, assessedMembers)) return false;
+        transaction.Commit();
+        return true;
+    }
+
+    private static bool UpdateTraining(SqlConnection connection, SqlTransaction transaction, int user, int id,
+        string status, IReadOnlyList<int>? assessedMembers)
+    {
         using var ownerLock = Command(connection, transaction,
             "SELECT UserId FROM dbo.JobSeekerProfiles WITH (UPDLOCK) WHERE UserId=@user", ("@user", user));
         if (ownerLock.ExecuteScalar() is null) return false;
+        var lesson = ReadTraining(connection, transaction, user).SingleOrDefault(task => task.MemberIds.Contains(id));
+        if (lesson is null || (assessedMembers is not null && !lesson.MemberIds.SequenceEqual(assessedMembers.Order()))) return false;
         var previousJourney = status == "completed" ? ReadJourney(connection, transaction, user) : null;
-        using var update = Command(connection, transaction,
-            "UPDATE dbo.TrainingPlanItems SET Status=@status WHERE UserId=@user AND PlanItemId=@id",
-            ("@status", status), ("@user", user), ("@id", id));
-        if (update.ExecuteNonQuery() != 1) return false;
+        foreach (var member in lesson.MemberIds)
+        {
+            using var update = Command(connection, transaction,
+                "UPDATE dbo.TrainingPlanItems SET Status=@status WHERE UserId=@user AND PlanItemId=@id",
+                ("@status", status), ("@user", user), ("@id", member));
+            if (update.ExecuteNonQuery() != 1) return false;
+        }
         if (previousJourney is not null) NotifyJourneyProgress(connection, transaction, user, previousJourney);
-        transaction.Commit();
         return true;
     }
 
@@ -372,11 +407,17 @@ public partial class JobSeekerStore(Database database)
             WHERE j.UserId=@user
             """, ("@user", user));
         command.Transaction = transaction;
-        using var reader = command.ExecuteReader();
-        return reader.Read()
+        CandidateJourney journey;
+        using (var reader = command.ExecuteReader())
+            journey = reader.Read()
             ? new(reader.GetBoolean(0), Number(reader, 1), reader.GetInt32(2), reader.GetInt32(3),
                 reader.GetBoolean(4), Number(reader, 5), Text(reader, 6), Amount(reader, 7), Amount(reader, 8), Number(reader, 9))
             : new(false, null, 0, 0, false);
+        if (journey.InterviewId is not int interview) return journey;
+        var tasks = ReadTraining(connection, transaction, user, interview);
+        var next = tasks.FirstOrDefault(task => task.Status != "completed");
+        return journey with { TotalTasks = tasks.Count, CompletedTasks = tasks.Count(task => task.Status == "completed"),
+            NextTaskId = next?.Id, NextTaskTitle = next?.Title };
     }
 
     private static void NotifyJourneyProgress(SqlConnection connection, SqlTransaction transaction, int user, CandidateJourney previous)
@@ -429,7 +470,7 @@ public partial class JobSeekerStore(Database database)
         return command.ExecuteScalar() is int value ? value : 0;
     }
 
-    private static SqlCommand Command(SqlConnection connection, SqlTransaction transaction, string sql, params (string, object?)[] parameters)
+    private static SqlCommand Command(SqlConnection connection, SqlTransaction? transaction, string sql, params (string, object?)[] parameters)
     {
         var command = Database.Command(connection, sql, parameters);
         command.Transaction = transaction;

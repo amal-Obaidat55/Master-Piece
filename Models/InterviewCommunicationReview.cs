@@ -46,16 +46,14 @@ public sealed record InterviewCommunicationReview(LanguageUseFeedback Language, 
         if (!answers.Any(answer => answer.Audio is not null || !string.IsNullOrWhiteSpace(answer.Text)))
             return review with { Communication = communication };
 
-        var strong = language.Level == "strong";
-        var exercises = new[]
-        {
-            new TrainingExercise(arabic ? "التدرّب على لغة المقابلة" : "Practice interview language",
-                language.NextStep, 1, arabic ? "language-ar" : strong ? "language-en-advanced" : "language-en", "Language practice"),
-            new TrainingExercise(arabic ? "التدرّب على وضوح الإلقاء" : "Practice clear delivery",
-                arabic ? "شاهد الفيديو، ثم سجّل دقيقة واشرح فيها فكرة واحدة بوضوح. استمع إلى الوقفات ونبرة الصوت وأعد تسجيلها."
-                       : "Watch the video, then record one minute explaining a single idea. Listen for pauses and emphasis, and record it again.",
-                2, arabic ? "delivery-ar" : "delivery-en", "Speaking practice")
-        };
+        var exercises = new List<TrainingExercise>();
+        if (language.Level == "developing" && !arabic)
+            exercises.Add(new("Practice interview language", language.NextStep, 1, "language-en", "Language practice"));
+        if (samples.Length > 0 && needsPacing)
+            exercises.Add(new TrainingExercise(arabic ? "التدرّب على وضوح الإلقاء" : "Practice clear delivery",
+                arabic ? "تدرّب على الإلقاء: سجّل دقيقة واشرح فيها فكرة واحدة بوضوح. ضع الوقفات بين الأفكار، ثم قارن التسجيلين."
+                       : "Practice delivery: record one minute explaining a single idea. Pause between ideas and compare two recordings.",
+                2, "delivery", "Speaking practice"));
         return review with { Communication = communication, Training = [.. review.Training, .. exercises] };
     }
 }

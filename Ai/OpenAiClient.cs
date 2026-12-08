@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace SpeakUp.Ai;
 
@@ -95,7 +96,8 @@ public sealed class OpenAiClient(HttpClient http, IConfiguration configuration, 
         return null;
     }, cancellationToken);
 
-    public Task<string?> Transcribe(byte[] audio, string mediaType, string? language, CancellationToken cancellationToken) =>
+    public Task<string?> Transcribe(byte[] audio, string mediaType, string? language, CancellationToken cancellationToken,
+        string? question = null) =>
         TryCall<string>("transcription", async token =>
         {
             var extension = mediaType switch
@@ -104,10 +106,24 @@ public sealed class OpenAiClient(HttpClient http, IConfiguration configuration, 
                 _ => throw new ArgumentOutOfRangeException(nameof(mediaType))
             };
             using var body = new MultipartFormDataContent();
-            body.Add(new StringContent(configuration["OpenAI:TranscriptionModel"] ?? "gpt-transcribe"), "model");
-            var languageCode = language?.Split('-', 2)[0];
+            var model = configuration["OpenAI:TranscriptionModel"] ?? "gpt-transcribe";
+            body.Add(new StringContent(model), "model");
+            var languageCode = language?.Split('-', 2)[0].ToLowerInvariant();
             if (languageCode is { Length: 2 } && languageCode.All(char.IsAsciiLetter))
-                body.Add(new StringContent(languageCode.ToLowerInvariant()), "language");
+            {
+                body.Add(new StringContent(languageCode), model.Equals("gpt-transcribe", StringComparison.OrdinalIgnoreCase)
+                    ? "languages[]" : "language");
+                if (languageCode == "ar")
+                {
+                    var prompt = "فرّغ الكلام العربي المحكي كما نُطق وباللهجة نفسها، واكتبه بحروف عربية. لا تترجم الكلام العربي إلى الإنجليزية ولا تحوّله إلى الفصحى. إذا نطق المتحدث كلمة أو اسماً تقنياً بالإنجليزية، اكتبه بالإنجليزية بحروف لاتينية كما هو. خَمّن أقرب كلمة مناسبة من سياق السؤال عند عدم وضوح كلمة.";
+                    var terms = Regex.Matches(question ?? "", @"[A-Za-z][A-Za-z0-9.+#_-]{0,30}")
+                        .Select(match => match.Value).Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToArray();
+                    if (terms.Length > 0) prompt += " أسماء وأدوات قد تُذكر كما هي: " + string.Join(", ", terms);
+                    body.Add(new StringContent(prompt), "prompt");
+                }
+                else if (languageCode == "en")
+                    body.Add(new StringContent("Transcribe the spoken English as heard in English. Do not translate or add words."), "prompt");
+            }
             using var clip = new ByteArrayContent(audio);
             clip.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
             body.Add(clip, "file", $"answer.{extension}");

@@ -129,8 +129,7 @@ IF COL_LENGTH('dbo.InterviewAnswers', 'PracticeResumeAnchor') IS NULL
 EXEC sys.sp_executesql N'CREATE OR ALTER VIEW dbo.CandidateJourney AS
 SELECT p.UserId, cv.HasCv, currentSession.InterviewId, COALESCE(items.Total,0) AS TotalTasks,
     COALESCE(items.Completed,0) AS CompletedTasks,
-    CAST(CASE WHEN cv.HasCv=1 AND currentSession.OverallScore>=75 AND previousSession.InterviewId IS NOT NULL
-        AND previousItems.Total>0 AND previousItems.Total=previousItems.Completed THEN 1 ELSE 0 END AS bit) AS Unlocked,
+    CAST(CASE WHEN cv.HasCv=1 AND currentSession.OverallScore>=50 THEN 1 ELSE 0 END AS bit) AS Unlocked,
     currentSession.OverallScore AS LatestScore, previousSession.OverallScore AS PreviousScore,
     previousSession.InterviewId AS PreviousInterviewId
 FROM dbo.JobSeekerProfiles p

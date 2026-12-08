@@ -1,0 +1,11 @@
+.git
+.vs
+**/bin
+**/obj
+.venv
+tests
+appsettings.Local.json
+**/*.user
+**/*.pubxml.user
+output
+.env

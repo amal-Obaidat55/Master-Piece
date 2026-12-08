@@ -7,24 +7,27 @@
   <title>Practice review — SpeakUp</title>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/practice-review.css" asp-append-version="true">
+  <script src="/js/practice-review.js" asp-append-version="true" defer></script>
 </head>
 <body>
-  <main class="page" id="main">
-    <section class="panel" aria-labelledby="review-heading">
-      <div class="panel__body stack">
+  <main id="main">
+    <dialog class="practice-review" id="practice-review" aria-labelledby="review-heading" aria-describedby="review-message">
+      <a class="practice-review__close" href="/Job%20seeker/history.html" aria-label="Back to interviews">×</a>
+      <div class="practice-review__content stack">
         <h1 class="h1" id="review-heading">Your answers are saved</h1>
         <p>@Model.Interview.Title</p>
-        <p role="status">@(TempData["PageMessage"] as string ?? "Your report is pending. Generate it using your saved answers.")</p>
-        <div class="row">
+        <p id="review-message" role="status">@(TempData["PageMessage"] as string ?? "Your report is pending. Generate it using your saved answers.")</p>
+        <div class="practice-review__actions row">
           <form method="post" action="/Job%20seeker/retry-practice-review">
             @Html.AntiForgeryToken()
             <input type="hidden" name="interview" value="@Model.Interview.Id">
-            <button class="btn btnAccent" type="submit">Generate report</button>
+            <button class="btn btnAccent" type="submit" autofocus>Generate report</button>
           </form>
           <a class="btn btnOutline" href="/Job%20seeker/history.html">Back to interviews</a>
         </div>
       </div>
-    </section>
+    </dialog>
   </main>
   @if (User.IsInRole("job_seeker"))
   {
