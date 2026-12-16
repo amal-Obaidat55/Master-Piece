@@ -7,7 +7,7 @@ public static class TrainingLessons
     public static List<TrainingItem> Group(IEnumerable<TrainingItem> tasks)
     {
         var result = new List<TrainingItem>();
-        foreach (var plan in tasks.GroupBy(item => (item.InterviewId, item.Language)))
+        foreach (var plan in tasks.GroupBy(item => (item.InterviewId, item.Language, InterviewSkill: LearningResources.IsInterviewTraining(item))))
         {
             var remaining = plan.OrderBy(item => item.Id).ToList();
             while (remaining.Count > 0)

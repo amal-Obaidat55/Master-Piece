@@ -1,0 +1,69 @@
+@model IReadOnlyList<HiringInterview>
+@{
+  Layout="_EmployerLayout"; ViewData["Title"]="Interview calendar";
+  var zone=(string)ViewData["TimeZone"]!; var current=(DateOnly)ViewData["CalendarDate"]!;
+  var mode=(string)ViewData["CalendarView"]!; var first=new DateOnly(current.Year,current.Month,1);
+  var offset=(int)first.DayOfWeek==0?6:(int)first.DayOfWeek-1;
+  var start=mode=="week"?current.AddDays(-(((int)current.DayOfWeek+6)%7)):first.AddDays(-offset);
+  var count=mode=="week"?7:((offset+DateTime.DaysInMonth(current.Year,current.Month)+6)/7)*7;
+  var active=Model.Where(x=>x.Starts>DateTime.UtcNow&&x.Status is "pending" or "confirmed").OrderBy(x=>x.Starts).ToArray();
+  var periodEnd=start.AddDays(count);
+  var periodEvents=active.Where(x=>DateOnly.FromDateTime(EmployerText.Local(x.Starts,zone))>=start&&DateOnly.FromDateTime(EmployerText.Local(x.Starts,zone))<periodEnd).ToArray();
+  var weekNames=new[]{"Mon","Tue","Wed","Thu","Fri","Sat","Sun"};
+}
+<div class="page-head"><div class="page-head__title"><h1 class="h1">Interview calendar</h1><p class="lead">See when candidate interviews are scheduled. Select a candidate to open their profile; manage or schedule interviews from Interview Management.</p></div><div class="page-head__actions"><a class="btn btnAccent" href="interview-management.html">Manage interviews</a></div></div>
+
+<div class="interview-calendar-layout">
+  <section class="panel interview-calendar-panel" aria-label="Interview calendar">
+    <div class="calendar-toolbar">
+      <div><h2>@(mode=="week"?$"Week of {start:MMM d, yyyy}":current.ToString("MMMM yyyy"))</h2><p class="muted">@periodEvents.Length @(periodEvents.Length==1?"interview":"interviews") in this @(mode=="week"?"week":"month")</p></div>
+      <div class="calendar-controls">
+        <a class="btn btnOutline calendar-arrow" aria-label="Previous @(mode=="week"?"week":"month")" href="interview-calendar.html?view=@mode&amp;date=@(mode=="week"?start.AddDays(-7).ToString("yyyy-MM-dd"):first.AddMonths(-1).ToString("yyyy-MM-dd"))">←</a>
+        <a class="btn btnOutline" href="interview-calendar.html?view=@mode&amp;date=@DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd")">Today</a>
+        <a class="btn btnOutline calendar-arrow" aria-label="Next @(mode=="week"?"week":"month")" href="interview-calendar.html?view=@mode&amp;date=@(mode=="week"?start.AddDays(7).ToString("yyyy-MM-dd"):first.AddMonths(1).ToString("yyyy-MM-dd"))">→</a>
+        <a class="btn btnOutline" href="interview-calendar.html?view=@(mode=="week"?"month":"week")&amp;date=@current.ToString("yyyy-MM-dd")">@(mode=="week"?"Month":"Week")</a>
+      </div>
+    </div>
+    <div class="calendar-weekdays" aria-hidden="true">@foreach(var day in weekNames){<span>@day</span>}</div>
+    <div class="calendar-grid">
+      @foreach(var day in Enumerable.Range(0,count).Select(i=>start.AddDays(i)))
+      {
+        var dayEvents=active.Where(item=>DateOnly.FromDateTime(EmployerText.Local(item.Starts,zone))==day).OrderBy(item=>item.Starts).ToArray();
+        var isToday=day==DateOnly.FromDateTime(EmployerText.Local(DateTime.UtcNow,zone));
+        <div class="calendar-day @(mode=="month"&&day.Month!=current.Month?"is-out":"") @(isToday?"is-today":"")">
+          <span class="calendar-day-number">@day.Day</span>
+          @foreach(var e in dayEvents.Take(2))
+          {
+            var local=EmployerText.Local(e.Starts,zone);
+            <a class="calendar-event" title="@e.Candidate · @e.Job" href="candidate-profile.html?application=@e.ApplicationId"><time>@local.ToString("h:mm tt")</time><span>@e.Candidate</span></a>
+          }
+          @if(dayEvents.Length>2){<small class="calendar-more">+@(dayEvents.Length-2) more</small>}
+        </div>
+      }
+    </div>
+    @if(periodEvents.Length==0){<p class="calendar-period-empty">No interviews are scheduled in this period. Use <a href="interview-management.html">Manage interviews</a> to schedule one.</p>}
+  </section>
+
+  <aside class="panel calendar-upcoming">
+    <div class="calendar-upcoming-head"><div><h2>Upcoming interviews</h2><p class="muted">Next scheduled dates</p></div><span class="badge">@active.Length</span></div>
+    @if(active.Length==0){<div class="calendar-empty"><span class="calendar-empty-icon">▦</span><strong>No interviews yet</strong><p>Scheduled interviews will appear here and on the calendar.</p><a class="btn btnOutline btn--block" href="interview-management.html">Schedule an interview</a></div>}
+    else
+    {
+      <div class="calendar-upcoming-list">
+      @foreach(var item in active.Take(6))
+      {
+        var local=EmployerText.Local(item.Starts,zone);
+        <a class="calendar-upcoming-item" href="candidate-profile.html?application=@item.ApplicationId"><span class="upcoming-date"><b>@local.ToString("d")</b><small>@local.ToString("MMM")</small></span><span class="upcoming-detail"><b>@item.Candidate</b><small>@item.Job · @local.ToString("h:mm tt")</small><small>@item.Interviewer · @item.StatusLabel</small></span></a>
+      }
+      </div>
+      <a class="btn btnOutline btn--block calendar-manage-link" href="interview-management.html">Manage schedule</a>
+    }
+  </aside>
+</div>
+
+<details class="panel form-panel calendar-ai-panel"><summary><span><b>Generate interview questions with AI</b><small>Build role-focused questions for consistent candidate interviews.</small></span><span class="calendar-ai-toggle">＋</span></summary>
+  <form data-ai-form action="/Employer/ai-interview">@Html.AntiForgeryToken()
+    <div class="form-grid"><label>Job<select name="job" data-question-job>@foreach(var j in (IReadOnlyList<Job>)ViewData["Jobs"]!){<option value="@j.Id">@j.Title</option>}</select></label><label>Candidate (optional)<select name="application" data-question-candidate><option value="">General role questions</option>@foreach(var c in (IReadOnlyList<HiringCandidate>)ViewData["Candidates"]!){<option value="@c.Id" data-job="@c.JobId">@c.Name · @c.JobTitle</option>}</select></label></div>
+    <div class="form-actions"><button class="btn btnOutline" type="button" data-ai-action="interview">Generate questions</button></div><div class="ai-result" data-ai-result aria-live="polite"></div>
+  </form>
+</details>

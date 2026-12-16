@@ -4,13 +4,15 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SpeakUp.Ai;
 using SpeakUp.Models;
 
 namespace SpeakUp.Controllers;
 
 [Authorize(Roles = "employer")]
 [Route("Employer")]
-public class EmployerController(JobStore jobs, Profiles profiles, AdminStore admin, EmployerStore employer) : SiteController
+public class EmployerController(JobStore jobs, Profiles profiles, AdminStore admin, EmployerStore employer,
+    EmployerExperienceStore experience, EmployerAiService employerAi) : SiteController
 {
     private EmployerAccess? access;
     private EmployerAccess Access => access ??= employer.Access(UserId);
@@ -28,23 +30,43 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
     public IActionResult ProfilePage() => EmployerPage("company-profile");
 
     [HttpGet("{page:regex(^[[a-z0-9-]]+$)}.html")]
-    public IActionResult Page(string page, int? job, int? application, string? interviewer)
+    public IActionResult Page(string page, int? job, int? application, string? interviewer, string? view, DateOnly? date, int[]? compare)
     {
         if (!ModelState.IsValid) return BadRequest();
         ViewData["Access"] = Access;
         return page switch
         {
             "employer-dashboard" => Dashboard(page),
+            "hiring-insights" => PageView(page, experience.Analytics(Owner)),
+            "employer-messages" => Messages(page),
+            "job-preview" => JobPreview(page, job),
             "manage-jobs" => PageView(page, jobs.EmployerJobs(Owner)),
             "create-edit-job" => Edit(page, job),
-            "applicants" or "recruitment-pipeline" or "ai-candidate-matching" => Applications(page, job),
+            "applicants" or "recruitment-pipeline" or "ai-candidate-matching" => Applications(page, job, compare),
             "candidate-profile" => Candidate(page, application),
-            "interview-management" => Interviews(page, job, application, interviewer),
+            "interview-management" => Interviews(page, job, application, interviewer, view, date),
+            "interview-calendar" => Interviews(page, job, application, interviewer, view, date),
             "company-profile" => PageView(page, profiles.Company(Owner)),
             "employer-settings" => Settings(page),
             "employer-notifications" => PageView(page, admin.Notifications(UserId, int.MaxValue)),
             _ => NotFound()
         };
+    }
+
+    private IActionResult Messages(string page)
+    {
+        ViewData["Candidates"] = employer.Candidates(Owner).Where(item => item.Status != "withdrawn").ToArray();
+        ViewData["TimeZone"] = employer.Settings(UserId).TimeZone;
+        return PageView(page, experience.Messages(Owner));
+    }
+
+    private IActionResult JobPreview(string page, int? id)
+    {
+        if (id is null) return BadRequest();
+        var job = jobs.EmployerJob(Owner, id.Value);
+        if (job is null || job.Status == "removed") return NotFound();
+        ViewData["CompanyProfile"] = profiles.Company(Owner);
+        return PageView(page, job);
     }
 
     private IActionResult Dashboard(string page)
@@ -63,7 +85,7 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
         return job is null || job.Status == "removed" ? NotFound() : PageView(page, job);
     }
 
-    private IActionResult Applications(string page, int? job)
+    private IActionResult Applications(string page, int? job, int[]? compare = null)
     {
         var listings = jobs.EmployerJobs(Owner);
         if (job.HasValue && listings.All(item => item.Id != job)) return NotFound();
@@ -76,6 +98,8 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
             var matches = selected is null ? [] : employer.Candidates(Owner, selected.Id)
                 .Where(item => item.Status is not ("rejected" or "withdrawn" or "hired"))
                 .OrderByDescending(item => item.Match).ThenByDescending(item => item.MatchedSkills.Length).ToArray();
+            var selectedIds = (compare ?? []).Distinct().Take(3).ToHashSet();
+            ViewData["Compare"] = matches.Where(item => selectedIds.Contains(item.Id)).ToArray();
             return PageView(page, matches);
         }
         ViewData["JobId"] = job;
@@ -88,10 +112,12 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
     {
         if (application is null) return EmployerPage("applicants");
         var details = employer.Candidates(Owner, application: application).SingleOrDefault();
+        ViewData["Scorecard"] = details is null ? null : experience.Scorecard(Owner, UserId, application.Value);
+        ViewData["ScorecardReviews"] = details is null ? new List<HiringScorecardReview>() : experience.Reviews(Owner, application.Value);
         return details is null ? NotFound() : PageView(page, details);
     }
 
-    private IActionResult Interviews(string page, int? job, int? application, string? interviewer)
+    private IActionResult Interviews(string page, int? job, int? application, string? interviewer, string? view, DateOnly? date)
     {
         var listings = jobs.EmployerJobs(Owner);
         if (job.HasValue && listings.All(item => item.Id != job)) return NotFound();
@@ -105,7 +131,88 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
         ViewData["ApplicationId"] = application;
         ViewData["Interviewer"] = interviewer;
         ViewData["TimeZone"] = employer.Settings(UserId).TimeZone;
+        ViewData["CalendarView"] = view is "week" ? "week" : "month";
+        ViewData["CalendarDate"] = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
         return PageView(page, allInterviews);
+    }
+
+    [HttpPost("ai-job")]
+    public async Task<IActionResult> AiJob(Job job, CancellationToken token)
+    {
+        if (!Access.ManageJobs) return Forbid();
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(job.Title)) return BadRequest();
+        var result = await employerAi.ImproveJob(job, token);
+        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+            : Json(new { result = result.Value.Output, model = result.Value.Model });
+    }
+
+    [HttpPost("ai-candidate")]
+    public async Task<IActionResult> AiCandidate(int application, CancellationToken token)
+    {
+        var candidate = employer.Candidates(Owner, application: application).SingleOrDefault();
+        if (candidate is null) return NotFound();
+        var job = jobs.EmployerJob(Owner, candidate.JobId)!;
+        var result = await employerAi.SummarizeCandidate(job, candidate, token);
+        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+            : Json(new { result = result.Value.Output, model = result.Value.Model });
+    }
+
+    [HttpPost("ai-interview")]
+    public async Task<IActionResult> AiInterview(int job, int? application, CancellationToken token)
+    {
+        var listing = jobs.EmployerJob(Owner, job);
+        if (listing is null) return NotFound();
+        HiringCandidate? candidate = null;
+        if (application.HasValue)
+        {
+            candidate = employer.Candidates(Owner, application: application).SingleOrDefault();
+            if (candidate is null || candidate.JobId != job) return NotFound();
+        }
+        var result = await employerAi.InterviewQuestions(listing, candidate, token);
+        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+            : Json(new { result = result.Value.Output, model = result.Value.Model });
+    }
+
+    [HttpPost("ai-message")]
+    public async Task<IActionResult> AiMessage(int application, string? intent, CancellationToken token)
+    {
+        var allowed = new[] { "Interview invitation", "Follow-up", "Application update", "Decline" };
+        if (intent is null || !allowed.Contains(intent, StringComparer.Ordinal)) return BadRequest();
+        var candidate = employer.Candidates(Owner, application: application).SingleOrDefault();
+        if (candidate is null) return NotFound();
+        var job = jobs.EmployerJob(Owner, candidate.JobId)!;
+        var result = await employerAi.Message(job, candidate, intent, employer.Settings(UserId).Language, token);
+        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+            : Json(new { result = result.Value.Output, model = result.Value.Model });
+    }
+
+    [HttpPost("ai-copilot")]
+    public async Task<IActionResult> AiCopilot(CancellationToken token)
+    {
+        var result = await employerAi.Copilot(experience.Analytics(Owner), token);
+        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+            : Json(new { result = result.Value.Output, model = result.Value.Model });
+    }
+
+    [HttpPost("save-scorecard")]
+    public IActionResult SaveScorecard(int application, HiringScorecardInput score)
+    {
+        if (!ModelState.IsValid || score.Skills is null || score.Experience is null || score.Communication is null || score.RoleFit is null)
+        {
+            TempData["PageMessage"] = "Choose a rating for each scorecard criterion.";
+            return EmployerPage("candidate-profile", application: application);
+        }
+        if (!experience.SaveScorecard(Owner, UserId, application, score)) return NotFound();
+        TempData["PageMessage"] = "Interview evaluation saved.";
+        return EmployerPage("candidate-profile", application: application);
+    }
+
+    [HttpPost("send-message")]
+    public IActionResult SendMessage(EmployerMessageInput message)
+    {
+        if (!ModelState.IsValid) return Done("employer-messages", "Check the message subject and body.");
+        return Done("employer-messages", experience.SendMessage(Owner, UserId, message.Application, message.Subject, message.Body)
+            ? "Message delivered to the candidate's SpeakUp notifications." : "This application is unavailable.");
     }
 
     private IActionResult Settings(string page, EmployerSettings? submitted = null)

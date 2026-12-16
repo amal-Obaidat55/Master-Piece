@@ -19,6 +19,7 @@
       pass: score => `Score: ${score}%. Task completed.`,
       fail: score => `Score: ${score}%. Review the lesson and try again.`,
       error: 'Could not check your answers. Try again.'
+      , correctAnswer: 'Correct answer', incorrectAnswer: 'Your answer is incorrect', explanation: 'Why this answer is correct', evidence: 'Lesson reference'
     },
     ar: {
       title: 'اختبار التدريب', intro: count => `جاوب عن ${count} أسئلة مرتبطة بمهارة التدريب. لازم تجيب ٥٠٪ على الأقل حتى تكمل المهمة.`,
@@ -31,6 +32,7 @@
       pass: score => `النتيجة: ${score}٪. اكتملت المهمة.`,
       fail: score => `النتيجة: ${score}٪. راجع المصدر وجرّب مرة ثانية.`,
       error: 'تعذّر التحقّق من الإجابات. جرّب مرة ثانية.'
+      , correctAnswer: 'الإجابة الصحيحة', incorrectAnswer: 'إجابتك غير صحيحة', explanation: 'توضيح الإجابة', evidence: 'مرجع من الدرس'
     }
   };
   let copy;
@@ -88,6 +90,10 @@
       needsQuiz = false;
       result.hidden = true;
       submit.textContent = copy.submit;
+      const title = dialog.querySelector('h2');
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+      dialog.scrollTop = 0;
     } catch (error) {
       needsQuiz = true;
       result.textContent = copy.failures[error.message] ?? copy.prepareError;
@@ -100,6 +106,10 @@
 
   document.querySelectorAll('[data-training-status]').forEach(form => {
     const openQuiz = form.querySelector('[data-training-quiz-open]');
+    if (!openQuiz) {
+      form.elements.status.addEventListener('change', () => form.requestSubmit());
+      return;
+    }
     openQuiz.hidden = form.dataset.trainingStatus === 'completed';
     form.elements.status.addEventListener('change', () => form.requestSubmit());
     form.closest('.training-day').querySelector('[data-training-resource]')?.addEventListener('click', () => {
@@ -178,26 +188,57 @@
       const grade = await response.json();
       passed = grade.passed;
       result.textContent = (passed ? copy.pass : copy.fail)(grade.score);
-      const feedback = document.createElement('div');
-      for (const answer of grade.feedback ?? []) {
+      const fields = [...questions.querySelectorAll('fieldset')];
+      (grade.feedback ?? []).forEach((answer, index) => {
+        const field = fields[index];
+        if (!field) return;
+        field.classList.add('is-graded');
+        field.querySelectorAll('.training-quiz__choice').forEach(label => {
+          const input = label.querySelector('input');
+          const correct = Number(input.value) === answer.correctChoice;
+          const wrong = input.checked && !correct;
+          label.classList.toggle('is-correct', correct);
+          label.classList.toggle('is-incorrect', wrong);
+          if (!correct && !wrong) return;
+          const mark = document.createElement('span');
+          mark.className = 'training-quiz__mark';
+          mark.textContent = correct ? '✓' : '✕';
+          mark.setAttribute('aria-hidden', 'true');
+          label.append(mark);
+          const status = document.createElement('span');
+          status.className = 'sr-only';
+          status.textContent = correct ? copy.correctAnswer : copy.incorrectAnswer;
+          label.append(status);
+        });
+        const feedback = document.createElement('div');
+        feedback.className = 'training-quiz__feedback';
+        feedback.id = `training-feedback-${index}`;
+        field.setAttribute('aria-describedby', feedback.id);
+        const heading = document.createElement('strong');
+        heading.textContent = copy.explanation;
         const paragraph = document.createElement('p');
-        paragraph.textContent = `${answer.correct ? '✓' : '✕'} ${answer.text} — ${answer.explanation}`;
+        paragraph.textContent = answer.explanation;
+        feedback.append(heading, paragraph);
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = copy.evidence;
+        details.append(summary);
         const quote = document.createElement('blockquote');
         quote.lang = 'en';
         quote.dir = 'ltr';
         quote.textContent = answer.sourceQuote;
-        paragraph.append(quote);
+        details.append(quote);
         if (answer.sourceUrl) {
           const source = document.createElement('a');
           source.href = answer.sourceUrl;
           source.target = '_blank';
           source.rel = 'noopener noreferrer';
           source.textContent = copy.source;
-          paragraph.append(source);
+          details.append(source);
         }
-        feedback.append(paragraph);
-      }
-      questions.append(feedback);
+        feedback.append(details);
+        field.append(feedback);
+      });
       questions.querySelectorAll('input').forEach(input => { input.disabled = true; });
       if (passed) {
         updateProgress(grade.progress);
@@ -213,7 +254,11 @@
       busy = close.disabled = submit.disabled = false;
       result.hidden = false;
       done?.();
-      if (passed) close.focus();
+      if (!needsQuiz || fieldsGraded()) {
+        dialog.querySelector('h2').focus({ preventScroll: true });
+        dialog.scrollTop = 0;
+      }
     }
   });
+  function fieldsGraded() { return !!questions.querySelector('.is-graded'); }
 })();

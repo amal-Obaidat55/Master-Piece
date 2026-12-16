@@ -26,7 +26,7 @@ public sealed partial class EdgeTts(IConfiguration configuration, IHostEnvironme
         async def main():
             for option in json.load(sys.stdin):
                 try:
-                    audio = await asyncio.wait_for(synthesize(option), timeout=12)
+                    audio = await asyncio.wait_for(synthesize(option), timeout=9)
                     sys.stdout.buffer.write(audio)
                     return
                 except Exception as error:
@@ -126,7 +126,7 @@ public sealed partial class EdgeTts(IConfiguration configuration, IHostEnvironme
             "ar-eg" => "ar-EG-SalmaNeural",
             "ar-sa" => "ar-SA-ZariyahNeural",
             "ar-ae" => "ar-AE-FatimaNeural",
-            _ when baseCode == "ar" => "ar-JO-SanaNeural",
+            _ when baseCode == "ar" => "ar-SA-ZariyahNeural",
             _ when baseCode == "en" => "en-US-JennyNeural",
             _ => null
         });
@@ -143,9 +143,13 @@ public sealed partial class EdgeTts(IConfiguration configuration, IHostEnvironme
             _ => match.Value
         });
         var bilingualVoice = configuration["EdgeTts:ArabicMixedVoice"] ?? "en-US-AvaMultilingualNeural";
-        var arabicVoice = new SpeechOption(prepared, voice, "-3%");
-        return string.Equals(voice, bilingualVoice, StringComparison.OrdinalIgnoreCase)
-            ? [arabicVoice] : [arabicVoice, new(prepared, bilingualVoice, "-3%")];
+        var backupBilingual = configuration["EdgeTts:ArabicMixedFallbackVoice"] ?? "en-US-EmmaMultilingualNeural";
+        // One synthesis request for the entire utterance: multilingual voices switch languages internally.
+        // Never split English terms into separate clips, which introduces gaps or stops playback.
+        var selected = Regex.IsMatch(question, "[A-Za-z]")
+            ? new[] { bilingualVoice, backupBilingual, voice }
+            : new[] { voice, bilingualVoice, backupBilingual };
+        return selected.Distinct(StringComparer.OrdinalIgnoreCase).Select(name => new SpeechOption(prepared, name, "-3%")).ToArray();
     }
 
     private sealed record SpeechOption(string Text, string Voice, string Rate);

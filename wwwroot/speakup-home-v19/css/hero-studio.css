@@ -1,0 +1,101 @@
+/* Opening composition: headline and actions, without side artwork or a scroll pin. */
+.signal-home #hero.studio-hero { padding:0; display:block; }
+.studio-hero .studio-stage {
+  position:relative; display:flex; flex-direction:column; min-height:100svh;
+  padding-top:78px; overflow:clip;
+}
+.studio-hero .signal-hero__inner {
+  width:min(1150px, calc(100% - 40px)); grid-template-columns:minmax(0,1fr);
+  align-content:center; justify-items:center; gap:0; padding-block:clamp(32px,8svh,76px);
+}
+.studio-hero .heroCopy { width:100%; justify-items:center; text-align:center; }
+.studio-hero .heroTitle { font-size:clamp(40px,10vw,146px); line-height:.98; letter-spacing:-.06em; }
+.studio-hero .heroCTA { justify-content:center; }
+.studio-hero .heroLead { margin-inline:auto; }
+.studio-hero .heroNote { text-align:center; margin-inline:auto; }
+html.js .studio-hero.is-ready .heroCopy [data-hero-in],
+html.js .studio-hero .heroCopy [data-hero-in] { animation:none; opacity:1; transform:none; }
+/* The original SpeakUp homepage uses Archivo for display and Instrument Sans for body. */
+@font-face {
+  font-family:"Archivo"; src:url("../fonts/original/Archivo.woff2") format("woff2");
+  font-weight:100 900; font-stretch:62% 125%; font-style:normal; font-display:swap;
+}
+@font-face {
+  font-family:"Instrument Sans"; src:url("../fonts/original/InstrumentSans.woff2") format("woff2");
+  font-weight:400 700; font-style:normal; font-display:swap;
+}
+.signal-home #hero.studio-hero,.site-header.over-studio-hero {
+  --font-display:"Archivo","Readex Pro Arabic","Arial Narrow",system-ui,sans-serif;
+  --font-body:"Instrument Sans","Readex Pro Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:var(--font-body);
+  color:var(--text);
+}
+.signal-home #hero.studio-hero {
+  --studio-base:var(--surface);
+  --studio-tint:#d3b7ed93;
+  --studio-key:#ddc6f486;
+  --studio-fill:#eee7ffae;
+  --studio-shadow-color:#351d5952;
+  --studio-card-ink:#281739;
+  --studio-card-label:#573677;
+  --studio-note-bg:#fff9;
+  --studio-note-border:#68429746;
+  --studio-note-label:#593772;
+  --studio-wave:#6e439d;
+  --studio-mark:var(--text-2);
+  --studio-mic-filter:brightness(1.2) contrast(.76) saturate(.84);
+  --studio-paper-filter:brightness(1.04) saturate(.70);
+  --studio-led-bg:#c46f08;
+  background:var(--studio-base);
+}
+html[data-theme="dark"] #hero.studio-hero {
+  --studio-base:#100919;
+  --studio-tint:#4a245381;
+  --studio-key:#9f5ac457;
+  --studio-fill:#48337d54;
+  --studio-shadow-color:#000b;
+  --studio-card-ink:#fff4ff;
+  --studio-card-label:#eed2ff;
+  --studio-note-bg:#21132eee;
+  --studio-note-border:#dfbaf64c;
+  --studio-note-label:#ebcfff;
+  --studio-wave:#dfaaff;
+  --studio-mark:#cbb5dc;
+  --studio-mic-filter:brightness(.90) saturate(.93);
+  --studio-paper-filter:brightness(.45) saturate(1.25);
+  --studio-led-bg:#ffe9ad;
+}
+.studio-hero .studio-stage {
+  background:radial-gradient(ellipse at 76% 43%,var(--studio-tint),transparent 60%),var(--studio-base);
+}
+.studio-hero .heroTitle { font-family:var(--font-display); font-weight:800; font-stretch:112%; color:var(--text); }
+.studio-hero .heroKicker,
+.studio-hero .heroLead,
+.studio-hero .heroNote { font-family:var(--font-body); color:var(--text-2); }
+.studio-hero .heroTitle .hl-dot { color:var(--brand); }
+.studio-hero .heroKicker::before { display:block; background:var(--brand); }
+.studio-hero .heroCTA .hero__ghost { color:var(--text); border-color:currentColor; }
+.studio-hero .heroCTA .hero__ghost:hover { --_bg:var(--surface-2); }
+
+.studio-hero .studio-stage {
+  background:radial-gradient(ellipse at 50% 47%,var(--studio-tint) 0,transparent 65%),var(--studio-base);
+}
+.studio-hero .heroKicker {display:inline-flex;align-items:center;justify-content:center;gap:.55em}
+.studio-hero .power-marquee__label { color:var(--studio-mark); }
+.studio-hero .power-marquee,
+.studio-hero .power-hero__motion:not([hidden]) { color:var(--text); }
+.studio-hero .power-marquee__logo i,.studio-hero .power-hero__motion { background:var(--surface); border:1px solid var(--line); box-shadow:none; }
+.studio-hero .power-marquee__logo i::before,.studio-hero .power-hero__motion::before { display:none; }
+.studio-hero .power-hero__motion:focus-visible { outline-color:var(--brand); }
+.site-header.over-studio-hero {
+  background:color-mix(in srgb,var(--surface) 90%,transparent);
+  border-bottom:1px solid color-mix(in srgb,var(--line) 62%,transparent); backdrop-filter:blur(12px);
+}
+
+@media (max-width:620px) {
+  .studio-hero .studio-stage { padding-top:70px; }
+  .studio-hero .heroCTA { gap:7px; }
+  .studio-hero .heroCTA .btn { font-size:12px; }
+  .studio-hero .power-marquee__label { width:86px; max-width:none; }
+  .studio-hero .power-marquee__label br { display:initial; }
+}

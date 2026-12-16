@@ -32,9 +32,9 @@ var transitive = TrainingLessons.Group([
     task with { Id = 9, Title = "Auto increment", Description = "Explain identity columns." }
 ]);
 Check(transitive.Count == 1 && LearningResources.ForTaskTopics(transitive[0]).Length == 2, "Overlapping lessons combine transitively without repeating their page links.");
-Check(LearningResources.Topics.Where(topic => topic.Available && topic.Id is not ("star" or "delivery" or "language-en" or "cv"))
-    .All(topic => new Uri(topic.Url).Host == "www.w3schools.com"), "All available coding lessons come from W3Schools.");
-Check(!LearningResources.ById("dependency-injection")!.Available, "Unsupported advanced topics do not receive an unrelated beginner lesson.");
+Check(LearningResources.Topics.Where(topic => topic.Available && !topic.InterviewSkill)
+    .All(topic => OfficialResourceService.TrustedDocumentation(topic.Url)), "Coding lessons use W3Schools or an approved official provider.");
+Check(LearningResources.ById("dependency-injection")!.Url.StartsWith("https://learn.microsoft.com/"), "Topics absent from W3Schools use the tool's official documentation.");
 var extracted = OfficialResourceService.LessonHtml("<nav>Wrong tutorial menu</nav><div id='main'><h1>SQL</h1><div><p>Actual lesson</p></div><div id='bottomads'>Ad copy</div></div><footer>Wrong footer</footer>", "www.w3schools.com");
 Check(extracted.Contains("Actual lesson") && !extracted.Contains("Wrong") && !extracted.Contains("Ad copy"), "W3Schools extraction excludes menus, ads and footers while retaining nested lesson content.");
 
@@ -107,6 +107,10 @@ using (var documents = new HttpClient(new FixtureHandler(_ => "<div id=\"main\">
     var next = await generator.Create(42, task with { Language = "en" }, "en", CancellationToken.None);
     Check(next is not null && next.Value.Id != jobs[0]!.Value.Id && modelCalls == 4, "A consumed cached quiz is replaced by a fresh reviewed attempt.");
 }
+
+await TutorChecks.Run(args);
+await SpeechChecks.Run(args);
+await TrainingStreamChecks.Run(args);
 
 if (args.Contains("--live"))
 {

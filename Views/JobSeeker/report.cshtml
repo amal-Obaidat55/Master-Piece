@@ -314,6 +314,8 @@
 <ul class="bullets">
       @foreach (var line in AdminReport.Lines(Model.Recommendations)) { <li>@line</li> }
     </ul>
+            @if (User.IsInRole("job_seeker") && ViewData["Journey"] is CandidateJourney journey)
+            { @await Html.PartialAsync("_PreparationChoices", journey) }
 
           </div>
         </section>

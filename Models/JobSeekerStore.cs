@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Data.SqlClient;
+using SpeakUp.Ai;
 
 namespace SpeakUp.Models;
 
@@ -74,6 +75,23 @@ public partial class JobSeekerStore(Database database)
             """, r => new PracticeQuestion(r.GetInt32(0), Number(r, 1), r.GetString(2), Text(r, 3), r.GetInt32(4), Text(r, 5),
                 r.GetBoolean(6), r.GetBoolean(7), Text(r, 8), Text(r, 9)),
             ("@user", user), ("@id", id));
+        if (interview.Status == "in_progress" && !saved.Pending)
+            for (var index = saved.Position; index < questions.Count; index++)
+            {
+                var question = questions[index];
+                var anchor = question.ResumeAnchor ?? CvEvidence.NamedTechnology(question.Text);
+                if (question.SavedText is not null || question.SavedTranscript is not null || question.HasRecording ||
+                    !InterviewQuestionLogic.ToolOnly(anchor) || InterviewQuestionLogic.Coherent(question.Text, anchor)) continue;
+                var replacement = InterviewQuestionLogic.ToolQuestion(anchor!, index, saved.Settings);
+                var changed = Write("""
+                    UPDATE a SET QuestionText=@text,QuestionId=NULL,PracticeHint=NULL,PracticeAdapted=1,PracticeResumeAnchor=@anchor
+                    FROM dbo.InterviewAnswers a JOIN dbo.InterviewSessions i ON i.InterviewId=a.InterviewId
+                    WHERE a.AnswerId=@answer AND a.InterviewId=@interview AND i.CandidateUserId=@user AND i.Status='in_progress'
+                        AND i.PracticeReviewPending=0 AND i.PracticePosition<=@position
+                        AND a.AnswerText IS NULL AND a.Transcript IS NULL AND a.Recording IS NULL
+                    """, ("@text", replacement), ("@anchor", anchor), ("@answer", question.Id), ("@interview", id), ("@user", user), ("@position", index));
+                if (changed == 1) questions[index] = question with { Text = replacement, BankId = null, Hint = null, ResumeAnchor = anchor, Adapted = true };
+            }
         return new PracticeRoom(interview, saved.Settings, questions, saved.Position, saved.Pending, saved.QuestionModel);
     }
 
@@ -103,6 +121,15 @@ public partial class JobSeekerStore(Database database)
         transaction.Commit();
         return id;
     }
+
+    public bool RephrasePendingQuestion(int user, int interview, int position, PracticeQuestion original, PracticeQuestion revised) => Write("""
+        UPDATE a SET QuestionText=@text,PracticeHint=@hint,QuestionId=NULL
+        FROM dbo.InterviewAnswers a JOIN dbo.InterviewSessions i ON i.InterviewId=a.InterviewId
+        WHERE i.CandidateUserId=@user AND i.InterviewId=@interview AND i.Status='in_progress'
+            AND i.PracticeReviewPending=0 AND i.PracticePosition=@position AND a.AnswerId=@answer
+            AND a.QuestionText=@original AND a.AnswerText IS NULL AND a.Transcript IS NULL AND a.Recording IS NULL
+        """, ("@user", user), ("@interview", interview), ("@position", position), ("@answer", original.Id),
+        ("@original", original.Text), ("@text", revised.Text), ("@hint", revised.Hint)) == 1;
 
     private static PracticeSetup? ResearchSettings(string? json)
     {
@@ -255,14 +282,15 @@ public partial class JobSeekerStore(Database database)
                 """, ("@id", id), ("@name", criterion.Name), ("@score", criterion.Score));
             save.ExecuteNonQuery();
         }
-        for (var index = 0; index < review.Training.Count; index++)
+        var training = review.Training.Count == 0 && average >= 50 ? DevelopmentTraining.For(room) : review.Training;
+        for (var index = 0; index < training.Count; index++)
         {
-            var exercise = review.Training[index];
+            var exercise = training[index];
             using var save = Command(connection, transaction, """
                 INSERT dbo.TrainingPlanItems (UserId,SourceInterviewId,Title,Description,Category,DueDate,VideoTopic)
                 VALUES (@user,@id,@title,@description,@category,@date,@video)
                 """, ("@user", user), ("@id", id), ("@title", exercise.Title), ("@description", TrainingDescription(exercise, room.Settings.LanguageId)), ("@category", exercise.Category),
-                ("@date", TrainingSchedule.DueDate(room.Settings.RealInterviewDate, index, review.Training.Count, exercise.DaysUntilDue)),
+                ("@date", TrainingSchedule.DueDate(room.Settings.RealInterviewDate, index, training.Count, exercise.DaysUntilDue)),
                 ("@video", TrainingSchedule.VideoTopic(exercise, room.Settings.TypeId)));
             save.ExecuteNonQuery();
         }
@@ -289,6 +317,32 @@ public partial class JobSeekerStore(Database database)
         return exercise.Description + (arabic ? $"\nمرتبط بإجابة السؤال {exercise.SourceQuestion}." : $"\nBased on answer {exercise.SourceQuestion}.") +
             (exercise.Evidence is { Length: > 0 } evidence ? (arabic ? "\nمن إجابتك: " : "\nFrom your answer: ") + evidence : "") +
             (exercise.SuccessCriteria is { Length: > 0 } success ? (arabic ? "\nمعيار النجاح: " : "\nSuccess criterion: ") + success : "");
+    }
+
+    public void EnsureDevelopmentPlan(int user, int interview)
+    {
+        var room = Room(user, interview);
+        if (room?.Interview.Status != "completed" || room.Interview.Score is not (>= 50)) return;
+        using var connection = database.Open();
+        using var transaction = connection.BeginTransaction();
+        using var owner = Command(connection, transaction, "SELECT UserId FROM dbo.JobSeekerProfiles WITH (UPDLOCK) WHERE UserId=@user", ("@user", user));
+        if (owner.ExecuteScalar() is null) return;
+        using var existing = Command(connection, transaction, "SELECT COUNT(*) FROM dbo.TrainingPlanItems WHERE UserId=@user AND SourceInterviewId=@interview", ("@user", user), ("@interview", interview));
+        if ((int)existing.ExecuteScalar()! > 0) return;
+        var exercises = DevelopmentTraining.For(room);
+        for (var index = 0; index < exercises.Length; index++)
+        {
+            var exercise = exercises[index];
+            using var save = Command(connection, transaction, """
+                INSERT dbo.TrainingPlanItems (UserId,SourceInterviewId,Title,Description,Category,DueDate,VideoTopic)
+                SELECT @user,@id,@title,@description,@category,@date,@topic
+                WHERE EXISTS (SELECT 1 FROM dbo.InterviewSessions WHERE InterviewId=@id AND CandidateUserId=@user AND Status='completed' AND OverallScore>=50)
+                """, ("@user", user), ("@id", interview), ("@title", exercise.Title), ("@description", exercise.Description),
+                ("@category", exercise.Category), ("@date", TrainingSchedule.DueDate(room.Settings.RealInterviewDate, index, exercises.Length, 1)),
+                ("@topic", TrainingSchedule.VideoTopic(exercise, room.Settings.TypeId)));
+            save.ExecuteNonQuery();
+        }
+        transaction.Commit();
     }
 
     public bool Cancel(int user, int id) => Write("""

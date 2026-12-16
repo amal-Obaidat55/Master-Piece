@@ -14,6 +14,25 @@ public sealed class OfficialResourceService(HttpClient http, IMemoryCache cache,
     public async Task<OfficialSource?> Read(LearningTopic topic, CancellationToken token)
     {
         if (!topic.Available || LearningResources.ById(topic.Id) is not { } known || known.Url != topic.Url) return null;
+        foreach (var url in new[] { topic.Url }.Concat(known.OfficialAlternatives ?? []))
+        {
+            var candidate = topic with { Url = url, Title = url == topic.Url ? topic.Title : $"{topic.Title.Split('·')[0].Trim()} · {new Uri(url).Host}" };
+            if (await ReadPage(candidate, token) is { } source) return source;
+        }
+        return null;
+    }
+
+    public Task<OfficialSource?> ReadDiscovered(LearningTopic topic, CancellationToken token) =>
+        TrustedDocumentation(topic.Url) ? ReadPage(topic, token) : Task.FromResult<OfficialSource?>(null);
+
+    public static bool TrustedDocumentation(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        uri.Scheme == "https" && uri.IsDefaultPort && string.IsNullOrEmpty(uri.UserInfo) && uri.Host is
+        ("www.w3schools.com" or "learn.microsoft.com" or "developer.mozilla.org" or "react.dev" or "docs.python.org" or
+        "git-scm.com" or "nodejs.org" or "www.typescriptlang.org" or "docs.docker.com" or "kubernetes.io" or
+        "angular.dev" or "vuejs.org" or "docs.djangoproject.com" or "docs.github.com" or "dev.mysql.com" or "www.postgresql.org");
+
+    private async Task<OfficialSource?> ReadPage(LearningTopic topic, CancellationToken token)
+    {
         var key = (typeof(OfficialResourceService), topic.Url);
         if (cache.TryGetValue<OfficialSource>(key, out var cached) && cached is not null) return cached with { Topic = topic };
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -75,6 +94,8 @@ public sealed class OfficialResourceService(HttpClient http, IMemoryCache cache,
             return end.Success ? body[..end.Index] : body;
         }
         var main = Regex.Match(html, @"<(?:main|article)\b[^>]*>([\s\S]*?)</(?:main|article)>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
-        return main.Success ? main.Groups[1].Value : html;
+        html = main.Success ? main.Groups[1].Value : html;
+        var related = Regex.Match(html, "<h2\\b[^>]*\\bid=[\"'](?:related[-_]content|see[-_]also|feedback|additional[-_]resources)[\"'][^>]*>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        return related.Success ? html[..related.Index] : html;
     }
 }

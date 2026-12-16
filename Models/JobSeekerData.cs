@@ -101,7 +101,7 @@ public record CandidateJourney(bool HasCv, int? InterviewId, int TotalTasks, int
         CandidateJourneyStep.Cv => "cv-analyzer.html",
         CandidateJourneyStep.Interview when TrainingComplete && InterviewId is int interview => $"interview-setup.html?interview={interview}",
         CandidateJourneyStep.Interview => "interview-setup.html",
-        CandidateJourneyStep.Apply => "find-jobs.html",
+        CandidateJourneyStep.Apply => $"ai-training-plan.html?interview={InterviewId}",
         _ when NextTaskId is int task => $"ai-training-plan.html?interview={InterviewId}#training-task-{task}",
         _ => "ai-training-plan.html"
     };
@@ -111,7 +111,7 @@ public record CandidateJourney(bool HasCv, int? InterviewId, int TotalTasks, int
         CandidateJourneyStep.Cv => "Analyze your CV",
         CandidateJourneyStep.Interview when TrainingComplete => "Take follow-up interview",
         CandidateJourneyStep.Interview => "Start mock interview",
-        CandidateJourneyStep.Apply => "Find matching jobs",
+        CandidateJourneyStep.Apply => "Choose your next step",
         _ => "Open next training task"
     };
 
@@ -120,7 +120,7 @@ public record CandidateJourney(bool HasCv, int? InterviewId, int TotalTasks, int
         CandidateJourneyStep.Cv => "Analyze a saved CV to start your preparation.",
         CandidateJourneyStep.Interview when TrainingComplete => "You completed 100% of your training. Take another interview to compare your results.",
         CandidateJourneyStep.Interview => "Complete a practice interview with your analyzed CV.",
-        CandidateJourneyStep.Apply => "Your interview score is at least 50%. Expert sessions and job applications are unlocked.",
+        CandidateJourneyStep.Apply => "Your score is at least 50%. Choose to continue training, find jobs, or book an expert. Your training plan stays available and is optional.",
         CandidateJourneyStep.Training when PreviousScore is decimal before && LatestScore is decimal latest && latest < 50 =>
             $"Your follow-up score was {latest:0.#}%, below the 50% goal. Complete this new plan with different topics, then try again.",
         _ => "Complete every task in your current training plan."

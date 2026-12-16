@@ -17,14 +17,21 @@
   <title>@siteName — Practice interviews until they feel easy</title>
   <meta name="description"
     content="Practice job interviews out loud, get your CV matched to the job description, and learn from an AI scorecard after every session.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css">
-  <link rel="stylesheet" href="../css/shell.css">
-  <link rel="stylesheet" href="../css/home.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/base.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/shell.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/home.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/signal.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/demo.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/power.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/features.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/laptop-process.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/audience.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/cta-closeup.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/type.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/hero-studio.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/hero-desk.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/hero-journey.css">
+  <link rel="stylesheet" href="/speakup-home-v19/css/shared-desk.css">
   <script>
     document.documentElement.classList.add('js');
     try {
@@ -34,7 +41,7 @@
   </script>
 </head>
 
-<body data-shell="public" id="top">
+<body data-shell="public" id="top" class="signal-home">
   @if (workspace is not null)
   {
     <form id="home-logout" action="@Url.Content("~/logout")" method="post" hidden>@Html.AntiForgeryToken()</form>
@@ -45,10 +52,10 @@
           class="brandMark" aria-hidden="true">
           <use href="#i-logo" />
         </svg><span class="brandName">SpeakUp</span></a>
-      <nav class="siteNav hide-sm" aria-label="Main"><a href="index.html#how">How it works</a><a
-          href="index.html#features">Features</a><a href="index.html#for">Who it’s for</a><a
-          href="index.html#for-employers">Employers</a><a href="index.html#for-experts">Experts</a><a
-          href="index.html#faq">FAQ</a></nav>
+      <nav class="siteNav hide-sm" aria-label="Main"><a href="#how">How it works</a><a
+          href="#features">Features</a><a href="#for">Who it’s for</a><a
+          href="#for-employers">Employers</a><a href="#for-experts">Experts</a><a
+          href="#faq">FAQ</a></nav>
       <div class="siteHearderActions">
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
             class="i-sun"><svg class="icon" aria-hidden="true">
@@ -73,9 +80,9 @@
       </div>
     </div>
     <div class="mobileMenu" id="mobileMenu" hidden>
-      <nav aria-label="Mobile"><a href="index.html#how">How it works</a><a href="index.html#features">Features</a><a
-          href="index.html#for">Who it’s for</a><a href="index.html#for-employers">Employers</a><a
-          href="index.html#for-experts">Experts</a><a href="index.html#faq">FAQ</a>
+      <nav aria-label="Mobile"><a href="#how">How it works</a><a href="#features">Features</a><a
+          href="#for">Who it’s for</a><a href="#for-employers">Employers</a><a
+          href="#for-experts">Experts</a><a href="#faq">FAQ</a>
         @if (workspace is not null)
         { <button class="link home-logout-link" form="home-logout" type="submit">Log out</button> }
         else
@@ -86,20 +93,17 @@
 
   <main id="main">
 
-    <section class="hero" id="hero">
-      <video autoplay playsinline muted loop class="backVideo" aria-hidden="true">
-        <source src="../videos/purple5.mp4" type="video/mp4">
-      </video>
-      <div class="over"></div>
-      <div class="container heroGrid">
+    <div class="journey">
+    <section class="hero signal-hero power-hero studio-hero" id="hero">
+      <div class="studio-intro">
+      <div class="studio-stage">
+      <div class="container signal-hero__inner">
         <div class="heroCopy">
           <p class="heroKicker" data-hero-in style="--i:0">Interview practice for students and job seekers</p>
           <h1 class="display heroTitle" aria-label="Walk in ready.">
-            <span class="line"><span data-hero-in style="--i:1">Walk in</span></span>
-            <span class="line"><span data-hero-in style="--i:2">ready<i class="hl-dot">.</i></span></span>
+            <span data-hero-in style="--i:1">Walk in ready<i class="hl-dot">.</i></span>
           </h1>
-          <p class="lead heroLead" data-hero-in style="--i:3">Practice real interview questions out loud, match your
-            CV to the job you want, and get a scorecard that shows exactly what to fix next.</p>
+          <p class="lead heroLead" data-hero-in style="--i:3">Practice interviews, improve your CV, and see what to work on next.</p>
           <div class="row heroCTA" data-hero-in style="--i:4">
             <a class="btn btnAccent lagreBtn" href="@primaryUrl">@practiceAction</a>
             <a class="btn btnOutline lagreBtn hero__ghost" href="#how">See how it works</a>
@@ -108,57 +112,60 @@
             first interview.</p>
         </div>
 
-        <div class="heroVisual" aria-hidden="true" data-hero-in style="--i:3">
-          <div class="room" id="hero-room">
-            <div class="roomBar">
-              <span class="roomRecord"><i></i>Recording</span>
-              <span class="roomTimer tnum" id="hero-timer">00:00</span>
-            </div>
-            <div class="roomQuestion">
-              <span class="room__label">Question</span>
-              <p id="hero-question"></p>
-            </div>
-            <div class="roomWave">
-              <span class="wave is-live" id="hero-wave">
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-                <i></i>
-              </span>
-            </div>
-            <div class="roomCritical">
-              <span><b>Clarity</b><i class="bar"><em></em></i></span>
-              <span><b>Structure</b><i class="bar"><em></em></i></span>
-              <span><b>Confidence</b><i class="bar"><em></em></i></span>
-            </div>
-          </div>
 
-        </div>
+
       </div>
-
-      <a class="heroScroll" href="#how" aria-label="Scroll to how it works"><span></span></a>
+      <div class="hero-walk" aria-hidden="true">
+        <div class="walker-shadow"></div>
+        <div class="hero-walker"><img src="/speakup-home-v19/images/actor-think.webp" alt="" fetchpriority="high"></div>
+        <div class="walker-thought">I have an interview…<br>How do I practice?</div>
+      </div>
+      <div class="wave-greeting" aria-hidden="true">
+        <div class="wave-portrait">
+          <img class="wave-body" src="/speakup-home-v19/images/actor-wave-2.webp" alt=""><img class="wave-hand" src="/speakup-home-v19/images/actor-wave-2.webp" alt="">
+        </div>
+        <span>Scroll to follow along <b>↓</b></span>
+      </div>
+      <span class="sr-only">A job seeker wonders how to prepare for an upcoming interview.</span>
+      <div class="power-marquee">
+        <p class="power-marquee__label">Inside SpeakUp<br>Interview practice</p>
+        <div class="power-marquee__window" aria-label="SpeakUp features">
+          <div class="power-marquee__track">
+              <div class="power-marquee__group" role="list">
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">M</i>Mock Interviews</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">C</i>CV Analysis</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">A</i>AI Feedback</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">S</i>Skill Scorecard</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">R</i>Interview Reports</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">J</i>Job Matching</span>
+              </div>
+              <div class="power-marquee__group" role="list" aria-hidden="true">
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">M</i>Mock Interviews</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">C</i>CV Analysis</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">A</i>AI Feedback</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">S</i>Skill Scorecard</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">R</i>Interview Reports</span>
+                <span role="listitem" class="power-marquee__logo"><i class="power-glass" aria-hidden="true">J</i>Job Matching</span>
+              </div>
+          </div>
+        </div>
+        <button class="power-glass power-hero__motion" id="power-motion" type="button" aria-pressed="true" aria-label="Hero motion" title="Pause hero motion" hidden>
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path class="scene-icon-pause" d="M5.5 4h3v12h-3zm6 0h3v12h-3z"/>
+            <path class="scene-icon-play" d="M6.5 4.5v11l9-5.5z"/>
+          </svg>
+        </button>
+      </div>
+      </div>
+      </div>
     </section>
 
-    <section class="manifesto">
-      <div class="container">
+    <section class="manifesto" id="story" aria-label="Practice philosophy">
+      <div class="container manifesto__stage">
+        <div class="story-actor" aria-hidden="true">
+          <i></i><img src="/speakup-home-v19/images/actor-folded.webp" alt="">
+          <img src="/speakup-home-v19/images/actor-walk-a.webp" alt=""><img src="/speakup-home-v19/images/actor-walk-b.webp" alt=""><img src="/speakup-home-v19/images/actor-walk-c.webp" alt=""><img src="/speakup-home-v19/images/actor-walk-d.webp" alt="">
+        </div>
         <p class="manifesto__text" id="manifesto"
           aria-label="Nobody is born good at interviews. People get good by answering out loud, hearing honest feedback, and trying again until the answer sounds like them.">
           <span class="w" aria-hidden="true">Nobody</span> <span class="w" aria-hidden="true">is</span> <span class="w"
@@ -178,265 +185,177 @@
       </div>
     </section>
 
-    <section class="how" id="how" style="--n:4">
+    <section class="desk-sequence" id="interview-desk" aria-label="Getting ready for the interview">
+      <div class="desk-stage">
+          <div class="desk-grid container">
+            <div class="desk-copy">
+              <p class="desk-kicker">Inside the interview</p>
+              <div class="desk-chapters">
+                <div class="desk-chapter" data-desk-chapter="0">
+                  <h2>Set the scene.</h2><p>A notebook. A question. A moment to get ready.</p>
+                </div>
+                <div class="desk-chapter" data-desk-chapter="1" aria-hidden="true">
+                  <h2>Face the question.</h2><p>Hear the interviewer. Take a breath, then answer out loud.</p>
+                </div>
+                <div class="desk-chapter" data-desk-chapter="2" aria-hidden="true">
+                  <h2>Take your seat.</h2><p>Find the words here before the real interview.</p>
+                </div>
+              </div>
+              <p class="desk-progress" aria-hidden="true"><b>01</b><i></i>03</p>
+            </div>
+            <div class="desk-set" aria-hidden="true">
+              <div class="desk-aura"></div><div class="desk-floor"></div>
+              <i class="desk-contact desk-contact-books"></i><i class="desk-contact desk-contact-vase"></i><i class="desk-contact desk-contact-laptop"></i><i class="desk-contact desk-contact-chair"></i>
+              <div class="desk-part desk-table"><img src="/speakup-home-v19/images/desk-table.webp" alt=""></div>
+              <div class="desk-part desk-book-one"><img src="/speakup-home-v19/images/desk-book-one.webp" alt=""></div>
+              <div class="desk-part desk-book-two"><img src="/speakup-home-v19/images/desk-book-two.webp" alt=""></div>
+              <div class="desk-part desk-vase"><img src="/speakup-home-v19/images/desk-vase.webp" alt=""></div>
+              <div class="desk-part desk-laptop" aria-hidden="true"></div>
+              <i class="desk-actor-shadow" aria-hidden="true"></i>
+              <div class="desk-actor"><img src="/speakup-home-v19/images/actor-standing.webp" alt=""></div>
+              <div class="desk-part desk-chair"><img src="/speakup-home-v19/images/desk-chair.webp" alt=""></div>
+            </div>
+          </div>
+      <section class="how signal-how process" id="how" aria-labelledby="features">
       <div class="how__stick">
-        <div class="container how__grid">
-          <div class="how__left">
-            <h2 class="h1 how__title" data-reveal>From first setup to your next attempt</h2>
+        <div class="container signal-how__inner">
+          <h2 class="h1 how__title" id="features" tabindex="-1">Practice before the real thing<span>.</span></h2>
+          <div class="walkthrough-set">
+            <div class="walkthrough-tabletop" aria-hidden="true"><img src="/speakup-home-v19/images/desk-tabletop-shared.webp" alt=""></div>
+            <div class="walkthrough-prop walkthrough-books" aria-hidden="true">
+              <img src="/speakup-home-v19/images/desk-book-one.webp" alt=""><img src="/speakup-home-v19/images/desk-book-two.webp" alt="">
+            </div>
+            <div class="walkthrough-prop walkthrough-vase" aria-hidden="true"><img src="/speakup-home-v19/images/desk-vase.webp" alt=""></div>
+            <div class="walkthrough-contact" aria-hidden="true"></div>
+          <div class="signal-laptop">
+            <div class="signal-laptop__crop signal-laptop__base" aria-hidden="true"><img src="/speakup-home-v19/images/laptop-sprite.png" alt="" width="1254" height="1254" decoding="async"></div>
+            <div class="signal-laptop__crop signal-laptop__closed" aria-hidden="true"><div><img src="/speakup-home-v19/images/laptop-sprite.png" alt="" width="1254" height="1254" decoding="async"></div></div>
+            <div class="signal-laptop__hinge">
+            <div class="signal-laptop__crop signal-laptop__lid" aria-hidden="true"><img src="/speakup-home-v19/images/laptop-sprite.png" alt="" width="1254" height="1254" decoding="async"></div>
+            <span class="signal-laptop__webcam" aria-hidden="true"></span>
+            <div class="shared-coach" aria-hidden="true">
+              <img src="/speakup-home-v19/images/desk-coach.webp" alt="">
+              <img class="desk-coach-pause" src="/speakup-home-v19/images/desk-coach-pause.webp" alt="">
+              <span class="coach-session-dot"></span>
+            </div>
+            <div id="practice-panel" class="signal-laptop__screen">
+              <header class="signal-laptop__header">
+                <div class="signal-laptop__top">
+                  <b>SpeakUp <small> / Practice flow</small></b>
+                  <span class="process-status"><span id="screen-step-counter">01 / 06</span><span id="process-percent" aria-hidden="true">0%</span></span>
+                  <button type="button" class="process-pause" aria-pressed="false" aria-label="Pause sample animations" title="Pause or resume sample animations"><span aria-hidden="true"></span></button>
+                </div>
+                <ol class="how__steps" aria-label="Interview practice steps"><li class="how__step is-active"><button type="button" class="signal-step" aria-label="Role-based questions" aria-controls="preview-0" aria-pressed="true"><span class="how__num" aria-hidden="true">1</span><span class="process-step-label">Role</span></button></li><li class="how__step"><button type="button" class="signal-step" aria-label="CV analyzer" aria-controls="preview-1" aria-pressed="false"><span class="how__num" aria-hidden="true">2</span><span class="process-step-label">CV</span></button></li><li class="how__step"><button type="button" class="signal-step" aria-label="Voice practice" aria-controls="preview-2" aria-pressed="false"><span class="how__num" aria-hidden="true">3</span><span class="process-step-label">Voice</span></button></li><li class="how__step"><button type="button" class="signal-step" aria-label="AI feedback" aria-controls="preview-3" aria-pressed="false"><span class="how__num" aria-hidden="true">4</span><span class="process-step-label">Feedback</span></button></li><li class="how__step"><button type="button" class="signal-step" aria-label="Track progress" aria-controls="preview-4" aria-pressed="false"><span class="how__num" aria-hidden="true">5</span><span class="process-step-label">Progress</span></button></li><li class="how__step"><button type="button" class="signal-step" aria-label="Schedule practice" aria-controls="preview-5" aria-pressed="false"><span class="how__num" aria-hidden="true">6</span><span class="process-step-label">Schedule</span></button></li></ol>
+                <div class="how__progress" aria-hidden="true"><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
+              </header>
+              <div class="signal-laptop__view process-view"><article class="pane is-active fx-card fx-card--small" data-pane="0" id="preview-0" aria-labelledby="process-title-0">
+      <div class="process-copy"><h3 id="process-title-0">Role-based questions</h3><p>Paste a job description and your interview is shaped by it.</p></div>
+      <div class="process-visual"><div class="fx-mini"><span class="fx-mini__chip"><i></i> Junior .NET Developer</span><span class="fx-mini__chip fx-mini__chip--quiet">C# · APIs</span></div></div>
+    </article><article class="pane fx-card fx-card--cv" data-pane="1" id="preview-1" aria-labelledby="process-title-1" hidden>
+      <div class="process-copy"><h3 id="process-title-1">CV analyzer</h3><p>Compare your CV with the job description and see the gaps before an employer does.</p></div>
+      <div class="process-visual"><div class="fx-prod-panel">
+              <div class="fx-prod-panel-head"><strong>CV match</strong><span class="fx-prod-score"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" pathLength="100"/><circle cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="78 100"/></svg><b data-cv-percent>78%</b></span></div>
+              <p class="fx-prod-file"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4zM9 2v4h3M6 8h4m-4 2h4" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg> Resume.pdf</p>
+              <div class="fx-prod-evidence"><span class="ok">✓</span><div><b>ASP.NET Core</b></div></div>
+              <div class="fx-prod-evidence"><span class="gap">!</span><div><b>Unit testing</b></div></div>
+            </div></div>
+    </article><article class="pane fx-card fx-card--voice" data-pane="2" id="preview-2" aria-labelledby="process-title-2" hidden>
+      <div class="process-copy"><h3 id="process-title-2">Voice practice</h3><p>The interview room asks one question at a time and keeps the clock running. You practice the part that actually feels hard: speaking.</p></div>
+      <div class="process-visual"><div class="fx-voice">
+              <div class="fx-prod-top"><span class="fx-prod-lights" aria-hidden="true"><i></i><i></i><i></i></span><span>Interview room</span><span>01 / 05</span></div>
+              <div class="fx-prod-voice-body">
+                <div class="fx-voice__copy">
+                  <b>Tell me about yourself.</b>
+                </div>
+                <div class="fx-prod-wave">
+                  <div class="fx-voice__wave" aria-hidden="true">
+                <svg viewBox="0 0 264 101" fill="none">
+                  <defs><linearGradient id="fx-wave" x1="0" x2="252" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#9c64ee"/><stop offset=".58" stop-color="#efbcf0"/><stop offset="1" stop-color="#9c64ee"/></linearGradient></defs>
+                  <path class="fx-voice__line" d="M4 48h256" stroke="#dfb8f1" stroke-opacity=".18" stroke-dasharray="2 5"/>
+                  <g stroke="url(#fx-wave)" stroke-width="3.5" stroke-linecap="round">
+                    <path style="--delay:-610ms;--speed:640ms" d="M4 46v5"/><path style="--delay:-513ms;--speed:723ms" d="M13 43v11"/><path style="--delay:-416ms;--speed:806ms" d="M22 44v9"/><path style="--delay:-319ms;--speed:889ms" d="M31 39v19"/><path style="--delay:-222ms;--speed:972ms" d="M40 36v25"/><path style="--delay:-125ms;--speed:1055ms" d="M49 33v31"/><path style="--delay:-28ms;--speed:648ms" d="M58 37v23"/><path style="--delay:-541ms;--speed:731ms" d="M67 28v41"/><path style="--delay:-444ms;--speed:814ms" d="M76 28v41"/><path style="--delay:-347ms;--speed:897ms" d="M85 17v63"/><path style="--delay:-250ms;--speed:980ms" d="M94 24v49"/><path style="--delay:-153ms;--speed:1063ms" d="M103 9v79"/><path style="--delay:-56ms;--speed:656ms" d="M112 12v73"/><path style="--delay:-569ms;--speed:739ms" d="M121 27v43"/><path style="--delay:-472ms;--speed:822ms" d="M130 10v77"/><path style="--delay:-375ms;--speed:905ms" d="M139 5v87"/><path style="--delay:-278ms;--speed:988ms" d="M148 14v69"/><path style="--delay:-181ms;--speed:1071ms" d="M157 19v59"/><path style="--delay:-84ms;--speed:664ms" d="M166 26v45"/><path style="--delay:-597ms;--speed:747ms" d="M175 32v33"/><path style="--delay:-500ms;--speed:830ms" d="M184 32v33"/><path style="--delay:-403ms;--speed:913ms" d="M193 40v17"/><path style="--delay:-306ms;--speed:996ms" d="M202 25v47"/><path style="--delay:-209ms;--speed:1079ms" d="M211 28v41"/><path style="--delay:-112ms;--speed:672ms" d="M220 35v27"/><path style="--delay:-15ms;--speed:755ms" d="M229 37v23"/><path style="--delay:-528ms;--speed:838ms" d="M238 44v9"/><path style="--delay:-431ms;--speed:921ms" d="M247 43v11"/><path style="--delay:-334ms;--speed:1004ms" d="M256 46v5"/>
+                  </g>
+                </svg>
+              </div>
 
-            <ol class="how__steps" id="how-steps">
-              <li class="how__step is-active" data-i="0">
-                <span class="how__num">1</span>
-                <div>
-                  <h3 class="h3">Set up your interview</h3>
-                  <p>Choose the interview type, level, language and length. Add the job description so every question is
-                    about the job you want.</p>
+                  <div class="fx-voice__record"><i></i> <span data-voice-status>Sample recording</span></div>
                 </div>
-              </li>
-              <li class="how__step" data-i="1">
-                <span class="how__num">2</span>
-                <div>
-                  <h3 class="h3">Fix your CV first</h3>
-                  <p>Upload your CV and paste the job description. See what matches, what is missing, and get a stronger
-                    version to send.</p>
-                </div>
-              </li>
-              <li class="how__step" data-i="2">
-                <span class="how__num">3</span>
-                <div>
-                  <h3 class="h3">Answer in the interview room</h3>
-                  <p>Questions appear one at a time with a timer. Speak your answer the way you would on the day, then
-                    move on.</p>
-                </div>
-              </li>
-              <li class="how__step" data-i="3">
-                <span class="how__num">4</span>
-                <div>
-                  <h3 class="h3">Read your report, then go again</h3>
-                  <p>Get a score for each skill, written AI feedback on every answer, and a new interview scheduled when
-                    you are ready.</p>
-                </div>
-              </li>
-            </ol>
-            <div class="how__progress" aria-hidden="true"><i id="how-bar"></i></div>
+              </div>
+              <div class="fx-prod-voice-foot"><span class="process-room-dot" aria-hidden="true"></span><span aria-hidden="true" class="fx-prod-done">Done <span>→</span></span></div>
+            </div></div>
+    </article><article class="pane fx-card fx-card--feedback" data-pane="3" id="preview-3" aria-labelledby="process-title-3" hidden>
+      <div class="process-copy"><h3 id="process-title-3">AI feedback</h3><p>Each answer gets a score and written notes: what worked, what was unclear, and how to say it better.</p></div>
+      <div class="process-visual"><div class="fx-prod-panel">
+              <div class="fx-prod-panel-head"><strong>Answer report</strong><span class="fx-prod-tag">Q1</span></div>
+              <div class="fx-prod-clarity"><span>Clarity</span><b>8 <small>/ 10</small></b></div>
+              <div class="fx-feedback__track" aria-hidden="true"><i></i></div>
+              <div class="fx-prod-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm6 12v5m-2.5-2.5h5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Add the outcome.</span></div>
+            </div></div>
+    </article><article class="pane fx-card fx-card--small" data-pane="4" id="preview-4" aria-labelledby="process-title-4" hidden>
+      <div class="process-copy"><h3 id="process-title-4">Track progress</h3><p>Your dashboard tracks scores across sessions, so improvement is visible.</p></div>
+      <div class="process-visual"><div class="fx-mini fx-mini--chart"><span><b>64 → 80</b></span><svg viewBox="0 0 96 28" fill="none"><path d="M0 27H96" stroke="#c9bfdb" stroke-dasharray="3 4"/><path class="fx-chart-line" pathLength="1" d="m4 22 20-6 19 4 21-11 24-5" stroke="#7526dc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle class="fx-chart-dot" cx="88" cy="4" r="3" fill="#7526dc"/></svg></div></div>
+    </article><article class="pane fx-card fx-card--small" data-pane="5" id="preview-5" aria-labelledby="process-title-5" hidden>
+      <div class="process-copy"><h3 id="process-title-5">Schedule practice</h3><p>Book the next practice session right from your report.</p></div>
+      <div class="process-visual"><div class="fx-mini fx-days"><svg class="fx-calendar" viewBox="0 0 24 24"><use href="#i-calendar" /></svg><span class="fx-prod-slot">Thu, 12 Nov <b>18:00</b></span></div><div class="process-calendar" aria-hidden="true"><span>10</span><span>11</span><span class="is-booked">12</span><span>13</span><span>14</span></div></div>
+    </article></div>
+            </div>
+            </div>
           </div>
-
-          <div class="how__stage" aria-hidden="true">
-            <div class="pane is-active" data-pane="0">
-              <div class="mock">
-                <div class="mock__row"><span class="mock__tag">Interview type</span>
-                  <div class="mock__pills"><i class="on"></i><i></i><i></i></div>
-                </div>
-                <div class="mock__row"><span class="mock__tag">Level</span>
-                  <div class="mock__pills"><i></i><i class="on"></i><i></i></div>
-                </div>
-                <div class="mock__row"><span class="mock__tag">Language</span>
-                  <div class="mock__pills"><i class="on"></i><i></i></div>
-                </div>
-                <div class="mock__row"><span class="mock__tag">Length</span>
-                  <div class="mock__slider"><u></u><b></b></div>
-                </div>
-                <div class="mock__block"><span class="mock__tag">Job description</span><i class="ln"></i><i
-                    class="ln"></i><i class="ln s"></i></div>
-                <div class="mock__btn">Start interview</div>
-              </div>
-            </div>
-
-            <div class="pane" data-pane="1">
-              <div class="mock mock--cv">
-                <div class="cv">
-                  <i class="ln w60"></i><i class="ln s"></i><i class="ln"></i><i class="ln hit"></i><i class="ln"></i><i
-                    class="ln s"></i><i class="ln hit"></i><i class="ln"></i><i class="ln s"></i>
-                  <span class="cv__scan"></span>
-                </div>
-                <div class="cv__side">
-                  <span class="mock__tag">Matches the job</span>
-                  <div class="kw"><i class="ok"></i><i class="ok"></i><i class="ok"></i></div>
-                  <span class="mock__tag">Missing from your CV</span>
-                  <div class="kw"><i class="no"></i><i class="no"></i></div>
-                  <div class="mock__btn mock__btn--sm">Optimize CV</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="pane" data-pane="2">
-              <div class="mock mock--room">
-                <div class="roomBar"><span class="roomRecord"><i></i>Recording</span><span
-                    class="roomTimer tnum">Question 1 of 5</span></div>
-                <div class="mock__block"><i class="ln"></i><i class="ln w80"></i></div>
-                <span class="wave wave--big"
-                  id="stage-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                <div class="mock__ctrl"><i></i><i class="main"></i><i></i></div>
-              </div>
-            </div>
-
-            <div class="pane" data-pane="3">
-              <div class="mock mock--report">
-                <div class="rep__top">
-                  <div class="ring ring--md"><svg viewBox="0 0 120 120">
-                      <circle class="ring__track" cx="60" cy="60" r="52" pathLength="100" />
-                      <circle class="ring__fill" cx="60" cy="60" r="52" pathLength="100" />
-                    </svg><span class="ring__label">Score</span></div>
-                  <div class="rep__bars"><i style="--w:78%"></i><i style="--w:56%"></i><i style="--w:88%"></i></div>
-                </div>
-                <div class="mock__block"><span class="mock__tag">AI feedback</span><i class="ln"></i><i
-                    class="ln"></i><i class="ln s"></i></div>
-                <div class="mock__btn">Schedule next interview</div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
     </section>
-
-    <section class="section features" id="features">
-      <div class="container">
-        <div class="section__head" data-reveal>
-          <h2 class="h1">Everything you need before the real thing</h2>
-          <p class="lead">Practice, CV and feedback live in one place, so each session builds on the last.</p>
-        </div>
-
-        <div class="bento">
-          <article class="bento__card bento__card--lg bento--ink" data-reveal>
-            <svg class="icon bento__icon">
-              <use href="#i-mic" />
-            </svg>
-            <h3 class="h3">Answer out loud, not in a text box</h3>
-            <p>The interview room asks one question at a time and keeps the clock running. You practice the part that
-              actually feels hard: speaking.</p>
-            <span
-              class="wave is-live bento__wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          </article>
-
-          <article class="bento__card bento--hl" data-reveal style="--d:1">
-            <svg class="icon bento__icon">
-              <use href="#i-file" />
-            </svg>
-            <h3 class="h3">CV analyzer and optimizer</h3>
-            <p>Compare your CV with the job description and see the gaps before an employer does.</p>
-          </article>
-
-          <article class="bento__card" data-reveal style="--d:2">
-            <svg class="icon bento__icon">
-              <use href="#i-target" />
-            </svg>
-            <h3 class="h3">Questions built around the job</h3>
-            <p>Paste a job description and your interview is shaped by it.</p>
-          </article>
-
-          <article class="bento__card bento__card--wide" data-reveal style="--d:1">
-            <svg class="icon bento__icon">
-              <use href="#i-spark" />
-            </svg>
-            <h3 class="h3">AI feedback on every answer</h3>
-            <p>Each answer gets a score and written notes: what worked, what was unclear, and how to say it better.</p>
-          </article>
-
-          <article class="bento__card bento__card--wide" data-reveal style="--d:2">
-            <svg class="icon bento__icon">
-              <use href="#i-trend" />
-            </svg>
-            <h3 class="h3">Progress you can see</h3>
-            <p>Your dashboard tracks scores across sessions, so improvement is visible.</p>
-          </article>
-
-          <article class="bento__card " data-reveal style="--d:3">
-            <svg class="icon bento__icon">
-              <use href="#i-calendar" />
-            </svg>
-            <h3 class="h3">Schedule your next round</h3>
-            <p>Book the next practice session right from your report.</p>
-          </article>
-        </div>
+      <div class="desk-foreground" aria-hidden="true"></div>
       </div>
     </section>
 
-    <section class="section audience" id="for">
-      <div class="container">
-        <div class="section__head" data-reveal>
-          <h2 class="h1">Made for people about to be interviewed</h2>
-        </div>
-        <div class="aud" id="aud">
-          <article class="aud__card" data-reveal>
-            <svg class="icon">
-              <use href="#i-graduation" />
-            </svg>
-            <h3 class="h3">Students</h3>
-            <p>Internships and first jobs are full of first-time interviews. Practice here, where a bad answer costs
-              nothing.</p>
-          </article>
-          <article class="aud__card" data-reveal style="--d:1">
-            <svg class="icon">
-              <use href="#i-briefcase" />
-            </svg>
-            <h3 class="h3">Job seekers</h3>
-            <p>Applying to many roles? Set up a new interview for each one and tailor your CV to match.</p>
-          </article>
-          <article class="aud__card" data-reveal style="--d:2">
-            <svg class="icon">
-              <use href="#i-compass" />
-            </svg>
-            <h3 class="h3">Career changers</h3>
-            <p>Learn to explain your move clearly and confidently before you explain it to a stranger.</p>
-          </article>
-          <article class="aud__card" data-reveal style="--d:3">
-            <svg class="icon">
-              <use href="#i-globe" />
-            </svg>
-            <h3 class="h3">Non-native speakers</h3>
-            <p>Practice in the language of the interview until the words come without effort.</p>
-          </article>
-        </div>
-      </div>
-    </section>
+    </div>
 
-    <section class="section partner-section partner-section--employer" id="for-employers">
-      <div class="container partner-layout" data-reveal>
-        <div class="partner-copy">
-          <span class="eyebrow">FOR EMPLOYERS</span>
-          <h2 class="h1">Build your team with the right people.</h2>
-          <p class="lead">Share opportunities, review applications, and keep your hiring process organized in one workspace. Interview practice is reserved for job seekers.</p>
-          <ul class="partner-points">
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><span>Create and manage job listings</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><span>Review applicants and compare role fit</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><span>Track candidates through your hiring pipeline</span></li>
-          </ul>
-          <a class="btn btnAccent" href="../Employer/employer-dashboard.html">Explore employer workspace <span aria-hidden="true">↗</span></a>
-        </div>
-        <div class="partner-preview partner-preview--employer" aria-label="Preview of the employer workspace">
-          <div class="partner-preview__top"><span class="partner-preview__icon"><svg class="icon" aria-hidden="true"><use href="#i-briefcase" /></svg></span><span class="pill">HIRING WORKSPACE</span></div>
-          <h3 class="h3">Everything in one place</h3>
-          <p class="muted">A clearer view of your hiring activity.</p>
-          <div class="partner-preview__row"><span class="partner-preview__mark">01</span><span><strong>Job listings</strong><small>Publish and manage open roles</small></span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down" /></svg></div>
-          <div class="partner-preview__row"><span class="partner-preview__mark">02</span><span><strong>Applicants</strong><small>Review applications and profiles</small></span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down" /></svg></div>
-          <div class="partner-preview__row"><span class="partner-preview__mark">03</span><span><strong>Hiring pipeline</strong><small>Keep each candidate's progress clear</small></span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down" /></svg></div>
-          <div class="partner-preview__note"><span class="partner-preview__pulse"></span>Built for hiring teams</div>
-        </div>
+    <section class="sf-audience" id="for" aria-labelledby="sf-title">
+    <div class="sf-wrap">
+     <div class="sf-heading"><span>WHO IT’S FOR</span><h2 id="sf-title">One platform.<br><em>Three ways to use it.</em></h2></div>
+     <div class="sf-stage">
+      <div class="sf-roles" role="tablist" data-manual aria-label="Choose your role">
+       <button type="button" id="sf-tab-practice" role="tab" aria-selected="true" aria-controls="sf-practice"><span class="sf-role-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1m-6 7v3m-3 0h6"/></svg></span><span><b>Candidates</b><small>Prepare for interviews</small></span><svg class="sf-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 15 10-10m-7 0h7v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+       <button type="button" id="for-employers" role="tab" aria-selected="false" aria-controls="sf-hiring" tabindex="-1"><span class="sf-role-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12h18m-11 0v2h4v-2"/></svg></span><span><b>Employers</b><small>Organize your hiring</small></span><svg class="sf-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 15 10-10m-7 0h7v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+       <button type="button" id="for-experts" role="tab" aria-selected="false" aria-controls="sf-coaching" tabindex="-1"><span class="sf-role-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.7-3.8A8.5 8.5 0 1 1 21 11.5ZM8 11.5h9m-6 3h6"/></svg></span><span><b>Experts</b><small>Coach job seekers one-to-one</small></span><svg class="sf-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 15 10-10m-7 0h7v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
-    </section>
-
-    <section class="section partner-section partner-section--expert" id="for-experts">
-      <div class="container partner-layout partner-layout--reverse" data-reveal>
-        <div class="partner-copy">
-          <span class="eyebrow">FOR EXPERTS</span>
-          <h2 class="h1">Share your experience. Help someone move forward.</h2>
-          <p class="lead">Connect with job seekers through focused career coaching sessions and practical guidance.</p>
-          <ul class="partner-points">
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><span>Showcase your expertise and career background</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><span>Set your availability for coaching bookings</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><span>Manage sessions, reviews, and your profile</span></li>
-          </ul>
-          <a class="btn btnAccent" href="../Expert/expert-dashboard.html">Explore expert workspace <span aria-hidden="true">↗</span></a>
+      <div class="sf-deck">
+       <div class="sf-panel" id="sf-practice" role="tabpanel" aria-labelledby="sf-tab-practice" tabindex="0">
+        <div class="sf-window">
+         <div class="sf-chrome"><i></i><i></i><i></i><span>PRACTICE WORKSPACE</span><strong>EXAMPLE</strong></div>
+         <div class="sf-frame sf-frame--practice">
+          <div class="sf-question"><small>SESSION SETUP</small><h3>Get interview-ready.</h3></div>
+          <div class="sf-setup" aria-label="Sample session setup"><div><span>Target role</span><strong>Junior .NET Developer</strong></div><div><span>Format</span><strong>Voice interview</strong></div><span class="sf-setup-ready"><i></i> Ready to practice</span></div>
+         </div>
         </div>
-        <div class="partner-preview partner-preview--expert" aria-label="Preview of the expert workspace">
-          <div class="partner-preview__top"><span class="partner-preview__icon"><svg class="icon" aria-hidden="true"><use href="#i-spark" /></svg></span><span class="pill">EXPERT WORKSPACE</span></div>
-          <h3 class="h3">Make every session count</h3>
-          <p class="muted">Your coaching work, organized around you.</p>
-          <div class="expert-mini-profile"><span class="expert-mini-profile__avatar">E</span><span><strong>Your expert profile</strong><small>Experience · specialties · reviews</small></span><span class="expert-mini-profile__status">Ready</span></div>
-          <div class="expert-mini-calendar"><div class="expert-mini-calendar__head"><strong>Your availability</strong><span>This week</span></div><div class="expert-mini-calendar__days"><span><b>M</b><i></i></span><span><b>T</b><i></i></span><span class="is-open"><b>W</b><i></i></span><span><b>T</b><i></i></span><span class="is-open"><b>F</b><i></i></span><span><b>S</b><i></i></span><span><b>S</b><i></i></span></div></div>
-          <div class="partner-preview__note"><span class="partner-preview__pulse"></span>One-to-one career coaching</div>
+        <ul class="sf-facets" aria-label="What you can do"><li><span aria-hidden="true">M</span><div><strong>Mock interviews</strong><small>Students & job seekers</small></div></li><li><span aria-hidden="true">C</span><div><strong>CV review</strong><small>Compare with a target role</small></div></li><li><span aria-hidden="true">F</span><div><strong>Answer feedback</strong><small>Career changers & non-native speakers</small></div></li></ul>
+       </div>
+       <div class="sf-panel" id="sf-hiring" role="tabpanel" aria-labelledby="for-employers" tabindex="0" hidden>
+        <div class="sf-window">
+         <div class="sf-chrome"><i></i><i></i><i></i><span>HIRING WORKSPACE</span><strong>EXAMPLE</strong></div>
+         <div class="sf-frame sf-frame--hiring">
+          <div class="sf-question"><small>OPEN ROLE</small><h3>Junior .NET<br>Developer</h3></div>
+          <div class="sf-pipeline"><div><small>Applied</small><span><i></i> Candidate A</span><span><i></i> Candidate B</span></div><div><small>In review</small><span><i></i> Candidate C</span></div></div>
+         </div>
         </div>
+        <ul class="sf-facets" aria-label="What you can do"><li><span aria-hidden="true">J</span><div><strong>Job listings</strong><small>Publish an open role</small></div></li><li><span aria-hidden="true">A</span><div><strong>Applications</strong><small>Review candidates</small></div></li><li><span aria-hidden="true">P</span><div><strong>Hiring pipeline</strong><small>Track each stage</small></div></li></ul>
+        <a class="btn btnAccent sf-action" href="/Employer/employer-dashboard.html">Explore employer workspace <span aria-hidden="true">&rarr;</span></a>
+       </div>
+       <div class="sf-panel" id="sf-coaching" role="tabpanel" aria-labelledby="for-experts" tabindex="0" hidden>
+        <div class="sf-window">
+         <div class="sf-chrome"><i></i><i></i><i></i><span>COACHING WORKSPACE</span><strong>EXAMPLE</strong></div>
+         <div class="sf-frame sf-frame--coaching">
+          <div class="sf-question"><small>CAREER COACH</small><h3>Interview<br>coaching</h3></div>
+          <div class="sf-calendar"><strong>Availability</strong><div><span>M</span><span>T</span><span class="sf-open">W</span><span>T</span><span class="sf-open">F</span></div><small><i></i> Open for bookings</small></div>
+         </div>
+        </div>
+        <ul class="sf-facets" aria-label="What you can do"><li><span aria-hidden="true">E</span><div><strong>Expert profile</strong><small>Showcase experience</small></div></li><li><span aria-hidden="true">A</span><div><strong>Availability</strong><small>Set bookable times</small></div></li><li><span aria-hidden="true">S</span><div><strong>Coaching sessions</strong><small>Manage upcoming bookings</small></div></li></ul>
+        <a class="btn btnAccent sf-action" href="/Expert/expert-dashboard.html">Explore expert workspace <span aria-hidden="true">&rarr;</span></a>
+       </div>
       </div>
+     </div>
+    </div>
     </section>
 
     <section class="section faq" id="faq">
@@ -467,11 +386,13 @@
       </div>
     </section>
 
-    <section class="cta">
-      <div class="container cta__in" data-reveal="scale">
-        <h2 class="display cta__title">Your next interview starts here</h2>
-        <p class="lead">Set up a practice interview in two minutes.</p>
-        <a class="btn btnAccent lagreBtn" href="@primaryUrl">@practiceAction</a>
+    <section class="closeup" aria-labelledby="closeup-title">
+      <figure class="closeup__photo" aria-hidden="true"><img src="/speakup-home-v19/images/cta-practice-desk.webp" loading="lazy" decoding="async" alt=""></figure>
+      <div class="closeup__copy">
+        <p class="closeup__kicker"><span></span> INTERVIEW PRACTICE</p>
+        <h2 id="closeup-title">Your next interview<br>starts here<span>.</span></h2>
+        <p class="closeup__sub">Set up a practice interview in two minutes.</p>
+        <a class="closeup__btn" href="@primaryUrl">@practiceAction <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
     </section>
   </main>
@@ -489,9 +410,9 @@
         </div>
         <div class="site-footer__cols">
           <div>
-            <h4>Product</h4><a href="index.html#how">How it works</a><a href="index.html#features">Features</a><a
-              href="index.html#faq">FAQ</a><a href="index.html#for-employers">For employers</a><a
-              href="index.html#for-experts">For experts</a>
+            <h4>Product</h4><a href="#how">How it works</a><a href="#features">Features</a><a
+              href="#faq">FAQ</a><a href="#for-employers">For employers</a><a
+              href="#for-experts">For experts</a>
           </div>
           <div>
             <h4>Practice</h4><a href="interview-setup.html">Interview setup</a><a href="cv-analyzer.html">CV
@@ -604,7 +525,12 @@
 
   @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
-  <script src="../js/home.js"></script>
+  <script asp-append-version="true" src="/speakup-home-v19/js/signal.js"></script>
+  <script asp-append-version="true" src="/speakup-home-v19/js/power.js"></script>
+  <script asp-append-version="true" src="/speakup-home-v19/js/hero-journey.js"></script>
+  <script asp-append-version="true" src="/speakup-home-v19/js/hero-desk.js"></script>
+  <script asp-append-version="true" src="/speakup-home-v19/js/story.js"></script>
+  <script asp-append-version="true" src="/speakup-home-v19/js/audience.js"></script>
   <script src="../js/route-reveal.js"></script>
 </body>
 

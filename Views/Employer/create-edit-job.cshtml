@@ -129,7 +129,7 @@
             <h1 class="h1">@(Model is { Id: > 0 } ? "Edit a job" : "Create a job")</h1>
             <p class="lead">Add the role details candidates need to decide if it’s right for them.</p>
           </div>
-          <div class="page-head__actions"><button class="btn btnOutline" type="submit" form="job-form" name="draft" value="yes">Save
+          <div class="page-head__actions"><button class="btn btnOutline" type="button" data-ai-action="job" data-form="job-form">Improve with AI</button>@if(Model.Id>0){<a class="btn btnOutline" href="job-preview.html?job=@Model.Id">Preview</a>}<button class="btn btnOutline" type="submit" form="job-form" name="draft" value="yes">Save
               draft</button><button class="btn btnAccent" type="submit" form="job-form">Publish job</button></div>
         </div>
         <form id="job-form" class="panel form-panel" method="post" action="/Employer/save-job">
@@ -169,6 +169,7 @@
               class="form-actions-spacer"></span><button class="btn btnOutline" type="submit" name="draft" value="yes">Save
               draft</button><button class="btn btnAccent" type="submit">Publish job</button></div>
         </form>
+        <div class="panel form-panel ai-result" data-ai-result aria-live="polite"></div>
       </main>
     </div>
   </div>
@@ -270,6 +271,7 @@
   <script src="../js/main.js"></script>
   <script src="../js/employer.js"></script>
   <script src="../js/navigation.js"></script>
+  <script src="../js/employer-ai.js"></script>
 </body>
 
 </html>

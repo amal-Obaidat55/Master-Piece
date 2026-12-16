@@ -16,7 +16,9 @@
       ['manage-jobs.html', 'Manage Jobs', 'i-file'], ['create-edit-job.html', 'Create / Edit Job', 'i-plus'],
       ['applicants.html', 'Applicants', 'i-user'], ['ai-candidate-matching.html', 'AI Candidate Matching', 'i-bolt'],
       ['recruitment-pipeline.html', 'Recruitment Pipeline', 'i-target'],
-      ['interview-management.html', 'Interview Management', 'i-calendar'], ['employer-notifications.html', 'Notifications', 'i-bell'],
+      ['interview-management.html', 'Interview Management', 'i-calendar'], ['interview-calendar.html', 'Interview Calendar', 'i-calendar'],
+      ['hiring-insights.html', 'Hiring Insights', 'i-dashboard'], ['employer-messages.html', 'Candidate Messages', 'i-bell'],
+      ['employer-notifications.html', 'Notifications', 'i-bell'],
       ['employer-settings.html', 'Settings', 'i-shield']
     ],
     expert: [

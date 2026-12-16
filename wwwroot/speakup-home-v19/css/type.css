@@ -1,0 +1,8 @@
+/* Shared homepage typography. The hero keeps its original display and body fonts. */
+.signal-home {
+  --home-type: "Readex Pro", "Readex Pro Arabic", system-ui, sans-serif;
+  --font-display: var(--home-type);
+  --font-body: var(--home-type);
+}
+.signal-home main > section:not(.power-hero) { font-family:var(--home-type); }
+.signal-home main { overflow-x:clip; }

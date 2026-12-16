@@ -1,0 +1,142 @@
+/* Exactly one stage and one physical laptop from the drop to the final close. */
+.journey .desk-sequence {--desk-travel:clamp(2370px,434svh,3890px)}
+.desk-sequence .desk-stage {isolation:isolate}
+.desk-sequence[data-desk-pin=true] .desk-stage {height:100svh;min-height:0;box-sizing:border-box}
+.desk-laptop {aspect-ratio:880/535;width:38%;left:31%;bottom:62.6%}
+.desk-sequence .desk-actor {height:101%;bottom:3.7%;transform:translateY(var(--desk-bob,0px)) scaleY(var(--seat-stretch,1))}
+.desk-sequence .desk-chair {width:42%;left:29%;bottom:2%}
+.desk-sequence .desk-set {transform:translate3d(var(--desk-pan-x,0px),var(--desk-pan-y,0px),0) scale(var(--desk-zoom,1));opacity:var(--set-opacity,1)}
+.signal-home .journey .desk-sequence .signal-how {height:auto;min-height:0; padding:0;background:transparent}
+.signal-home .journey .desk-sequence[data-desk-pin=true] .signal-how {
+  position:absolute;inset:0;z-index:4;pointer-events:none;isolation:auto
+}
+.desk-sequence[data-desk-pin=true] .signal-how .how__stick {display:contents}
+.signal-home .journey .desk-sequence[data-desk-pin=true] .signal-how__inner {position:absolute;inset:0;display:block;width:auto;max-width:none}
+.desk-sequence[data-desk-pin=true] .walkthrough-set {position:absolute;inset:0;display:block;width:100%;isolation:auto}
+.signal-home .journey .desk-sequence[data-desk-pin=true] .walkthrough-set .signal-laptop {
+  width:var(--shared-device-w,38%);position:absolute;top:var(--shared-device-y,30%);left:var(--shared-device-x,31%);
+  z-index:3;translate:none;opacity:var(--shared-device-opacity,0);
+}
+.desk-sequence[data-desk-pin=true] .signal-laptop__hinge {transform:perspective(1450px) rotateX(var(--hinge-angle,0deg))}
+.desk-sequence[data-desk-pin=true] .signal-laptop__closed {opacity:var(--lid-front,0)}
+.desk-sequence[data-desk-pin=true] :is(.signal-laptop__base,.signal-laptop__hinge) {opacity:calc(1 - var(--lid-front,0))}
+.desk-sequence[data-desk-pin=true] #practice-panel {opacity:var(--app-screen,0)}
+.desk-sequence[data-desk-pin=true] #practice-panel:not([inert]) {pointer-events:auto}
+.desk-sequence .shared-coach {position:absolute;inset:6.2% 13.1% 29.2% 12.9%;overflow:hidden;isolation:isolate;background:#251e28;border-radius:1.5%;opacity:var(--coach-screen,0)}
+.desk-sequence .shared-coach img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 47%}
+.desk-sequence[data-speaking=true] .shared-coach .desk-coach-pause {animation:coach-phrase .88s linear infinite}
+.coach-session-dot {position:absolute;width:4%;aspect-ratio:1;left:5%;bottom:7%;background:#d69deb;border:1px solid #faefff;border-radius:50%;box-shadow:0 0 4px #684e77}
+.desk-sequence[data-desk-pin=true] .signal-how .how__title {position:absolute;z-index:4;top:var(--shared-heading-y,11%);left:5%;right:5%;opacity:var(--shared-heading,0);pointer-events:none}
+.desk-sequence[data-desk-pin=true] .walkthrough-tabletop {
+  left:0;right:0;bottom:0;height:var(--close-table-height,28%);z-index:0;clip-path:none;border-radius:0;
+  opacity:var(--close-set,0);
+}
+.desk-sequence[data-desk-pin=true] .walkthrough-contact {z-index:2;bottom:var(--close-shadow-floor,7%);height:8%;width:64%;left:18%;opacity:var(--close-set,0)}
+.desk-sequence[data-desk-pin=true] .walkthrough-prop {opacity:var(--close-set,0);bottom:var(--close-prop-floor,10%);z-index:2}
+.desk-sequence[data-desk-pin=true] .walkthrough-books {left:clamp(3%,10vw,11%);width:clamp(58px,15vw,205px)}
+.desk-sequence[data-desk-pin=true] .walkthrough-vase {right:clamp(3%,9vw,10%);width:clamp(28px,8vw,112px)}
+.desk-sequence[data-desk-pin=false] .desk-stage {row-gap:25px}
+.desk-sequence[data-desk-pin=false] .desk-laptop {display:none}
+.desk-sequence[data-desk-pin=false] .signal-how {margin:0 auto;width:100%}
+.desk-sequence[data-desk-pin=false] .walkthrough-set {margin:auto}
+.wave-greeting {position:absolute;z-index:4;right:clamp(2px,2.5vw,42px);bottom:clamp(93px,13svh,136px);width:clamp(110px,17vw,252px);pointer-events:none;opacity:var(--wave-greeting,1);transform:translateX(calc((1 - var(--wave-greeting,1))*25px))}
+.wave-portrait {display:grid;grid-template-areas:'wave';aspect-ratio:1.08;align-items:end}
+.wave-portrait img {grid-area:wave;height:auto;width:100%;display:block}
+.wave-greeting span {position:absolute;top:0;right:75%;white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px 10px 2px 10px;padding:.65em .75em;font:650 clamp(9px,1vw,14px)/1.1 var(--font-body);box-shadow:0 7px 20px var(--studio-shadow-color)}
+.wave-greeting b {color:var(--brand)}
+.story-actor {position:absolute;z-index:0;width:clamp(150px,21vw,360px);aspect-ratio:4/5;left:var(--story-actor-x,15%);bottom:var(--story-floor,10%);translate:-50% 0;opacity:var(--story-actor-a,0);pointer-events:none;display:grid;grid-template-areas:'figure'}
+.story-actor img {grid-area:figure;width:100%;height:auto}
+.story-actor img:not(:first-of-type) {opacity:0;transform:scaleX(-1)}
+.story-actor i {position:absolute;z-index:-1;left:18%;width:64%;bottom:0;height:9%;border-radius:50%;background:radial-gradient(ellipse,var(--studio-shadow-color),transparent 68%);filter:blur(3px)}
+.story-actor img:first-of-type {transform:none}
+.manifesto__text {position:relative;z-index:1}
+@media(min-width:851px){
+  .signal-home .story-is-pinned .manifesto__text {margin-inline:clamp(245px,27vw,440px) 0;max-width:28ch;font-size:clamp(25px,4.22vw,60px);text-align:left}
+}
+@media(max-width:850px){
+  .story-actor {--story-floor:6%;width:clamp(116px,29vw,200px)}
+  .signal-home .story-is-pinned .manifesto__text {font-size:clamp(22px,5.8vw,41px);transform:translateY(-8svh)}
+}
+@media(max-width:560px){
+  .desk-sequence[data-desk-pin=true] .walkthrough-books {left:1%;width:15%}
+  .desk-sequence[data-desk-pin=true] .walkthrough-vase {right:2%;width:8.5%;z-index:4}
+  .wave-greeting {bottom:91px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .wave-greeting,.story-actor {display:none}
+}
+.wave-portrait {mask-image:linear-gradient(#000 0 79%,transparent 100%)}
+.desk-sequence .desk-actor img:last-child {object-position:center bottom}
+/* Wood and objects follow the camera continuously, without a second tabletop crossfading in. */
+.desk-foreground {display:none}
+.desk-sequence[data-desk-pin=true] .desk-foreground {
+  display:block;position:absolute;pointer-events:none;isolation:isolate;z-index:5;
+  left:var(--front-x,0px);top:var(--front-y,0px);width:var(--front-w,0px);height:var(--front-h,0px);
+  opacity:var(--foreground-alpha,0)
+}
+.desk-foreground .desk-actor-shadow,.desk-foreground .desk-chair {display:block}
+.desk-sequence[data-desk-pin=true] .desk-set :is(.desk-book-one,.desk-book-two,.desk-vase) {visibility:hidden}
+.desk-sequence[data-desk-pin=true] .desk-table > img {clip-path:inset(21.8% 0 0)}
+.desk-sequence[data-desk-pin=true] .walkthrough-tabletop {
+  position:absolute;left:var(--wood-x,0px);top:var(--wood-y,100%);right:auto;bottom:auto;
+  width:var(--wood-w,100%);height:var(--wood-h,0px);opacity:var(--wood-opacity,0);
+  background:none;overflow:visible
+}
+.walkthrough-tabletop img {display:none}
+.desk-sequence[data-desk-pin=true] .walkthrough-tabletop img {display:block;width:100%;height:100%}
+.desk-sequence[data-desk-pin=true] .walkthrough-prop {filter:none}
+.desk-sequence[data-desk-pin=true] .walkthrough-books {display:contents}
+.desk-sequence[data-desk-pin=true] .walkthrough-books img {
+  position:absolute;display:block;z-index:2;left:var(--book-x,0px);top:var(--book-y,100%);bottom:auto;
+  width:var(--book-w,0px);height:var(--book-h,0px);opacity:var(--book-opacity,0);filter:drop-shadow(0 2px 2px #23142b54);
+}
+.desk-sequence[data-desk-pin=true] .walkthrough-books img+img {
+  left:var(--upper-x,0px);top:var(--upper-y,100%);width:var(--upper-w,0px);height:var(--upper-h,0px);opacity:var(--upper-opacity,0)
+}
+.desk-sequence[data-desk-pin=true] .walkthrough-vase {
+  left:var(--vase-x,0px);top:var(--vase-y,100%);width:var(--vase-w,0px);height:var(--vase-h,0px);
+  right:auto;bottom:auto;opacity:var(--vase-opacity,0);z-index:2;filter:drop-shadow(0 2px 2px #23142b54);
+}
+html[data-theme=dark] .desk-sequence[data-desk-pin=true] .walkthrough-prop img {filter:brightness(.78) saturate(.88) drop-shadow(0 2px 2px #0008)}
+@media(min-width:851px) {
+  .signal-home .story-is-pinned .manifesto__text {width:min(100% - clamp(245px,27vw,385px),720px);margin-inline:clamp(245px,27vw,385px) auto;font-size:clamp(25px,3.65vw,54px)}
+}
+.desk-sequence[data-desk-pin=true] .desk-contact-laptop {visibility:hidden}
+.desk-sequence[data-desk-pin=true] .walkthrough-contact {
+  left:var(--contact-x,0px);top:var(--contact-y,0px);bottom:auto;
+  width:var(--contact-w,0px);height:var(--contact-h,0px);opacity:var(--contact-a,0);
+  background:radial-gradient(ellipse,#21132693 4%,#21132670 33%,transparent 73%);filter:blur(2px);
+}
+.desk-sequence[data-desk-pin=true] .desk-table > img {clip-path:inset(21.35% 0 0)}
+/* One static portrait, with the separated palm pivoting at its wrist. */
+.wave-portrait .wave-body {display:block;opacity:1;animation:none;clip-path:polygon(0 49%,27% 49%,27% 0,100% 0,100% 100%,0 100%)}
+.wave-portrait .wave-hand {opacity:1;animation:none;clip-path:polygon(0 12%,27% 12%,27% 51.5%,0 51.5%);transform-origin:15.1% 48.9%}
+.wave-greeting.is-waving .wave-body {animation:none;opacity:1}
+.wave-greeting.is-waving .wave-hand {opacity:1;animation:wave-wrist 1.17s ease-in-out infinite}
+@keyframes wave-wrist {0%,100% {transform:rotate(-13deg)} 50% {transform:rotate(15deg)}}
+.wave-greeting {width:clamp(130px,20vw,290px)}
+.story-actor {width:clamp(192px,25vw,420px)}
+.manifesto[data-actor-exit=true] .story-actor {z-index:3}
+.desk-sequence .desk-actor {height:117%;bottom:3.7%}
+@media (min-height:620px) and (prefers-reduced-motion:no-preference) {
+  .journey .desk-sequence {--desk-travel:clamp(2650px,524svh,4570px)}
+}
+@media(max-width:850px) {
+  .story-actor {width:clamp(142px,36vw,245px)}
+  .desk-sequence .desk-actor {height:122%}
+}
+.journey .hero-walk {--actor-height:clamp(242px,55svh,490px)}
+@media(max-width:560px) {
+  .journey .hero-walk {--actor-height:clamp(207px,44svh,375px)}
+}
+
+/* Keep the original site controls alongside the V19 navigation. */
+body.signal-home > .platform-language { visibility: hidden; }
+.signal-home .siteHeader .platform-language { flex: none; }
+@media (min-width: 1025px) {
+  .signal-home .siteHeader .siteNav a { white-space: nowrap; padding-inline: clamp(6px, .8vw, 14px); }
+}
+@media (min-width: 901px) and (max-width: 1024px) {
+  .signal-home .siteHeader .siteNav, .signal-home .siteHearderActions .hide-sm { display: none; }
+  .signal-home .siteHearderActions [data-action="mobileMenu"] { display: inline-grid; }
+}

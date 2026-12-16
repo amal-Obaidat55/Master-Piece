@@ -33,6 +33,9 @@ builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<OfficialResourceService>(client => client.Timeout = TimeSpan.FromSeconds(15))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<TrainingQuizService>();
+builder.Services.AddHttpClient<TrainingResearchService>(client => client.Timeout = TimeSpan.FromSeconds(12))
+    .ConfigurePrimaryHttpMessageHandler(CvEmployerWebSources.CreateHandler);
+builder.Services.AddScoped<TrainingTutorService>();
 builder.Services.AddHttpClient<CoachVideoSearch>(client => client.BaseAddress = new Uri("https://youtube.googleapis.com/youtube/v3/"))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<PracticeAi>();
@@ -84,6 +87,8 @@ builder.Services.AddScoped<Profiles>();
 builder.Services.AddScoped<AdminStore>();
 builder.Services.AddScoped<ExpertStore>();
 builder.Services.AddScoped<EmployerStore>();
+builder.Services.AddScoped<EmployerExperienceStore>();
+builder.Services.AddScoped<EmployerAiService>();
 builder.Services.AddScoped<JobSeekerStore>();
 
 var app = builder.Build();

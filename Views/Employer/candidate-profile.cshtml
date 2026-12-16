@@ -183,6 +183,25 @@
             <small class="muted">Candidate data is only visible to authorized hiring team members.</small>
           </aside>
         </div>
+        <section class="panel form-panel" data-ai-form action="/Employer/ai-candidate" data-application="@Model.Id">
+          <div class="panel__head"><div><h2 class="panel__title">Evidence-based AI brief</h2><p class="small muted">Summarizes only the supplied profile and CV. Missing details mean they were not listed in the materials, not that the candidate lacks them.</p></div><button class="btn btnOutline" type="button" data-ai-action="candidate">Generate brief</button></div>
+          <div class="ai-result" data-ai-result aria-live="polite"></div>
+        </section>
+        <section class="panel form-panel">
+          <div class="panel__head"><div><h2 class="panel__title">Interview scorecard</h2><p class="small muted">Not rated until a team member records an assessment after the interview.</p></div><a class="link" href="employer-messages.html">Message candidate</a></div>
+          @{ var scorecard=(HiringScorecard?)ViewData["Scorecard"]; }
+          <form method="post" action="/Employer/save-scorecard"><input type="hidden" name="application" value="@Model.Id">@Html.AntiForgeryToken()
+            <div class="form-grid">
+              @foreach(var criterion in new[]{("Skills",scorecard?.Skills),("Experience",scorecard?.Experience),("Communication",scorecard?.Communication),("Role fit",scorecard?.RoleFit)}){
+                var field=criterion.Item1 switch{"Skills"=>"skills","Experience"=>"experience","Communication"=>"communication",_=>"roleFit"};
+                <label>@criterion.Item1<select name="@field" required><option value="" selected="@(criterion.Item2 is null)">Select a rating</option>@for(var value=1;value<=5;value++){<option value="@value" selected="@(value==criterion.Item2)">@value / 5</option>}</select></label>
+              }
+              <label class="span-2">Evidence and notes<textarea name="notes" rows="4" maxlength="2400">@scorecard?.Notes</textarea></label>
+            </div><div class="form-actions"><button class="btn btnAccent" type="submit">Save evaluation</button>@if(scorecard is not null){<span class="small muted">Average @scorecard.Average / 5 · updated @scorecard.Updated.ToLocalTime().ToString("MMM d, yyyy")</span>}</div>
+          </form>
+          @{ var reviews=(IReadOnlyList<HiringScorecardReview>)ViewData["ScorecardReviews"]!; }
+          @if(reviews.Count>0){<h3>Hiring team evaluations</h3><div class="employer-table-wrap"><table class="employer-table"><thead><tr><th>Evaluator</th><th>Skills</th><th>Experience</th><th>Communication</th><th>Role fit</th><th>Average</th><th>Notes</th></tr></thead><tbody>@foreach(var review in reviews){<tr><td>@review.Evaluator</td><td>@review.Scorecard.Skills / 5</td><td>@review.Scorecard.Experience / 5</td><td>@review.Scorecard.Communication / 5</td><td>@review.Scorecard.RoleFit / 5</td><td>@review.Scorecard.Average / 5</td><td>@review.Scorecard.Notes</td></tr>}</tbody></table></div>}
+        </section>
       </main>
     </div>
   </div>
@@ -284,6 +303,7 @@
   <script src="../js/main.js"></script>
   <script src="../js/employer.js"></script>
   <script src="../js/navigation.js"></script>
+  <script src="../js/employer-ai.js"></script>
 </body>
 
 </html>

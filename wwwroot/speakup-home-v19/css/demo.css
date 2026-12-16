@@ -1,0 +1,27 @@
+/* Offline preview only. It does not override SpeakUp's palette. */
+:root {
+  --font-display: 'Readex Pro', 'Readex Pro Arabic', system-ui, sans-serif;
+  --font-body: 'Readex Pro', 'Readex Pro Arabic', system-ui, sans-serif;
+}
+.demo-note {
+  max-width: min(88vw, 29rem);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: clamp(1rem, 4vw, 2rem);
+}
+.demo-note::backdrop { background: var(--overlay); }
+.demo-note h2 { margin-bottom: .6rem; }
+.demo-note form { margin-top: 1.2rem; }
+.demo-faq-note { color: var(--text-2); margin: 0 0 1em; }
+
+/* Photo atlas crop, using local IMG elements instead of SVG file references. */
+.demo-frame-crop {
+  position: absolute; inset-inline: 0; top: var(--crop-top); height: var(--crop-height);
+  overflow: hidden;
+}
+.demo-frame-crop img {
+  position: absolute; left: -21.25%; top: var(--sprite-y); width: 142.5%;
+  max-width: none; height: auto;
+}

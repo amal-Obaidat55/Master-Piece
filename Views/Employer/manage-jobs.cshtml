@@ -161,6 +161,7 @@
                   <td>@job.Views</td>
                   <td>
                     <a class="link" href="applicants.html?job=@job.Id">Applicants</a>
+                    <span> · </span><a class="link" href="job-preview.html?job=@job.Id">Preview</a>
                     @if (access.ManageJobs && job.Status != "removed")
                     {
                       <span> · </span><a class="link" href="create-edit-job.html?job=@job.Id">Edit</a>

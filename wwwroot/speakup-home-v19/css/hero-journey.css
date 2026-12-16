@@ -1,0 +1,78 @@
+/* The first four scenes share a palette and light. Sticky stages retain the page as their scroller. */
+.journey {--studio-base:var(--surface);--studio-tint:#d3b7ed93;--studio-key:#ddc6f486;--studio-fill:#eee7ffae;--studio-shadow-color:#351d5952;--studio-mark:var(--text-2);background:var(--studio-base)}
+html[data-theme=dark] .journey {--studio-base:#100919;--studio-tint:#4a245381;--studio-key:#9f5ac457;--studio-fill:#48337d54;--studio-shadow-color:#000b;--studio-mark:#cbb5dc}
+.signal-home .journey :is(.manifesto,.signal-how) {background:var(--studio-base);border-bottom:0}
+.signal-home .journey .signal-how {background:radial-gradient(ellipse at 50% 50%,var(--studio-tint),transparent 65%),var(--studio-base)}
+.journey .desk-stage {background:radial-gradient(ellipse at 61% 50%,var(--studio-tint),transparent 65%),var(--studio-base)}
+.journey .desk-sequence {--desk-travel:clamp(1050px,180svh,1580px)}
+.journey .studio-intro[data-walk-pin=true]::after {content:"";display:block;height:clamp(540px,105svh,945px)}
+.journey .studio-intro[data-walk-pin=true] .studio-stage {position:sticky;top:0}
+.journey .studio-stage .signal-hero__inner {z-index:2}
+.journey .power-marquee {position:relative;z-index:5}
+.hero-walk {position:absolute;inset:0;z-index:4;pointer-events:none;overflow:clip;--actor-height:clamp(220px,48svh,445px);--walk-floor:clamp(101px,14.5svh,146px)}
+.hero-walker,.desk-actor {position:absolute;transform-origin:50% 100%;display:grid;grid-template-areas:"pose"}
+.hero-walker {bottom:var(--walk-floor);left:var(--hero-actor-x,80%);width:calc(var(--actor-height)*.8);height:var(--actor-height);translate:-50% 0;transform:translateY(var(--walk-bob,0px));opacity:0}
+.hero-walker img,.desk-actor img {grid-area:pose;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.hero-walk:is([data-state=walk],[data-state=think]) .hero-walker {opacity:1}
+.walker-shadow,.desk-actor-shadow {position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse,currentColor 3%,transparent 70%);color:var(--studio-shadow-color);filter:blur(3px)}
+.walker-shadow {opacity:var(--walk-presence,0);width:calc(var(--actor-height)*.48);height:calc(var(--actor-height)*.074);left:var(--hero-actor-x,80%);bottom:calc(var(--walk-floor) - var(--actor-height)*.027);translate:-34% 0;transform:skewX(-20deg)}
+.walker-thought {position:absolute;bottom:calc(var(--walk-floor) + var(--actor-height)*.88);left:var(--thought-x,70%);translate:-100% var(--thought-rise,6px);opacity:var(--thought-alpha,0);background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px 16px 3px 16px;padding:.8em 1em;line-height:1.28;font:650 clamp(10px,1.1vw,17px)/1.27 var(--font-body);white-space:nowrap;box-shadow:0 12px 28px var(--studio-shadow-color)}
+.studio-hero .heroTitle.title-shadow {background:radial-gradient(ellipse var(--ink-width,46px) 86% at var(--ink-x,200vw) 61%,var(--ink-shade,#311a53) 8%,var(--text) 100%);background-clip:text;color:transparent}
+html[data-theme=dark] .studio-hero .heroTitle.title-shadow {--ink-shade:#8f7ba6}
+.desk-actor {z-index:4;left:var(--desk-actor-x,50%);bottom:3.6%;height:85%;width:auto;aspect-ratio:4/5;translate:-50% 0;transform:translateY(var(--desk-bob,0px));opacity:var(--desk-person-alpha,1)}
+.desk-actor-shadow {z-index:3;left:var(--desk-actor-x,50%);width:21%;height:6%;bottom:2.5%;translate:-45% 0;opacity:var(--desk-person-alpha,1)}
+.desk-set {transform-origin:50% 44%;transform:translate3d(var(--desk-pan-x,0px),var(--desk-pan-y,0px),0) scale(var(--desk-zoom,1));opacity:var(--set-opacity,1)}
+.desk-copy {opacity:var(--desk-copy-alpha,1)}
+.desk-stage {isolation:isolate}
+.walkthrough-set {--device-width:min(100%,1040px);position:relative;display:grid;place-items:center;width:min(100%,1340px);isolation:isolate}
+.signal-home .journey .walkthrough-set .signal-laptop {width:var(--device-width);z-index:3}
+.signal-home .journey .signal-how.is-pinned .walkthrough-set {--device-width:min(86%,1040px,calc((100dvh - var(--stage-top) - var(--stage-bottom) - 116px)*1.6))}
+.walkthrough-tabletop {
+  position:absolute;z-index:0;left:1%;right:1%;bottom:-4%;height:29%;
+  background:linear-gradient(#2f253310 0 68%,#31243742 85%,#32243622 94%,#160f2085 98%),url("../images/desk-tabletop-detail.webp") center/100% 100%;
+  clip-path:polygon(6% 0,94% 0,100% 81%,100% 96%,0 96%,0 81%);border-radius:9px;
+}
+.walkthrough-contact {position:absolute;z-index:1;left:21%;width:58%;bottom:0%;height:10%;background:radial-gradient(ellipse,#190e27ba 0%,transparent 71%);filter:blur(5px)}
+.walkthrough-prop {position:absolute;z-index:2;bottom:4%;width:13%;filter:drop-shadow(0 3px 3px #25192d60)}
+.walkthrough-prop img {width:100%;height:auto;display:block}
+.walkthrough-books {left:3.5%;width:20%}
+.walkthrough-books img+img {position:absolute;width:71%;bottom:17%;left:19%}
+.walkthrough-vase {right:4.5%;width:10%}
+html[data-theme=dark] .walkthrough-tabletop {filter:brightness(.67) saturate(.82)}
+html[data-theme=dark] .walkthrough-prop,html[data-theme=dark] .desk-actor,html[data-theme=dark] .hero-walker {filter:brightness(.82) saturate(.88)}
+.journey .signal-how .how__title {opacity:var(--walkthrough-heading,1)}
+@media(max-width:850px) {
+  .hero-walk {--actor-height:clamp(185px,40svh,330px);--walk-floor:clamp(92px,15svh,137px)}
+  .journey .desk-sequence {--desk-travel:clamp(850px,132svh,1180px)}
+  .signal-home .journey .signal-how.is-pinned .walkthrough-set {--device-width:100%}
+  .walkthrough-prop {z-index:4}
+  .walkthrough-books {width:17%;left:0%;bottom:0%}
+  .walkthrough-vase {width:9%;right:2%;bottom:9%}
+}
+@media(max-width:560px) {
+  .hero-walk {--actor-height:clamp(155px,34svh,270px)}
+  .walker-thought {padding:.55em .65em;border-radius:10px 10px 2px 10px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .hero-walk {display:none}
+}
+.journey .desk-sequence {--font-display:"Archivo","Readex Pro Arabic",system-ui,sans-serif;--font-body:"Instrument Sans","Readex Pro Arabic",system-ui,sans-serif;font-family:var(--font-body);color:var(--text)}
+.walker-thought {bottom:calc(var(--walk-floor) + var(--actor-height)*1.07)}
+.walker-thought::after {content:"";position:absolute;top:calc(100% + 7px);right:-6px;width:7px;height:7px;border-radius:50%;background:var(--surface);border:1px solid var(--line);box-shadow:8px 9px 0 -1px var(--surface)}
+.desk-actor {transform:translateY(var(--desk-bob,0px)) scaleY(var(--seat-stretch,1))}
+.signal-home .journey .signal-how.is-pinned .walkthrough-set .signal-laptop {translate:none}
+.walkthrough-books {width:17%;left:4%}
+@media(min-width:1100px) {
+  .walkthrough-set {width:min(calc(100% + 60px),1320px)}
+  .walkthrough-books {left:2.8%}
+  .walkthrough-vase {right:3.5%}
+}
+@media(max-width:560px) {
+  .hero-walk {--actor-height:clamp(190px,42svh,350px)}
+  .walker-thought {bottom:calc(var(--walk-floor) + var(--actor-height)*1.17)}
+  .walkthrough-books {width:15%;left:1.3%}
+}
+/* Mirror the opening walk only; the separate desk entrance still comes from the right. */
+.hero-walker img {transform:scaleX(-1)}
+.walker-thought {translate:0 var(--thought-rise,6px);border-radius:16px 16px 16px 3px}
+.walker-thought::after {right:auto;left:-6px;box-shadow:-8px 9px 0 -1px var(--surface)}

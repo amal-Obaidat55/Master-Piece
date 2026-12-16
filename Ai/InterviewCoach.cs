@@ -38,7 +38,8 @@ public sealed partial class PracticeAi
 
     public async Task<CoachReply?> Coach(string question, string preference, string defaultLanguage,
         IReadOnlyList<CoachTurn> history, CoachCandidateProfile candidate, bool wantsVideo, IReadOnlyList<string> planVideoUrls,
-        CoachVideoSearch videoSearch, OfficialResourceService officialResources, CancellationToken token, Func<CoachSection, string, Task>? onSection = null)
+        CoachVideoSearch videoSearch, OfficialResourceService officialResources, CancellationToken token, Func<CoachSection, string, Task>? onSection = null,
+        TrainingResearchService? research = null)
     {
         var safeQuestion = RemoveContactDetails(question);
         var language = ExplicitReplyLanguage(question) ?? DetectCoachLanguage(question.Split('\n', 2)[0]) ?? DetectCoachLanguage(question)
@@ -77,11 +78,15 @@ public sealed partial class PracticeAi
         }
         var recent = history.TakeLast(6).ToArray();
         var requestedTopic = LearningResources.Match(question);
-        var codingQuestion = requestedTopic is not null && requestedTopic.Id is not ("star" or "delivery" or "language-en" or "cv");
+        var codingQuestion = requestedTopic is { InterviewSkill: false } || Regex.IsMatch(safeQuestion,
+            @"typescript|kubernetes|docker|node\.?js|rust|golang|\bcode\b|كود|برمجة", RegexOptions.IgnoreCase);
         var requestedResource = !wantsVideo && (RequestsResource().IsMatch(question) || codingQuestion);
         if (requestedResource && requestedTopic is null)
             requestedTopic = recent.Reverse().Select(turn => LearningResources.Match(turn.Question)).FirstOrDefault(topic => topic is not null);
         var reference = requestedResource && requestedTopic is not null ? await officialResources.Read(requestedTopic, token) : null;
+        if (reference is null && requestedResource && research is not null && codingQuestion)
+            reference = (await research.Resolve(new TrainingItem(-1, null, Limit(safeQuestion, 200), Limit(safeQuestion, 1400),
+                "Technical practice", null, "not_started", "research", language, "technical"), token)).FirstOrDefault();
         var candidateContext = candidate with
         {
             TargetRole = CoachProfileText(candidate.TargetRole, 100),
@@ -147,23 +152,25 @@ public sealed partial class PracticeAi
                 answer = CoachPlainText(sections);
             }
             var videoResources = videos.Videos.ToList();
-            if (requestedTopic is not null && await officialResources.Read(requestedTopic, token) is not null)
-                videoResources.Add(LearningResources.Resource(requestedTopic, language));
+            if (requestedTopic is not null && await officialResources.Read(requestedTopic, token) is { } videoReference)
+                videoResources.Add(LearningResources.Resource(videoReference.Topic, language));
             return new(answer, language, videoResources, sections, videos.SearchUrl, videoLanguage, videoTopics[0]);
         }
 
         var resources = new List<TrainingVideo>();
+        if (reference is not null) resources.Add(LearningResources.Resource(reference.Topic, language));
         if (requestedResource)
         {
             var matches = requestedTopic is not null ? new[] { requestedTopic.Id } : topics.Where(LearningResources.IsKnown).Take(2);
             foreach (var id in matches.Distinct())
-                if (LearningResources.ById(id) is { } topic && await officialResources.Read(topic, token) is not null)
-                    resources.Add(LearningResources.Resource(topic, language));
+                if (LearningResources.ById(id) is { } topic && await officialResources.Read(topic, token) is { } verifiedReference)
+                    if (resources.All(resource => resource.Url != verifiedReference.Topic.Url))
+                        resources.Add(LearningResources.Resource(verifiedReference.Topic, language));
             if (resources.Count == 0)
             {
                 sections = [.. sections, new CoachSection(language == "ar" ? "مصدر التعلّم" : "Learning source",
-                    [language == "ar" ? "ما قدرت أتحقق من درس مطابق لهالطلب. لمواضيع الكود بنستخدم W3Schools؛ حدّد اسم الأداة والمفهوم حتى نختار درس مرتبط فيهم."
-                        : "I could not verify a matching lesson. Coding resources use W3Schools; specify the tool and concept to find a relevant lesson."] )];
+                    [language == "ar" ? "ما قدرت أتحقق من درس مطابق لهالطلب. للكود بنفضّل W3Schools، وإذا الموضوع مش مغطّى بنستخدم توثيق الأداة الرسمي. حدّد اسم الأداة والمفهوم حتى نختار مصدر دقيق."
+                        : "I could not verify a matching lesson. Coding uses W3Schools first, then the tool's official documentation. Specify the tool and concept for a precise match."] )];
                 answer = CoachPlainText(sections);
             }
         }

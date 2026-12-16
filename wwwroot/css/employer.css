@@ -812,3 +812,326 @@
         min-width: 720px
     }
 }
+
+/* Compact interview calendar */
+.interview-calendar-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 292px;
+    gap: 18px;
+    align-items: start;
+}
+
+.interview-calendar-panel,
+.calendar-upcoming {
+    min-width: 0;
+    padding: 20px;
+}
+
+.calendar-toolbar,
+.calendar-upcoming-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.calendar-toolbar h2,
+.calendar-upcoming-head h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.calendar-toolbar p,
+.calendar-upcoming-head p {
+    margin: 4px 0 0;
+    font-size: .86rem;
+}
+
+.calendar-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.calendar-controls .btn {
+    min-height: 38px;
+    padding: 8px 12px;
+}
+
+.calendar-controls .calendar-arrow {
+    min-width: 38px;
+    padding: 7px;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.calendar-weekdays {
+    margin-bottom: 6px;
+    color: var(--muted, #72758a);
+    font-size: .76rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.calendar-day {
+    min-width: 0;
+    min-height: 76px;
+    padding: 7px;
+    overflow: hidden;
+    border: 1px solid var(--border, #e1e3ee);
+    border-radius: 10px;
+    background: var(--surface, #fff);
+}
+
+.calendar-day.is-out {
+    background: var(--surface-subtle, #f8f8fb);
+}
+
+.calendar-day.is-out .calendar-day-number {
+    color: var(--muted, #9295a5);
+}
+
+.calendar-day.is-today {
+    border-color: var(--accent, #7450c8);
+    box-shadow: inset 0 0 0 1px var(--accent, #7450c8);
+}
+
+.calendar-day-number {
+    display: inline-flex;
+    min-width: 24px;
+    min-height: 24px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.calendar-day.is-today .calendar-day-number {
+    color: #fff;
+    background: var(--accent, #7450c8);
+}
+
+.calendar-event {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    padding: 4px 5px;
+    overflow: hidden;
+    border-radius: 6px;
+    color: var(--ink, #25243a);
+    background: var(--accent-soft, #f1edfb);
+    font-size: .68rem;
+    line-height: 1.25;
+    text-decoration: none;
+}
+
+.calendar-event time {
+    flex: 0 0 auto;
+    font-weight: 700;
+}
+
+.calendar-event span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.calendar-more {
+    display: block;
+    margin: 3px 0 0 4px;
+    color: var(--muted, #72758a);
+    font-size: .68rem;
+}
+
+.calendar-period-empty {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: var(--muted, #72758a);
+    background: var(--surface-subtle, #f8f8fb);
+    font-size: .86rem;
+}
+
+.calendar-upcoming-head .badge {
+    min-width: 30px;
+    text-align: center;
+}
+
+.calendar-upcoming-list {
+    display: grid;
+    gap: 2px;
+}
+
+.calendar-upcoming-item {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 11px 2px;
+    border-bottom: 1px solid var(--border, #e7e8ef);
+    color: inherit;
+    text-decoration: none;
+}
+
+.upcoming-date {
+    display: grid;
+    min-height: 46px;
+    align-content: center;
+    justify-items: center;
+    border-radius: 9px;
+    color: var(--accent, #7450c8);
+    background: var(--accent-soft, #f1edfb);
+}
+
+.upcoming-date b {
+    font-size: .87rem;
+}
+
+.upcoming-date small {
+    font-size: .7rem;
+}
+
+.upcoming-detail {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.upcoming-detail b,
+.upcoming-detail small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.upcoming-detail b {
+    font-size: .85rem;
+}
+
+.upcoming-detail small {
+    color: var(--muted, #72758a);
+    font-size: .72rem;
+}
+
+.calendar-manage-link {
+    margin-top: 14px;
+}
+
+.calendar-empty {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: 18px 0 4px;
+}
+
+.calendar-empty-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 12px;
+    color: var(--accent, #7450c8);
+    background: var(--accent-soft, #f1edfb);
+    font-size: 1.3rem;
+}
+
+.calendar-empty p {
+    margin: 0 0 6px;
+    color: var(--muted, #72758a);
+    font-size: .84rem;
+}
+
+.calendar-ai-panel {
+    margin-top: 18px;
+}
+
+.calendar-ai-panel > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.calendar-ai-panel > summary::-webkit-details-marker {
+    display: none;
+}
+
+.calendar-ai-panel > summary span:first-child {
+    display: grid;
+    gap: 4px;
+}
+
+.calendar-ai-panel > summary small {
+    color: var(--muted, #72758a);
+}
+
+.calendar-ai-toggle {
+    color: var(--accent, #7450c8);
+    font-size: 1.3rem;
+}
+
+.calendar-ai-panel[open] form {
+    margin-top: 18px;
+}
+
+@media (max-width: 1120px) {
+    .interview-calendar-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .calendar-upcoming-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 16px;
+    }
+}
+
+@media (max-width: 720px) {
+    .interview-calendar-panel,
+    .calendar-upcoming {
+        padding: 14px;
+    }
+
+    .calendar-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .calendar-controls {
+        width: 100%;
+    }
+
+    .calendar-controls .btn {
+        flex: 1 1 auto;
+    }
+
+    .calendar-controls .calendar-arrow {
+        flex: 0 0 38px;
+    }
+
+    .calendar-weekdays {
+        display: none;
+    }
+
+    .calendar-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .calendar-day {
+        min-height: 68px;
+    }
+
+    .calendar-upcoming-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

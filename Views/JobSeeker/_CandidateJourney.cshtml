@@ -4,10 +4,10 @@
   string T(string en, string ar) => arabic ? ar : en;
   var steps = new[]
   {
-    (CandidateJourneyStep.Cv, "Analyze your CV"),
-    (CandidateJourneyStep.Interview, "Practice interview"),
-    (CandidateJourneyStep.Training, "Complete training"),
-    (CandidateJourneyStep.Apply, "Apply for jobs")
+    (CandidateJourneyStep.Cv, T("Analyze your CV", "تحليل السيرة الذاتية")),
+    (CandidateJourneyStep.Interview, T("Practice interview", "مقابلة تدريبية")),
+    (CandidateJourneyStep.Training, T("Training plan", "خطة التدريب")),
+    (CandidateJourneyStep.Apply, T("Choose your next step", "اختر خطوتك التالية"))
   };
   string Action(CandidateJourney journey) => journey.Step switch
   {
@@ -27,7 +27,7 @@
       CandidateJourneyStep.Cv => T("Analyze a saved CV to start your preparation.", "حلّل سيرة محفوظة لتبدأ رحلة الاستعداد."),
       CandidateJourneyStep.Interview when journey.TrainingComplete => T("You completed 100% of your training. Take another interview to compare your results.", "أكملت ١٠٠٪ من التدريب. أعد المقابلة وقارن نتيجتك."),
       CandidateJourneyStep.Interview => T("Complete a practice interview with your analyzed CV.", "أكمل مقابلة تدريبية باستخدام سيرتك المحللة."),
-      CandidateJourneyStep.Apply => T("Your interview score is at least 50%. Expert sessions and job applications are unlocked.", "نتيجتك في المقابلة ٥٠٪ أو أكثر. أصبح بإمكانك حجز خبير والتقديم للوظائف."),
+      CandidateJourneyStep.Apply => T("Your next step is your choice. Your training plan remains available.", "الخطوة التالية من اختيارك، وخطة التدريب تبقى متاحة لك."),
       _ => T("Complete every task in your current training plan.", "أكمل كل مهمة في خطتك التدريبية الحالية.")
     };
   }
@@ -38,12 +38,12 @@
     <ol class="journey-card__steps">
       @foreach (var (step, label) in steps)
       {
-        var completed = step < Model.Step;
+        var completed = step == CandidateJourneyStep.Training ? Model.TrainingComplete : step < Model.Step;
         var current = step == Model.Step;
         <li class="journey-card__step" data-step="@(completed ? "done" : current ? "current" : "upcoming")"
             aria-current="@(current ? "step" : null)">
           @if (completed) { <span class="journey-card__check" aria-hidden="true">✓</span> }
-          <span><strong>@label</strong><span class="small muted">@(completed ? "Done" : current ? "Next step" : "Upcoming")</span></span>
+          <span><strong>@label</strong><span class="small muted" translate="no">@(completed ? T("Done", "مكتمل") : step == CandidateJourneyStep.Training && Model.Unlocked ? T($"Optional · {Model.CompletedTasks}/{Model.TotalTasks} complete", $"اختياري · {Model.CompletedTasks}/{Model.TotalTasks} مكتمل") : current ? T("Next step", "الخطوة التالية") : T("Upcoming", "لاحقًا"))</span></span>
         </li>
       }
     </ol>
@@ -65,7 +65,8 @@
           <p class="muted">@Message(Model)</p>
         }
       </div>
-      <a class="btn btnAccent" href="@Model.NextPage">@Action(Model)</a>
+      @if (!Model.Unlocked) { <a class="btn btnAccent" href="@Model.NextPage">@Action(Model)</a> }
     </div>
+    @await Html.PartialAsync("_PreparationChoices", Model)
   </div>
 </section>

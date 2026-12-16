@@ -1,0 +1,28 @@
+.closeup {
+ display:grid; position:relative; isolation:isolate; align-items:center; border-radius:26px; overflow:hidden;
+ color:#fff9ff; background:#1b1028; border:1px solid #49335c;
+ width:min(calc(100% - 40px),1280px); min-height:clamp(440px,42vw,570px); margin:70px auto;
+ box-shadow:0 22px 64px -34px #3f125c8c; font-family:'Readex Pro',system-ui,sans-serif;
+}
+.closeup__photo { position:absolute; inset:0 0 0 35%; margin:0; z-index:-1; }
+.closeup__photo img { display:block; width:100%; height:100%; object-fit:cover; object-position:74% center; }
+.closeup__photo::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#1b1028 0%,#1b1028eb 15%,#1b102846 45%,transparent 70%); }
+.closeup__copy { padding:42px clamp(31px,5vw,72px); position:relative; }
+.closeup__kicker { display:flex; align-items:center; gap:8px; color:#e0b5fa; font-size:10px; font-weight:650; letter-spacing:.17em; margin:0 0 21px; }
+.closeup__kicker span { width:7px; height:7px; border-radius:50%; background:#dfb5f5; box-shadow:0 0 0 4px #dfb5f522; }
+.closeup h2 { color:inherit; font-size:clamp(43px,5.15vw,78px); font-weight:700; letter-spacing:-.072em; line-height:1.025; margin:0; max-width:12ch; text-wrap:balance; }
+.closeup h2 span { color:#e0b5fa; }
+.closeup__sub { color:#eddef6; font-size:clamp(14px,1.3vw,18px); line-height:1.48; margin:19px 0 24px; max-width:31ch; }
+.closeup__btn { display:inline-flex; align-items:center; gap:15px; padding:12px 16px; border-radius:100px; font-weight:680; font-size:13px; text-decoration:none; color:#251332; background:#e5c3ff; }
+.closeup__btn:hover { background:#f2dbff; }
+.closeup__btn svg { width:17px; height:17px; }
+.closeup__btn:focus-visible { outline:2px solid white; outline-offset:4px; }
+@media(max-width:720px) {
+ .closeup { min-height:0; border-radius:18px; margin-block:36px; }
+ .closeup__photo { position:relative; inset:auto; grid-row:2; height:clamp(194px,58vw,325px); }
+ .closeup__photo img { object-position:70% 58%; }
+ .closeup__photo::after { background:linear-gradient(#1b1028,transparent 31%); }
+ .closeup__copy { padding:27px 20px 0; }
+ .closeup h2 { font-size:clamp(34px,8.6vw,58px); }
+ .closeup__sub { margin:13px 0 17px; }
+}

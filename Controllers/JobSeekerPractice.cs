@@ -81,6 +81,7 @@ public partial class JobSeekerController
             room = seeker.Room(UserId, id.Value);
         }
         if (room?.ReviewPending == true) return PageView("practice-review", room);
+        if (room is not null) room = await FormalizeCurrentQuestion(room);
         ViewData["AiEnabled"] = ai.Enabled;
         ViewData["LocalVoice"] = ai.LocalVoice;
         return room is null ? NotFound() : room.Questions.Count == 0
@@ -93,8 +94,21 @@ public partial class JobSeekerController
         if (!id.HasValue) return Go("history", "Complete a practice interview to open its report.");
         var report = admin.Report(id.Value, UserId);
         if (report is null) return NotFound();
+        ViewData["Journey"] = seeker.Journey(UserId);
         UiLanguage.FollowInterview(HttpContext, report.LanguageId);
         return PageView("report", report);
+    }
+
+    private async Task<PracticeRoom> FormalizeCurrentQuestion(PracticeRoom room)
+    {
+        if (!UiLanguage.IsArabic(room.Settings.LanguageId) || room.ReviewPending ||
+            room.Questions.ElementAtOrDefault(room.Position) is not { } current || current.HasRecording ||
+            !string.IsNullOrWhiteSpace(current.SavedText) || !string.IsNullOrWhiteSpace(current.SavedTranscript) ||
+            ArabicInterviewText.IsFormal(current.Text) && (current.Hint is null || ArabicInterviewText.IsFormal(current.Hint))) return room;
+        var formal = await ai.FormalArabicQuestion(current, HttpContext.RequestAborted);
+        if (formal is null || formal.Text == current.Text && formal.Hint == current.Hint) return room;
+        seeker.RephrasePendingQuestion(UserId, room.Interview.Id, room.Position, current, formal);
+        return seeker.Room(UserId, room.Interview.Id) ?? room;
     }
 
     [Authorize(Roles = "job_seeker")]
@@ -215,7 +229,7 @@ public partial class JobSeekerController
         var english = language.Equals("en", StringComparison.OrdinalIgnoreCase) || language.StartsWith("en-", StringComparison.OrdinalIgnoreCase);
         var bank = admin.Questions().Where(item => item.Active && BankTypeMatches(setup.TypeId, item.Type) &&
                 (item.Language == language || (english && item.Language is null or "en") || (arabic && item.Language == "ar")))
-            .Where(item => !arabic || UiLanguage.HasArabicLetters(item.Text))
+            .Where(item => !arabic || ArabicInterviewText.IsFormal(item.Text))
             .OrderByDescending(item => fallback.Length > 0 && item.Type == fallback)
             .ThenByDescending(item => item.Type == setup.TypeId)
             .ThenByDescending(item => context.Count(term => EmployerText.MentionsSkill($"{item.Text} {item.Tags}", term)))
@@ -224,7 +238,7 @@ public partial class JobSeekerController
             .ThenBy(_ => Random.Shared.Next())
             .DistinctBy(item => item.Text.Trim(), StringComparer.OrdinalIgnoreCase)
             .Select(item => new PracticeQuestion(0, item.Id, item.Text,
-                !arabic || UiLanguage.HasArabicLetters(item.Hint) ? item.Hint : null, Math.Clamp(item.Limit ?? 120, 15, 600)));
+                !arabic || ArabicInterviewText.IsFormal(item.Hint) ? item.Hint : null, Math.Clamp(item.Limit ?? 120, 15, 600)));
         var questions = PracticeAi.ResumeQuestionPlan(setup, cv).OrderBy(_ => Random.Shared.Next())
             .Concat(bank).DistinctBy(item => item.Text.Trim(), StringComparer.OrdinalIgnoreCase).ToList();
         var count = Math.Clamp(setup.QuestionCount, 1, 40);
@@ -306,6 +320,7 @@ public partial class JobSeekerController
             recording is not null && delivery?.IsUsable == true ? delivery : null, keep);
         seeker.AdvancePractice(UserId, room, position, answer, proposal, Math.Clamp(seconds, 0, room.Settings.DurationMin * 60));
         var latest = seeker.Room(UserId, interview);
+        if (latest is not null) latest = await FormalizeCurrentQuestion(latest);
         return latest?.Position == position + 1 && latest.Questions.Count > position + 1 ? Next(latest.Questions[position + 1]) : Conflict();
 
         IActionResult Next(PracticeQuestion item) => Json(new { item.Text, item.Hint });
@@ -460,6 +475,7 @@ public partial class JobSeekerController
         if (!ModelState.IsValid || item <= 0) return BadRequest();
         var task = seeker.Training(UserId, item: item).SingleOrDefault();
         if (task is null) return NotFound();
+        if (LearningResources.IsInterviewTraining(task)) return BadRequest(new { error = "practice-required" });
         Response.Headers.CacheControl = "private, no-store";
         var attempt = await quizzes.Create(UserId, task, UiLanguage.Preference(HttpContext), token);
         if (token.IsCancellationRequested) return new EmptyResult();
@@ -477,6 +493,7 @@ public partial class JobSeekerController
         if (!ModelState.IsValid || item <= 0 || answers is not { Length: >= 3 and <= 12 }) return BadRequest();
         var task = seeker.Training(UserId, item: item).SingleOrDefault();
         if (task is null) return NotFound();
+        if (LearningResources.IsInterviewTraining(task)) return BadRequest(new { error = "practice-required" });
         var attempt = quizzes.Find(attemptId, UserId, task.Id);
         if (attempt is null || attempt.TaskHash != TrainingQuizService.Fingerprint(task)) return Conflict();
         var quiz = attempt.Quiz;
@@ -488,12 +505,13 @@ public partial class JobSeekerController
         Response.Headers.CacheControl = "private, no-store";
         return Json(new { score, passed, feedback = quiz.Questions.Select((question, index) => new {
             question.Text, correct = question.CorrectChoice == answers[index], answer = question.Choices[question.CorrectChoice],
-            question.Explanation, question.SourceQuote, sourceUrl = question.SourceUrl ?? quiz.SourceUrl }),
+            question.CorrectChoice, question.Explanation, question.SourceQuote, sourceUrl = question.SourceUrl ?? quiz.SourceUrl }),
             progress = plan is null ? null : new { plan.Completed, plan.Tasks, plan.CompletionPercent } });
     }
 
     private IActionResult TrainingPage(int? interview, bool independent)
     {
+        if (interview is int selectedInterview) seeker.EnsureDevelopmentPlan(UserId, selectedInterview);
         var journey = seeker.Journey(UserId);
         var history = seeker.TrainingHistory(UserId);
         var selected = interview.HasValue || independent

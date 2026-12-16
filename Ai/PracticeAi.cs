@@ -33,7 +33,7 @@ public sealed partial class PracticeAi
     {
         var arabic = UiLanguage.IsArabic(setup.LanguageId);
         var instructions = arabic ? """
-            أنت محاوِر في مقابلة عمل تدريبية. اكتب الأسئلة مباشرة بعربية محكية طبيعية ومهنية، بجمل قصيرة تصلح للقراءة بصوت مسموع. لا تترجم سؤالاً من الإنجليزية ولا تصغه كترجمة حرفية.
+            أنت محاوِر في مقابلة عمل تدريبية. اكتب الأسئلة والتلميحات بالعربية الفصحى الواضحة والطبيعية، بجمل قصيرة تصلح للقراءة بصوت مسموع. تجنّب العامية مثل شو وليش واحكيلي وبتقدر. لا تترجم سؤالاً من الإنجليزية ترجمة حرفية.
             اربط الأسئلة التقنية وأسئلة الوظيفة بمهارة أو مشروع أو تجربة محدّدة من resumeTopics، واذكر اسم المشروع أو الأداة فقط عند الحاجة. لا تنقل جملة كاملة من السيرة، وخاصة جملة إنجليزية داخل سؤال عربي؛ استخلص فكرتها واسأل عنها بالعربية. في أسئلة HR استخدم السيرة والوصف الوظيفي للسياق عند ملاءمتهما، مع تنويع أسئلة الدافع والتواصل والعمل مع الفريق والمواقف المهنية.
             نوّع الموضوعات وزوايا السؤال وصيغته، ولا تكرر سؤالاً أو تعيد الفكرة نفسها بصياغة أخرى. غطِّ نقاطاً مختلفة من السيرة قبل العودة إلى نقطة سبق استخدامها.
             استخدم الوصف الوظيفي ونص إعلان LinkedIn المتاح لتحديد متطلبات الدور وأولوياته. إذا كانت resumeTopics فارغة استخدم سياق الدور واكتب resumeRef بقيمة 0.
@@ -53,7 +53,8 @@ public sealed partial class PracticeAi
             and outcomes. Include a brief coaching hint without giving away an answer. Do not ask about protected
             characteristics or sensitive personal information.
             """;
-        instructions += "\n" + QuestionTypeGuidance(setup.TypeId, arabic) + "\n" + QuestionLevelGuidance(setup.LevelId, setup.DifficultyId, arabic);
+        instructions += "\n" + QuestionTypeGuidance(setup.TypeId, arabic) + "\n" + QuestionLevelGuidance(setup.LevelId, setup.DifficultyId, arabic)
+            + "\n" + InterviewQuestionLogic.Guidance;
         if (!string.IsNullOrWhiteSpace(publishedInstructions))
         {
             var guidance = Limit(publishedInstructions, 12000)
@@ -92,7 +93,8 @@ public sealed partial class PracticeAi
             PracticeQuestion? planned = null;
             var acceptedGenerated = false;
             if (ValidText(text, 500) && ValidText(hint, 300) && MatchesInterviewLanguage(setup.LanguageId, text!, hint!) &&
-                IsQuestionCategoryAllowed(setup.TypeId, question?.Category) &&
+                (!arabic || ArabicInterviewText.IsFormal(text) && ArabicInterviewText.IsFormal(hint)) &&
+                IsQuestionCategoryAllowed(setup.TypeId, question?.Category) && InterviewQuestionLogic.Coherent(text!, anchor) &&
                 (setup.TypeId != "general" || plan.Count >= Math.Min(3, setup.QuestionCount) || !coveredCategories.Contains(question!.Category)) &&
                 !usedText.Contains(text!) && (sources.Length == 0 || question?.Category == "hr" && question.ResumeRef == 0 ||
                     anchor is not null && RefersToAnchor(text!, anchor) && (covered.Count == sources.Length || !covered.Contains(anchor))))
@@ -176,7 +178,7 @@ public sealed partial class PracticeAi
             State the specific missing concept or skill, one practical exercise, and how the candidate will know they improved.
             Pick videoTopic from supportedLearningTopics and target exactly that topic. Do not choose generic technical training
             for a specific gap such as SQL joins. Do not invent weaknesses or assign language/delivery work from text alone.
-            If a weak area has no supported topic, explain it in improvements instead of attaching an unrelated resource.
+            If a demonstrated technical weakness has no precise supported topic, use videoTopic='research'. The platform will search and verify a relevant W3Schools or official lesson before teaching or generating its quiz. Never replace a specific gap with an unrelated basic topic. For nontechnical interview gaps use interview-behavior or the appropriate interview skill and give a practical in-platform exercise rather than instructions to watch a video.
             Use daysUntilDue 1–14. Never invent answer details or quote the question as candidate evidence.
             Separately review the sample's language use: clarity, vocabulary and appropriateness for an interview.
             Use strong when the sample is consistently clear and appropriate, developing when it has evident issues,

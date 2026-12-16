@@ -214,7 +214,16 @@
             @foreach (var item in options.Where(item=>item.Type=="interview_type"))
             {
               var interviewLabel = item.Value == "behavioral" ? "HR / Behavioral Interview" : item.Name;
-              var interviewDescription = item.Value == "behavioral" ? "Motivation, teamwork, communication and workplace scenarios" : item.Description;
+              var defaultDescription = item.Value switch
+              {
+                "technical" => "Technical concepts, coding and practical problem-solving",
+                "behavioral" => "Motivation, teamwork, communication and workplace scenarios",
+                "job_specific" => "Questions tailored to the role and job requirements",
+                "general" => "A mix of technical and behavioral interview questions",
+                _ => ""
+              };
+              var interviewDescription = item.Value == "behavioral" || string.IsNullOrWhiteSpace(item.Description)
+                ? defaultDescription : item.Description;
               <label class="choice"><input type="radio" name="typeId" value="@item.Value" data-label="@interviewLabel" checked="@(item.Value == interviewType)">
               <span class="choice__title">@interviewLabel</span>
               @if (!string.IsNullOrWhiteSpace(interviewDescription)) { <span class="choice__text">@interviewDescription</span> }
@@ -226,7 +235,7 @@
         {
 <div class="choices"><label class="choice"><input type="radio" name="typeId" value="1"
                             data-label="Technical Interview" checked><span class="choice__title">Technical
-                            Interview</span><span class="choice__text">Programming and technical skills</span><span
+                            Interview</span><span class="choice__text">Technical concepts, coding and practical problem-solving</span><span
                             class="choice__tick"><svg class="icon" aria-hidden="true">
                               <use href="#i-check" />
                             </svg></span></label><label class="choice"><input type="radio" name="typeId" value="2"
@@ -236,7 +245,7 @@
                               <use href="#i-check" />
                             </svg></span></label><label class="choice"><input type="radio" name="typeId" value="3"
                             data-label="General Interview"><span class="choice__title">General Interview</span><span
-                            class="choice__text">General interview practice</span><span class="choice__tick"><svg
+                            class="choice__text">A mix of technical and behavioral interview questions</span><span class="choice__tick"><svg
                               class="icon" aria-hidden="true">
                               <use href="#i-check" />
                             </svg></span></label></div>

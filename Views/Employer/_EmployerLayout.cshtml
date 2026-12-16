@@ -1,0 +1,57 @@
+@{
+  var employerName = User.Identity?.Name ?? "Employer";
+  var initials = string.Concat(employerName.Split(new[]{' ','.','@'},StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part=>char.ToUpperInvariant(part[0])));
+}
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>@(ViewData["Title"] ?? "Employer workspace") — SpeakUp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/shell.css">
+  <link rel="stylesheet" href="../css/app.css"><link rel="stylesheet" href="../css/employer.css">
+  <style>
+    .ai-result{white-space:pre-wrap}.metric-bar{height:9px;background:#eee;border-radius:9px;overflow:hidden}.metric-bar span{display:block;height:100%;background:#7054c5}
+  </style>
+  <script>document.documentElement.classList.add('js');try{document.documentElement.dataset.theme=localStorage.getItem('hr_theme')||'light'}catch(e){}</script>
+</head>
+<body data-shell="app" data-audience="employer">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar__top"><a class="brand" href="employer-dashboard.html" aria-label="SpeakUp employer home"><svg class="brandMark" aria-hidden="true"><use href="#i-logo" /></svg><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button></div>
+      <nav class="side-nav" aria-label="Employer navigation"></nav>
+      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="create-edit-job.html"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span class="side-label">Post a job</span></a><a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg><span class="side-label">Log out</span></a></div>
+    </aside>
+    <div class="app-main">
+      <header class="topbar">
+        <button class="iconBtn menu-btn" type="button" data-action="menu" aria-label="Open menu"><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg></button>
+        <a class="brand brand--mobile" href="employer-dashboard.html" aria-label="SpeakUp employer home"><svg class="brandMark" aria-hidden="true"><use href="#i-logo" /></svg><span class="brandName">SpeakUp</span></a>
+        <span class="topbar__crumb">@ViewData["Title"]</span><div class="topbar__spacer"></div>
+        <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span class="i-sun"><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg></span><span class="i-moon"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg></span></button>
+        <div class="dd"><button class="iconBtn" type="button" data-dropdown="notif-panel" aria-label="Notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg></button><div class="dropdown-panel notif" id="notif-panel" hidden><div class="dropdown-panel__head"><strong>Notifications</strong></div><div class="notif__list"><a class="notif__item" href="employer-notifications.html"><span>View all employer notifications</span></a></div></div></div>
+        <div class="dd"><button class="user-chip" type="button" data-dropdown="user-panel" aria-label="Account menu"><span class="avatar">@initials</span><span class="user-chip__name hide-sm">@employerName</span><svg class="icon hide-sm" aria-hidden="true"><use href="#i-chevron-down" /></svg></button><div class="dropdown-panel user-menu" id="user-panel" hidden><div class="user-menu__who"><strong>@employerName</strong><span class="small muted">Employer account</span></div><a class="menu-item" href="company-profile.html"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg> Company profile</a><a class="menu-item" href="employer-settings.html"><svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg> Settings</a><a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg> Log out</a></div></div>
+      </header>
+      <main class="page page-in employer-page" id="main">
+        @if (TempData["PageMessage"] is string message) { <div class="toast" role="status" style="display:block">@message</div> }
+        @RenderBody()
+      </main>
+    </div>
+  </div>
+  <div class="scrim"></div>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+    <symbol id="i-logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#FFD93D" stroke="none"/><path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="#0D1128" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+  <form hidden>@Html.AntiForgeryToken()</form>
+  @await Html.PartialAsync("_AccountSession")
+  <script src="../js/main.js"></script><script src="../js/employer.js"></script><script src="../js/navigation.js"></script><script src="../js/employer-ai.js"></script>
+</body>
+</html>

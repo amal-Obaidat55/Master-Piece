@@ -2,6 +2,7 @@
 @{
   var job = ViewData["Job"] as Job;
   var jobs = (IReadOnlyList<Job>)ViewData["Jobs"]!;
+  var compared = (IReadOnlyList<HiringCandidate>)ViewData["Compare"]!;
 }
 <!doctype html>
 <html lang="en" dir="ltr">
@@ -153,6 +154,8 @@
           </div>
           @if (job is not null) { <span class="badge badge-green">Skills-based matching</span> }
         </div>
+        <form method="get" action="ai-candidate-matching.html"><input type="hidden" name="job" value="@job?.Id">
+        @if(compared.Count>0){<section class="panel employer-table-wrap" style="margin-bottom:18px"><div class="panel__head"><h2 class="panel__title">Candidate comparison</h2><span class="small muted">Compare job evidence; decide as a hiring team.</span></div><table class="employer-table"><thead><tr><th>Role evidence</th>@foreach(var c in compared){<th>@c.Name<br><small>@c.MatchText skills match</small></th>}</tr></thead><tbody><tr><th>Matched required skills</th>@foreach(var c in compared){<td>@(c.MatchedSkills.Length==0?"None recorded":string.Join(", ",c.MatchedSkills))</td>}</tr><tr><th>Experience listed</th>@foreach(var c in compared){<td>@(c.Experience is decimal y?$"{y:0.#} years":"Not listed")</td>}</tr><tr><th>Profile summary</th>@foreach(var c in compared){<td>@(string.IsNullOrWhiteSpace(c.Summary)?"Not provided":c.Summary)</td>}</tr><tr><th>Application stage</th>@foreach(var c in compared){<td>@EmployerText.Stage(c.Status)</td>}</tr></tbody></table></section>}
         <div class="candidate-match-list">
           @foreach (var item in Model)
           {
@@ -174,10 +177,12 @@
               </div>
               <div class="match-percent"><strong>@item.MatchText</strong><small>match</small><a class="btn btnOutline"
                   href="candidate-profile.html?application=@item.Id">View profile</a></div>
+              <label class="small"><input type="checkbox" name="compare" value="@item.Id" checked="@(compared.Any(c=>c.Id==item.Id))"> Compare</label>
             </article>
           }
           @if (Model.Count == 0) { <div class="panel form-panel"><p class="muted">No candidates to match for this job yet.</p></div> }
         </div>
+        <div class="form-actions"><span class="small muted">Select up to three candidates.</span><button class="btn btnAccent" type="submit">Compare selected</button></div></form>
       </main>
     </div>
   </div>

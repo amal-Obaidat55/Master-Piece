@@ -19,8 +19,10 @@ public sealed partial class PracticeAi
             if (quote is null || quote.Length > 300) continue;
             var context = $"{room.Questions[index].Text} {evaluation.Feedback}";
             if (!System.Text.RegularExpressions.Regex.IsMatch(context, topic.Match, System.Text.RegularExpressions.RegexOptions.IgnoreCase,
-                    TimeSpan.FromMilliseconds(100)) && !(topic.Id == "star" && (evaluation.Specificity < 75 || evaluation.Structure < 75))) continue;
-            if (accepted.Any(item => item.VideoTopic == topic.Id)) continue;
+                    TimeSpan.FromMilliseconds(100)) && !(topic.Id == "star" && (evaluation.Specificity < 75 || evaluation.Structure < 75)) &&
+                !(topic.Id == "research" && room.Settings.TypeId is "technical" or "general" or "job_specific")) continue;
+            if (accepted.Any(item => item.VideoTopic == topic.Id && item.SourceQuestion == exercise.SourceQuestion &&
+                string.Equals(item.Description, exercise.Description, StringComparison.OrdinalIgnoreCase))) continue;
             accepted.Add(exercise with { Evidence = quote });
         }
         return accepted.ToArray();

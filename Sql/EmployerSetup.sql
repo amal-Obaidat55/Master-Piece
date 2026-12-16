@@ -35,6 +35,35 @@ IF OBJECT_ID('dbo.HiringInterviews', 'U') IS NULL
         CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
     );
 
+IF OBJECT_ID('dbo.HiringScorecards', 'U') IS NULL
+    CREATE TABLE dbo.HiringScorecards (
+        ScorecardId INT IDENTITY PRIMARY KEY,
+        ApplicationId INT NOT NULL REFERENCES dbo.JobApplications(ApplicationId),
+        EvaluatorUserId INT NOT NULL REFERENCES dbo.Users(UserId),
+        SkillsScore TINYINT NOT NULL CHECK (SkillsScore BETWEEN 1 AND 5),
+        ExperienceScore TINYINT NOT NULL CHECK (ExperienceScore BETWEEN 1 AND 5),
+        CommunicationScore TINYINT NOT NULL CHECK (CommunicationScore BETWEEN 1 AND 5),
+        RoleFitScore TINYINT NOT NULL CHECK (RoleFitScore BETWEEN 1 AND 5),
+        Notes NVARCHAR(2400) NULL,
+        UpdatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT UQ_HiringScorecards_Application_Evaluator UNIQUE (ApplicationId, EvaluatorUserId)
+    );
+
+IF OBJECT_ID('dbo.EmployerMessages', 'U') IS NULL
+    CREATE TABLE dbo.EmployerMessages (
+        MessageId INT IDENTITY PRIMARY KEY,
+        ApplicationId INT NOT NULL REFERENCES dbo.JobApplications(ApplicationId),
+        SenderUserId INT NOT NULL REFERENCES dbo.Users(UserId),
+        Subject NVARCHAR(180) NOT NULL,
+        Body NVARCHAR(MAX) NOT NULL,
+        SentAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+    );
+IF COL_LENGTH('dbo.EmployerMessages', 'Body') IS NOT NULL
+   AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.EmployerMessages') AND name='Body' AND max_length<>-1)
+    ALTER TABLE dbo.EmployerMessages ALTER COLUMN Body NVARCHAR(MAX) NOT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.EmployerMessages') AND name='IX_EmployerMessages_Application_SentAt')
+    CREATE INDEX IX_EmployerMessages_Application_SentAt ON dbo.EmployerMessages(ApplicationId, SentAt DESC);
+
 IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Jobs') AND name = 'Title' AND system_type_id = 167)
 BEGIN
     ALTER TABLE dbo.Jobs ALTER COLUMN Title NVARCHAR(200) NOT NULL;
