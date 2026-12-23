@@ -11,13 +11,12 @@ using SpeakUp.Models;
 
 namespace SpeakUp.Controllers;
 
-[Route("Job seeker")]
 public class AccountController(Accounts accounts, AdminStore admin, SiteEmail emailDelivery, ILogger<AccountController> logger) : Controller
 {
-    [HttpGet("auth.html")]
-    public IActionResult Index() => View("~/Views/JobSeeker/auth.cshtml");
+    [HttpGet]
+    public IActionResult Login() => View("~/Views/JobSeeker/auth.cshtml");
 
-    [HttpPost("login")]
+    [HttpPost]
     [EnableRateLimiting("authentication")]
     public async Task<IActionResult> Login(string? email, string? password, string? remember,string? returnUrl)
     {
@@ -39,7 +38,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         }
     }
 
-    [HttpPost("signup")]
+    [HttpPost]
     [EnableRateLimiting("registration")]
     public async Task<IActionResult> Signup(string? name, string? email, string? password, string? terms, string? role, int? goal,string? returnUrl)
     {
@@ -78,7 +77,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         }
     }
 
-    [HttpGet("confirm-email")]
+    [HttpGet]
     public IActionResult ConfirmEmail(string? token)
     {
         Response.Headers.CacheControl = "no-store";
@@ -88,7 +87,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
             : View("~/Views/JobSeeker/confirm-email.cshtml", token);
     }
 
-    [HttpPost("confirm-email")]
+    [HttpPost]
     public IActionResult ApplyEmailConfirmation([FromForm] string? token)
     {
         Response.Headers.CacheControl = "no-store";
@@ -97,7 +96,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         return Notice(Text("Your email is confirmed. You can now log in.", "تم تأكيد بريدك الإلكتروني. يمكنك تسجيل الدخول الآن."));
     }
 
-    [HttpPost("confirm-email-code")]
+    [HttpPost]
     [EnableRateLimiting("registration")]
     public IActionResult ApplyEmailConfirmationCode(string? email, string? code, string? returnUrl)
     {
@@ -148,7 +147,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         return $"""<!doctype html><html lang="{(UiLanguage.IsArabic(UiLanguage.Current(HttpContext)) ? "ar" : "en")}" dir="{(UiLanguage.IsArabic(UiLanguage.Current(HttpContext)) ? "rtl" : "ltr")}"><body style="margin:0;background:#f3f5fb;font-family:Arial,sans-serif;color:#18213b"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:36px 12px;background:#f3f5fb"><tr><td align="center"><table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#fff;border-radius:22px;overflow:hidden"><tr><td style="padding:24px 32px;background:#182b70;color:#fff"><span style="display:inline-block;padding:8px 10px;border-radius:10px;background:#ffd93d;color:#18213b;font-weight:bold">✓</span><span style="padding:0 10px;font-size:20px;font-weight:bold">SpeakUp</span></td></tr><tr><td style="padding:34px 32px"><p style="margin:0 0 10px;color:#52617d">{hello} {name},</p><h1 style="margin:0 0 12px;font-size:27px;color:#182b70">{heading}</h1><p style="margin:0;color:#52617d;line-height:1.7">{intro}</p><div dir="ltr" style="margin:26px 0;padding:20px;border-radius:14px;background:#f5f7fc;color:#182b70;text-align:center;font-size:36px;font-weight:bold;letter-spacing:10px">{code}</div><p style="margin:0;color:#7b8498;font-size:13px;line-height:1.7">{expiry}</p></td></tr><tr><td style="padding:18px 32px;background:#f9faff;color:#8891a5;font-size:12px">SpeakUp · Practice until it feels easy.</td></tr></table></td></tr></table></body></html>""";
     }
 
-    [HttpPost("forgot-password")]
+    [HttpPost]
     [EnableRateLimiting("registration")]
     public async Task<IActionResult> ForgotPassword(string? email)
     {
@@ -172,10 +171,10 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         }
         TempData["AuthNotice"] = Text("If an active account matches that email, a password reset link will arrive shortly.",
             "إذا كان هناك حساب نشط بهذا البريد، سيصلك رابط إعادة تعيين كلمة المرور قريباً.");
-        return RedirectToAction(nameof(Index), new { mode = "login" });
+        return RedirectToAction(nameof(Login), new { mode = "login" });
     }
 
-    [HttpGet("reset-password")]
+    [HttpGet]
     [EnableRateLimiting("authentication")]
     public IActionResult ResetPassword(string? token)
     {
@@ -184,7 +183,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
             ? new PasswordResetPage(token, Valid: true) : new PasswordResetPage());
     }
 
-    [HttpPost("reset-password")]
+    [HttpPost]
     [EnableRateLimiting("authentication")]
     public IActionResult ApplyPasswordReset(string? token, string? password, string? confirmPassword)
     {
@@ -198,7 +197,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         return RedirectToAction(nameof(PasswordResetComplete));
     }
 
-    [HttpGet("reset-password/complete")]
+    [HttpGet]
     public IActionResult PasswordResetComplete() => ResetPage(new(Completed: true));
 
     private IActionResult ResetPage(PasswordResetPage model)
@@ -218,7 +217,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
     private IActionResult Notice(string message, string? returnUrl = null)
     {
         TempData["AuthNotice"] = message;
-        return RedirectToAction(nameof(Index), new { mode = "login", returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
+        return RedirectToAction(nameof(Login), new { mode = "login", returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
     }
 
     private string Text(string english, string arabic) => UiLanguage.IsArabic(UiLanguage.Current(HttpContext)) ? arabic : english;
@@ -230,13 +229,15 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         {
             "employer" => "/Employer/",
             "expert" => "/Expert/",
-            _ => "/Job seeker/"
+            _ => "/JobSeeker/"
         };
         var path = Uri.UnescapeDataString(Url.Content(returnUrl)!);
+        if (role == "job_seeker" && (path.StartsWith("/Coaching/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Job seeker/", StringComparison.OrdinalIgnoreCase))) return returnUrl;
         return path.StartsWith(workspace,StringComparison.OrdinalIgnoreCase) ? returnUrl : null;
     }
 
-    [HttpPost("/logout")]
+    [HttpPost]
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync();
@@ -246,7 +247,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
     private IActionResult Error(string mode, string message,string? returnUrl)
     {
         TempData["AuthError"] = message;
-        return RedirectToAction(nameof(Index), new { mode, returnUrl=Url.IsLocalUrl(returnUrl) ? returnUrl : null });
+        return RedirectToAction(nameof(Login), new { mode, returnUrl=Url.IsLocalUrl(returnUrl) ? returnUrl : null });
     }
 
     private async Task<IActionResult> SignIn(Account account, bool remember,string? returnUrl)

@@ -16,6 +16,7 @@ Language: {{language}}";
 <html lang="en">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Overview — Admin — SpeakUp </title>
@@ -27,7 +28,9 @@ Language: {{language}}";
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+  <link rel="stylesheet" href="~/css/admin-question-workspace.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
   <script>
     document.documentElement.classList.add('js');
     try {
@@ -41,49 +44,13 @@ Language: {{language}}";
   <div class="app">
     <aside class="sidebar">
       <div class="sidebar__top">
-        <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
             class="icon" aria-hidden="true">
             <use href="#i-x" />
           </svg></button>
       </div>
-      <nav class="side-nav" aria-label="Admin">
-        <a class="side-link" href="admin.html#overview" title="Overview"><svg class="icon" aria-hidden="true">
-            <use href="#i-chart" />
-          </svg><span class="side-label">Overview</span></a>
-        <a class="side-link" href="admin-users.html" title="Users"><svg class="icon" aria-hidden="true">
-            <use href="#i-users" />
-          </svg><span class="side-label">Users</span></a>
-        <a class="side-link" href="admin-interviews.html" title="Interviews"><svg class="icon" aria-hidden="true">
-            <use href="#i-mic" />
-          </svg><span class="side-label">Interviews</span></a>
-        <a class="side-link is-active" href="admin-questions.html" title="Question bank"><svg class="icon"
-            aria-hidden="true">
-            <use href="#i-book" />
-          </svg><span class="side-label">Question bank</span></a>
-        <a class="side-link" href="admin-options.html" title="Interview options"><svg class="icon" aria-hidden="true">
-            <use href="#i-layers" />
-          </svg><span class="side-label">Interview options</span></a>
-        <a class="side-link" href="admin-score.html" title="Scoring criteria"><svg class="icon" aria-hidden="true">
-            <use href="#i-target" />
-          </svg><span class="side-label">Scoring criteria</span></a>
-        <a class="side-link" href="admin-schedules.html" title="Schedules"><svg class="icon" aria-hidden="true">
-            <use href="#i-calendar" />
-          </svg><span class="side-label">Schedules</span></a>
-        <a class="side-link" href="admin-cv.html" title="CVs and job descriptions"><svg class="icon" aria-hidden="true">
-            <use href="#i-file" />
-          </svg><span class="side-label">CVs and job descriptions</span></a>
-        <a class="side-link" href="admin-content.html" title="Role pages & content"><svg class="icon"
-            aria-hidden="true">
-            <use href="#i-megaphone" />
-          </svg><span class="side-label">Role pages & content</span></a>
-        <a class="side-link" href="admin-settings.html" title="Settings"><svg class="icon" aria-hidden="true">
-            <use href="#i-settings" />
-          </svg><span class="side-label">Settings</span></a>
-      </nav>
+      @await Html.PartialAsync("_AdminSidebarNav", "questions")
       <div class="side-foot">
         <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
             <use href="#i-logout" />
@@ -96,10 +63,7 @@ Language: {{language}}";
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <span class="topbar__crumb">Admin · Overview</span>
         <div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -132,7 +96,7 @@ Language: {{language}}";
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Users", "Admin")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Manage users</a>
             <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
@@ -142,23 +106,35 @@ Language: {{language}}";
         </div>
       </header>
       <main class="page" id="main">
-        <div data-view="questions" hidden>
+      @await Html.PartialAsync("_AdminIconSprite")
+        <div data-view="questions" class="question-workspace" hidden>
           <div class="page-head view-in">
             <div class="page-head__title">
-              <h1 class="h1" role="button" tabindex="0" data-open="modal-question" data-title="Add question" title="Add question">Question bank</h1>
-              <p class="lead">The questions interviews are built from.</p>
-              <section class="panel prompt-studio view-in" aria-labelledby="prompt-title">
-                <div class="panel__head prompt-studio__head">
-                  <div><span class="eyebrow">AI AGENT CONFIGURATION</span>
-                    <h2 class="h3" id="prompt-title">Question generation prompt</h2>
-                    <p class="muted small">Edit the instructions the interview agent will use to draft questions.</p>
-                  </div><span class="pill">Draft · v1.4</span>
+              <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-book"/></svg></span>Question bank</h1>
+              <p class="lead">Manage saved questions and the guidance used by the AI interview agent.</p>
+            </div>
+            <button class="btn btnAccent" type="button" data-open="modal-question" data-title="Add question"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-plus"/></svg> Add question</button>
+          </div>
+          <div class="question-workspace__hints" aria-label="How this page works">
+            <article class="question-workspace__hint"><span class="question-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-book"/></svg></span><div><strong>Question bank</strong><p>Saved questions help guide AI and serve as a fallback when question generation fails.</p></div></article>
+            <article class="question-workspace__hint"><span class="question-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-spark"/></svg></span><div><strong>Question guidance</strong><p>The published prompt guides new interviews based on each candidate's CV and interview setup.</p></div></article>
+            <article class="question-workspace__hint"><span class="question-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-eye"/></svg></span><div><strong>Preview saved bank</strong><p>Review saved questions with filters. This preview does not run the AI.</p></div></article>
+          </div>
+          <section class="question-workspace__grid view-in" aria-labelledby="prompt-title">
+            <form class="prompt-studio__editor question-workspace__form" method="post" action="@Url.Action("SavePrompt", "Admin")">@Html.AntiForgeryToken()
+              <div class="question-workspace__card question-workspace__prompt">
+                <div class="question-workspace__heading">
+                  <span class="question-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-spark"/></svg></span><div><h2 class="h3" id="prompt-title">System prompt</h2><p>Guidance for new AI interviews.</p></div>
+                  <span class="pill">Draft &#183; v1.4</span>
                 </div>
-                <div class="panel__body prompt-studio__grid">
-                  <form class="prompt-studio__editor" method="post" action="/Admin/prompt">@Html.AntiForgeryToken()
                     <div class="field"><label class="field__label" for="agent-prompt">System prompt</label><textarea
                         class="input prompt-editor" id="agent-prompt" name="agent-prompt" maxlength="12000" required rows="11" spellcheck="false">@Model.Settings.Get("agent-prompt", defaultPrompt)</textarea><span class="field__hint">Template variables refer to values from the interview setup and
                         job description.</span></div>
+              </div>
+              <div class="question-workspace__card question-workspace__settings">
+                <div class="question-workspace__heading">
+                  <span class="question-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-sliders"/></svg></span><div><h2 class="h3">Preview settings</h2><p>Set filters for the saved bank preview.</p></div>
+                </div>
                     <div class="prompt-settings-grid">
                       <div class="field"><label class="field__label" for="prompt-role">Target role</label><select
                           class="select" id="prompt-role" name="prompt-role">
@@ -199,15 +175,17 @@ Language: {{language}}";
                         </select></div>
                     </div>
                     <div class="row prompt-actions"><button class="btn btnOutline" type="submit" name="mode" value="draft">Save prompt
-                        draft</button><button class="btn btnOutline" type="submit" name="mode" value="preview">Preview saved bank</button>
-                        <button class="btn btnAccent" type="submit" name="mode" value="publish">Publish prompt</button></div>
-                  </form>
-                  <aside class="prompt-preview">
-                    <div class="prompt-preview__top">
-                      <div><span class="eyebrow">SAMPLE OUTPUT</span>
-                        <h3 class="h3">@Model.Settings.Get("prompt-role","Any role") · @Model.Settings.Get("prompt-level","Use job description")</h3>
-                      </div><span class="pill pill--ok">Preview only</span>
-                    </div>
+                        draft</button><button class="btn btnOutline" type="submit" name="mode" value="preview"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-eye"/></svg> Preview saved bank</button>
+                        <button class="btn btnAccent" type="submit" name="mode" value="publish"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-send"/></svg> Publish prompt</button></div>
+              </div>
+            </form>
+            <aside class="prompt-preview question-workspace__card question-workspace__preview">
+              <div class="question-workspace__heading">
+                <span class="question-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-book"/></svg></span><div><h2 class="h3">Saved bank preview</h2><p>Examples from your saved questions.</p></div>
+                <span class="pill pill--ok">Preview only</span>
+              </div>
+              <h3 class="question-workspace__preview-title">@Model.Settings.Get("prompt-role","Any role") · @Model.Settings.Get("prompt-level","Use job description")</h3>
+              <div class="question-workspace__questions" aria-label="Saved questions" tabindex="0">
                     @{ var index = 0; }
                     @foreach (var item in (Context.Request.Query.ContainsKey("preview") ? Model.Preview : Model.Bank))
                     {
@@ -217,17 +195,15 @@ Language: {{language}}";
                                data-language-id="@item.Language" data-time-limit-sec="@item.Limit" data-tags="@item.Tags"
                                data-ideal-answer="@item.Notes" data-active="@(item.Active ? "true" : "false")"
                                role="button" tabindex="0" data-open="modal-question" data-edit data-title="Edit question" title="Edit question">
-                        <span class="generated-question__num">@index.ToString("00") · @AdminText.Label(item.Type ?? "general")</span>
+                        <span class="question-workspace__question-edit" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-edit"/></svg></span><span class="generated-question__num">@index.ToString("00") · @AdminText.Label(item.Type ?? "general")</span>
                         <h4>@item.Text</h4><p>Focus: @(item.Tags ?? item.Category ?? "—")</p>
                         <div class="generated-question__meta"><span>Difficulty: @AdminText.Label(item.Difficulty ?? "any")</span><span>@(item.Active ? "Available" : "Draft")</span></div>
                       </article>
                     }
-                    <div class="prompt-safety"><strong>Question bank preview</strong><span>The preview shows saved questions. Publishing uses the prompt text as guidance for future AI interviews.</span></div>
-                  </aside>
-                </div>
-              </section>
-            </div>
-          </div>
+              </div>
+              <div class="prompt-safety"><strong>Question bank preview</strong><span>This preview shows saved questions. Publishing updates guidance for future interviews; it does not overwrite questions in existing interviews.</span></div>
+            </aside>
+          </section>
 
         </div>
       </main>
@@ -246,7 +222,7 @@ Language: {{language}}";
         <p class="muted">It will be removed. This can’t be undone.</p>
       </div>
       <div class="modal__foot"><button class="btn btnGhost" type="button" data-close>Cancel</button>
-        <form method="post" action="/Admin/remove-item" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="false"><button class="btn btn--danger" type="submit">Delete</button></form>
+        <form method="post" action="@Url.Action("RemoveItem", "Admin")" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="false"><button class="btn btn--danger" type="submit">Delete</button></form>
       </div>
     </div>
   </div>
@@ -259,7 +235,7 @@ Language: {{language}}";
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-question" method="post" action="/Admin/save-question">
+        <form class="form-grid" id="admin-question" method="post" action="@Url.Action("SaveQuestion", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"> 
           <div class="field full"><label class="field__label" for="f-text">Question</label><textarea class="textarea"
@@ -439,6 +415,7 @@ Language: {{language}}";
   </svg>
 
   @await Html.PartialAsync("_AccountSession")
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
   <script src="../js/main.js"></script>
   <script src="../js/admin.js"></script>
 </body>

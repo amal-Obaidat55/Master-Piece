@@ -3,6 +3,7 @@
 <html lang="en">
 
 <head>
+    <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Overview — Admin — SpeakUp </title>
@@ -14,7 +15,9 @@
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/shell.css">
     <link rel="stylesheet" href="../css/app.css">
-    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin-users-directory.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
     <script>
         document.documentElement.classList.add('js');
         try {
@@ -30,53 +33,13 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
                         class="icon" aria-hidden="true">
                         <use href="#i-x" />
                     </svg></button>
             </div>
-            <nav class="side-nav" aria-label="Admin">
-                <a class="side-link" href="admin.html#overview" title="Overview"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-chart" />
-                    </svg><span class="side-label">Overview</span></a>
-                <a class="side-link is-active" href="admin-users.html" title="Users"><svg class="icon" aria-hidden="true">
-                        <use href="#i-users" />
-                    </svg><span class="side-label">Users</span></a>
-                <a class="side-link" href="admin-interviews.html" title="Interviews"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-mic" />
-                    </svg><span class="side-label">Interviews</span></a>
-                <a class="side-link" href="admin-questions.html" title="Question bank"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-book" />
-                    </svg><span class="side-label">Question bank</span></a>
-                <a class="side-link" href="admin-options.html" title="Interview options"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-layers" />
-                    </svg><span class="side-label">Interview options</span></a>
-                <a class="side-link" href="admin-score.html" title="Scoring criteria"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-target" />
-                    </svg><span class="side-label">Scoring criteria</span></a>
-                <a class="side-link" href="admin-schedules.html" title="Schedules"><svg class="icon" aria-hidden="true">
-                        <use href="#i-calendar" />
-                    </svg><span class="side-label">Schedules</span></a>
-                <a class="side-link" href="admin-cv.html" title="CVs and job descriptions"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-file" />
-                    </svg><span class="side-label">CVs and job descriptions</span></a>
-                <a class="side-link" href="admin-content.html" title="Role pages & content"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-megaphone" />
-                    </svg><span class="side-label">Role pages & content</span></a>
-                <a class="side-link" href="admin-settings.html" title="Settings"><svg class="icon" aria-hidden="true">
-                        <use href="#i-settings" />
-                    </svg><span class="side-label">Settings</span></a>
-            </nav>
+            @await Html.PartialAsync("_AdminSidebarNav", "users")
             <div class="side-foot">
                 <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
@@ -89,10 +52,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
-                        aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand brand--mobile" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <span class="topbar__crumb">Admin · Overview</span>
                 <div class="topbar__spacer"></div>
                 <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -126,7 +86,7 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="@Url.Action("Users", "Admin")"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
                             </svg> Manage users</a>
                         <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
@@ -137,20 +97,49 @@
             </header>
 
             <main class="page" id="main">
-                <div data-view="users" hidden>
+      @await Html.PartialAsync("_AdminIconSprite")
+                <div data-view="users" class="users-directory" hidden>
                     <div class="page-head view-in">
                         <div class="page-head__title">
-                            <h1 class="h1">Users</h1>
+                            <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-users"/></svg></span>Users</h1>
                             <p class="lead">Create, edit, suspend or remove accounts.</p>
                         </div>
                     </div>
-                    <section class="panel view-in" aria-label="Users">
+
+                    <section class="users-directory__summary view-in" aria-label="User statistics">
+                        <div class="users-directory__metrics">
+                            <article class="users-directory__metric">
+                                <span class="users-directory__metric-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="#admin-i-users"/></svg></span>
+                                <div><span class="users-directory__metric-label">Total accounts</span><strong class="users-directory__metric-value">@Model.Count</strong><span class="users-directory__metric-hint">Across all roles</span></div>
+                            </article>
+                            <article class="users-directory__metric metric-active">
+                                <span class="users-directory__metric-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="#admin-i-check-circle"/></svg></span>
+                                <div><span class="users-directory__metric-label">Active accounts</span><strong class="users-directory__metric-value">@Model.Count(account => account.Active)</strong><span class="users-directory__metric-hint">Enabled accounts</span></div>
+                            </article>
+                            <article class="users-directory__metric metric-suspended">
+                                <span class="users-directory__metric-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="#admin-i-lock"/></svg></span>
+                                <div><span class="users-directory__metric-label">Suspended</span><strong class="users-directory__metric-value">@Model.Count(account => !account.Active)</strong><span class="users-directory__metric-hint">Access disabled</span></div>
+                            </article>
+                            <article class="users-directory__metric metric-pending">
+                                <span class="users-directory__metric-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="#admin-i-mail"/></svg></span>
+                                <div><span class="users-directory__metric-label">Pending confirmation</span><strong class="users-directory__metric-value">@Model.Count(account => account.NeedsEmailConfirmation)</strong><span class="users-directory__metric-hint">Email confirmation pending</span></div>
+                            </article>
+                        </div>
+                        <div class="users-directory__roles" aria-label="Accounts by role">
+                            <strong class="users-directory__roles-title">Accounts by role</strong>
+                            <div class="users-directory__role"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#admin-i-user-search"/></svg><span>Job seekers</span><strong>@Model.Count(account => account.Role == "job_seeker")</strong></div>
+                            <div class="users-directory__role"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#admin-i-briefcase"/></svg><span>Employers</span><strong>@Model.Count(account => account.Role == "employer")</strong></div>
+                            <div class="users-directory__role"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#admin-i-user-badge"/></svg><span>Experts</span><strong>@Model.Count(account => account.Role == "expert")</strong></div>
+                            <div class="users-directory__role"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#admin-i-settings"/></svg><span>Admins</span><strong>@Model.Count(account => account.Role == "admin")</strong></div>
+                        </div>
+                    </section>
+                    <section class="panel view-in users-directory__panel" aria-label="Users">
                         <div class="panel__head">
                             <div class="toolbar">
                                 <form class="filters" role="search" novalidate>
                                     <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                                            <use href="#i-search" />
-                                        </svg><input class="input" type="search" name="q" placeholder="Search"
+                                            <use href="#admin-i-search" />
+                                        </svg><input class="input" type="search" name="q" placeholder="Search users"
                                             aria-label="Search Users">
                                     </div><select class="select" aria-label="All roles" data-filter="role">
                                         <option value="">All roles</option>
@@ -165,7 +154,7 @@
                                     </select>
                                 </form><button class="btn btnAccent btn--sm" type="button" data-open="modal-user"
                                     data-title="Add user"><svg class="icon" aria-hidden="true">
-                                        <use href="#i-plus" />
+                                        <use href="#admin-i-plus" />
                                     </svg> Add user</button>
                             </div>
                         </div>
@@ -178,7 +167,7 @@
                                         <th scope="col">Status</th>
                                         <th scope="col" class="num">Job seeker practice interviews</th>
                                         <th scope="col">Joined</th>
-                                        <th scope="col"><span class="sr-only">Actions</span></th>
+                                        <th scope="col">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -186,27 +175,27 @@
                                         {
                                             var status = account.Active ? "active" : "suspended";
                                             <tr data-row data-id="@account.Id" data-name="@account.Name" data-email="@account.Email" data-role="@account.Role" data-status="@status">
-                                                <td data-label="Name"><div class="item"><span class="avatar" style="width:34px;height:34px;font-size:13px">@(string.Concat(account.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(name => name[0])))</span>
+                                                <td data-label="Name"><div class="item"><span class="avatar users-directory__avatar">@(string.Concat(account.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(name => name[0])))</span>
                                                     <span class="item__main"><span class="item__title truncate">@account.Name</span><span class="item__meta truncate">@account.Email</span></span></div></td>
                                                 <td data-label="Role"><span class="pill">@account.RoleLabel</span></td>
-                                                <td data-label="Status"><span class="pill @(account.Active ? "pill--ok" : "")">@(account.Active ? "Active" : "Suspended")</span>
-                                                    @if (account.NeedsEmailConfirmation) { <span class="small muted">Email confirmation pending</span> }
-                                                    else if (account.EmailConfirmed) { <span class="small muted">Email confirmed</span> }
-                                                </td>
+                                                <td data-label="Status"><div class="users-directory__status"><span class="pill @(account.Active ? "pill--ok" : "")">@(account.Active ? "Active" : "Suspended")</span>
+                                                    @if (account.NeedsEmailConfirmation) { <span class="small muted users-directory__confirmation">Email confirmation pending</span> }
+                                                    else if (account.EmailConfirmed) { <span class="small muted users-directory__confirmation"><svg class="icon" aria-hidden="true"><use href="#admin-i-check-circle" /></svg> Email confirmed</span> }
+                                                </div></td>
                                                 <td data-label="Job seeker practice interviews" class="num">@(account.Role == "job_seeker" ? account.Interviews.ToString() : "—")</td>
                                                 <td data-label="Joined">@account.Joined.ToString("MMM d, yyyy")</td>
                                                 <td data-label="Actions">
                                                     <div class="actions">
-                                                        <form method="post" action="/Admin/change-user-status">
+                                                        <form method="post" action="@Url.Action("ChangeStatus", "Admin")">
                                                             @Html.AntiForgeryToken()
                                                             <input type="hidden" name="id" value="@account.Id">
                                                             <input type="hidden" name="active" value="@((!account.Active).ToString().ToLowerInvariant())">
-                                                            <button class="btn btnGhost btn--sm" type="submit">@(account.Active ? "Suspend" : "Activate")</button>
+                                                            <button class="btn btnGhost btn--sm users-directory__status-action" type="submit"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/>@if(account.Active){<path d="M9 8v8m6-8v8"/>}else{<path d="m8 12 3 3 5-6"/>}</svg> @(account.Active ? "Suspend" : "Activate")</button>
                                                         </form>
                                                         @if (account.Active)
-                                                        { <a class="btn btnGhost btn--sm" href="admin-settings.html?recipient=@(account.Id)#admin-email-compose">Email user</a> }
-                                                        <button class="iconBtn" type="button" data-open="modal-user" data-edit data-title="Edit user" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button>
-                                                        <button class="iconBtn" type="button" data-open="modal-delete" data-admin-delete="@account.Id" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button>
+                                                        { <a class="btn btnGhost btn--sm users-directory__icon" href="@Url.Action("Settings", "Admin")?recipient=@(account.Id)#admin-email-compose" aria-label="Email user" title="Email user"><svg class="icon" aria-hidden="true"><use href="#admin-i-mail"/></svg><span class="sr-only">Email user</span></a> }
+                                                        <button class="iconBtn" type="button" data-open="modal-user" data-edit data-title="Edit user" aria-label="Edit" title="Edit user"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button>
+                                                        <button class="iconBtn" type="button" data-open="modal-delete" data-admin-delete="@account.Id" aria-label="Delete" title="Delete user"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -214,6 +203,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        <footer class="users-directory__footer" data-users-pagination hidden><span class="small muted" role="status" data-users-count></span><nav aria-label="User table pages" class="users-directory__pager"><button class="btn btnGhost btn--sm" type="button" data-users-prev>Previous</button><span data-users-pages></span><button class="btn btnGhost btn--sm" type="button" data-users-next>Next</button></nav></footer>
                     </section>
                 </div>
             </main>
@@ -231,7 +221,7 @@
         <p class="muted">It will be removed. This can’t be undone.</p>
       </div>
       <div class="modal__foot"><button class="btn btnGhost" type="button" data-close>Cancel</button>
-          <form id="delete-user-form" method="post" action="/Admin/delete-user">
+          <form id="delete-user-form" method="post" action="@Url.Action("Delete", "Admin")">
             @Html.AntiForgeryToken()
             <input type="hidden" name="id">
             <button class="btn btn--danger" type="submit">Delete</button>
@@ -248,7 +238,7 @@
                         </svg></button>
                 </div>
                 <div class="modal__body">
-                    <form class="form-grid" id="save-user-form" method="post" action="/Admin/save-user">
+                    <form class="form-grid" id="save-user-form" method="post" action="@Url.Action("SaveUser", "Admin")">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="0">
                         <div class="field"><label class="field__label" for="f-name">Full name</label><input
@@ -410,8 +400,10 @@
         </svg>
 
         @await Html.PartialAsync("_AccountSession")
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
   <script src="../js/main.js"></script>
         <script src="../js/admin.js"></script>
+        <script src="~/js/admin-users-directory.js" asp-append-version="true"></script>
     </div>
 </body>
 

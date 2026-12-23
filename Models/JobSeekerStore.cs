@@ -24,6 +24,18 @@ public partial class JobSeekerStore(Database database)
         SELECT PracticeLanguage FROM dbo.InterviewSessions WHERE CandidateUserId=@user AND InterviewId=@id
         """, r => Text(r, 0), ("@user", user), ("@id", interview)).SingleOrDefault();
 
+    public string[] RecentPracticeQuestions(int user, PracticeSetup setup) => Read("""
+        SELECT TOP (100) a.QuestionText
+        FROM dbo.InterviewAnswers a
+        JOIN dbo.InterviewSessions i ON i.InterviewId=a.InterviewId
+        WHERE i.CandidateUserId=@user AND i.Status IN ('completed','in_progress')
+            AND i.InterviewType=@type AND ISNULL(i.PracticeLanguage,'')=ISNULL(@language,'')
+            AND ISNULL(i.PracticeResumeId,0)=ISNULL(@resume,0)
+            AND LOWER(LTRIM(RTRIM(i.Title)))=LOWER(LTRIM(RTRIM(@title)))
+        ORDER BY i.StartedAt DESC,i.InterviewId DESC,a.AnswerId DESC
+        """, r => r.GetString(0), ("@user", user), ("@type", setup.TypeId),
+        ("@language", setup.LanguageId), ("@resume", setup.CvId), ("@title", setup.JobTitle)).ToArray();
+
     public string[] PriorTrainingTopics(int user, int interview) => Read("""
         SELECT TOP (20) CONCAT(t.Title,N': ',t.Description)
         FROM dbo.TrainingPlanItems t
@@ -123,13 +135,13 @@ public partial class JobSeekerStore(Database database)
     }
 
     public bool RephrasePendingQuestion(int user, int interview, int position, PracticeQuestion original, PracticeQuestion revised) => Write("""
-        UPDATE a SET QuestionText=@text,PracticeHint=@hint,QuestionId=NULL
+        UPDATE a SET QuestionText=@text,PracticeHint=@hint,QuestionId=NULL,PracticeResumeAnchor=@anchor,PracticeAdapted=1
         FROM dbo.InterviewAnswers a JOIN dbo.InterviewSessions i ON i.InterviewId=a.InterviewId
         WHERE i.CandidateUserId=@user AND i.InterviewId=@interview AND i.Status='in_progress'
             AND i.PracticeReviewPending=0 AND i.PracticePosition=@position AND a.AnswerId=@answer
             AND a.QuestionText=@original AND a.AnswerText IS NULL AND a.Transcript IS NULL AND a.Recording IS NULL
         """, ("@user", user), ("@interview", interview), ("@position", position), ("@answer", original.Id),
-        ("@original", original.Text), ("@text", revised.Text), ("@hint", revised.Hint)) == 1;
+        ("@original", original.Text), ("@text", revised.Text), ("@hint", revised.Hint), ("@anchor", revised.ResumeAnchor)) == 1;
 
     private static PracticeSetup? ResearchSettings(string? json)
     {
@@ -207,8 +219,9 @@ public partial class JobSeekerStore(Database database)
         SaveAnswer(connection, transaction, id, room.Questions[index].Id, answer);
         using var rewrite = Command(connection, transaction, """
             UPDATE dbo.InterviewAnswers SET PracticeAdapted=1,
-                QuestionText=COALESCE(@text,QuestionText), PracticeHint=COALESCE(@hint,PracticeHint),
-                PracticeResumeAnchor=COALESCE(@anchor,PracticeResumeAnchor),
+                QuestionText=COALESCE(@text,QuestionText),
+                PracticeHint=CASE WHEN @text IS NULL THEN PracticeHint ELSE @hint END,
+                PracticeResumeAnchor=CASE WHEN @text IS NULL THEN PracticeResumeAnchor ELSE @anchor END,
                 QuestionId=CASE WHEN @text IS NULL THEN QuestionId END
             WHERE InterviewId=@id AND AnswerId=@next AND PracticeAdapted=0 AND AnsweredAt IS NULL;
             """, ("@id", id), ("@next", room.Questions[index + 1].Id), ("@text", followUp?.Text), ("@hint", followUp?.Hint),
@@ -298,7 +311,7 @@ public partial class JobSeekerStore(Database database)
             INSERT dbo.InterviewReports (InterviewId,Summary,StrengthsJson,ImprovementsJson,RecommendationsJson,AiModel,PracticeCommunicationJson)
             VALUES (@id,@summary,@strengths,@improvements,@next,@model,@communication);
             INSERT dbo.Notifications (UserId,Title,Message,TargetUrl)
-            SELECT @user,'Practice report ready',@title,CONCAT('/Job%20seeker/report.html?interview=',@id)
+            SELECT @user,'Practice report ready',@title,CONCAT('/JobSeeker/Report?interview=',@id)
             WHERE NOT EXISTS (SELECT 1 FROM dbo.UserSettings WHERE UserId=@user AND PracticeReports=0);
             """, ("@user", user), ("@id", id), ("@title", room.Interview.Title), ("@summary", review.Summary),
             ("@strengths", JsonSerializer.Serialize(review.Strengths)), ("@improvements", JsonSerializer.Serialize(review.Improvements)),
@@ -358,7 +371,8 @@ public partial class JobSeekerStore(Database database)
             UPDATE dbo.TrainingPlanItems SET SourceInterviewId=NULL WHERE SourceInterviewId=@id;
             DELETE dbo.InterviewSessions WHERE CandidateUserId=@user AND InterviewId=@id;
             DELETE dbo.Notifications WHERE UserId=@user AND TargetUrl IN
-                (CONCAT('/Job%20seeker/report.html?interview=',@id), CONCAT('/Job%20seeker/interview-room.html?interview=',@id));
+                (CONCAT('/JobSeeker/Report?interview=',@id), CONCAT('/JobSeeker/InterviewRoom?interview=',@id),
+                 CONCAT('/Job%20seeker/report.html?interview=',@id), CONCAT('/Job%20seeker/interview-room.html?interview=',@id));
             COMMIT;
             SELECT 1;
             RETURN;
@@ -403,7 +417,7 @@ public partial class JobSeekerStore(Database database)
         var tasks = new List<TrainingItem>();
         while (reader.Read()) tasks.Add(new(reader.GetInt32(0), Number(reader, 1), reader.GetString(2), Text(reader, 3), Text(reader, 4), Date(reader, 5),
             reader.GetString(6), Text(reader, 7), Text(reader, 8), Text(reader, 9)));
-        return TrainingLessons.Group(tasks);
+        return TrainingLessons.Separate(tasks);
     }
 
     public bool SetTraining(int user, int id, string status) =>
@@ -481,7 +495,7 @@ public partial class JobSeekerStore(Database database)
         var message = current.Step == CandidateJourneyStep.Training && current.NextTaskTitle is { } task
             ? $"Your next training task is {task}."
             : current.NextMessage;
-        var url = "/Job%20seeker/" + current.NextPage;
+        var url = current.NextPage;
         using var notify = Command(connection, transaction, """
             INSERT dbo.Notifications (UserId,Title,Message,TargetUrl)
             VALUES (@user,N'Next step in your journey',@message,@url);

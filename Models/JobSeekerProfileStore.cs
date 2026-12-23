@@ -108,18 +108,30 @@ public partial class JobSeekerStore
         SELECT 1;
         """, ("@user", user), ("@hash", passwordHash)) == 1;
 
-    public void Reminders(int user) => Write("""
+    public List<int> DueReminderUsers(bool practiceEnabled = true) => Read("""
+        SELECT DISTINCT UserId FROM (
+            SELECT CandidateUserId AS UserId FROM dbo.InterviewSessions
+            WHERE @practice=1 AND Status='scheduled' AND ReminderMinutes>0 AND RemindedAt IS NULL
+                AND ScheduledAt>=SYSUTCDATETIME() AND DATEADD(minute,-ReminderMinutes,ScheduledAt)<=SYSUTCDATETIME()
+            UNION
+            SELECT CandidateUserId FROM dbo.JobApplications
+            WHERE CandidateFollowUpOn<=@today AND CandidateFollowUpNotified=0
+                AND Status NOT IN ('hired','rejected','withdrawn')
+        ) due
+        """, reader => reader.GetInt32(0), ("@today", TrainingSchedule.Today), ("@practice", practiceEnabled));
+
+    public void Reminders(int user, bool practiceEnabled = true) => Write("""
         SET XACT_ABORT ON;
         BEGIN TRANSACTION;
         DECLARE @due TABLE (Id INT,Title NVARCHAR(200),Starts DATETIME2);
         UPDATE dbo.InterviewSessions SET RemindedAt=SYSUTCDATETIME()
         OUTPUT inserted.InterviewId,inserted.Title,inserted.ScheduledAt INTO @due
-        WHERE CandidateUserId=@user AND Status='scheduled' AND ReminderMinutes>0 AND RemindedAt IS NULL
+        WHERE CandidateUserId=@user AND @practice=1 AND Status='scheduled' AND ReminderMinutes>0 AND RemindedAt IS NULL
             AND ScheduledAt>=SYSUTCDATETIME() AND DATEADD(minute,-ReminderMinutes,ScheduledAt)<=SYSUTCDATETIME()
             AND NOT EXISTS (SELECT 1 FROM dbo.UserSettings WHERE UserId=@user AND PracticeReminders=0);
         INSERT dbo.Notifications (UserId,Title,Message,TargetUrl)
         SELECT @user,'Practice reminder',CONCAT(Title,' is scheduled for ',CONVERT(varchar(16),Starts,120),' UTC.'),
-            CONCAT('/Job%20seeker/history.html#interview-',Id) FROM @due;
+            CONCAT('/JobSeeker/History#interview-',Id) FROM @due;
 
         DECLARE @followUps TABLE (Id INT,Title NVARCHAR(200));
         UPDATE dbo.JobApplications SET CandidateFollowUpNotified=1
@@ -129,8 +141,8 @@ public partial class JobSeekerStore
         INSERT dbo.Notifications (UserId,Title,Message,TargetUrl)
         SELECT @user,'Application follow-up',CASE WHEN Title IS NULL THEN 'You have a follow-up due for a job application.'
             ELSE CONCAT('Follow up on your application for ',Title,'.') END,
-            CONCAT('/Job%20seeker/application-details.html?application=',f.Id,'#follow-up')
+            CONCAT('/JobSeeker/ApplicationDetails?application=',f.Id,'#follow-up')
         FROM @followUps f;
         COMMIT;
-        """, ("@user", user), ("@today", TrainingSchedule.Today));
+        """, ("@user", user), ("@today", TrainingSchedule.Today), ("@practice", practiceEnabled));
 }

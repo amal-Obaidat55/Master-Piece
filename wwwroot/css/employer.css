@@ -1135,3 +1135,1275 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Employer agenda design. Selectors are limited to the signed-in employer audience. */
+body[data-audience="employer"] {
+    --hiring-plum:#2b0e43;
+    --hiring-pink:#edc1ef;
+    --hiring-paper:#fffcff;
+    --hiring-lilac:#f0e6f8;
+    --hiring-soft:#f7eff9;
+    --hiring-rose:#efcbf1;
+    --hiring-cream:#fff3c2;
+    --hiring-edge:#2b0e43;
+    --hiring-shadow:2px 4px 0 #2b0e43;
+}
+html[data-theme="dark"] body[data-audience="employer"] {
+    --hiring-paper:#23182f;
+    --hiring-lilac:#302040;
+    --hiring-soft:#2b1e35;
+    --hiring-rose:#41254b;
+    --hiring-cream:#393044;
+    --hiring-edge:#79588f;
+    --hiring-shadow:2px 4px 0 #15091d;
+}
+body[data-audience="employer"] .app > .sidebar {
+    background:#2b0e43;color:#fff8fc;border-inline-end:1px solid #58336b;box-shadow:none;
+}
+body[data-audience="employer"] .sidebar :is(.brand,.brandName,.menu-close) {color:#fff8fc}
+body[data-audience="employer"] .sidebar .side-link {color:#f5eaf7}
+body[data-audience="employer"] .sidebar .side-link:hover:not(.is-active) {background:#452657;color:#fff8fc}
+body[data-audience="employer"] .sidebar .side-link.is-active {
+    color:var(--hiring-plum);background:var(--hiring-pink);box-shadow:2px 3px 0 #170722;
+}
+body[data-audience="employer"] .sidebar .side-link.is-active::before {content:none}
+body[data-audience="employer"] .sidebar .side-foot {padding-block-start:12px;border-block-start:1px solid #614473}
+body[data-audience="employer"] .sidebar :is(a,button):focus-visible {outline:2px solid #fff3c2;outline-offset:3px}
+body[data-audience="employer"] .app-main > .topbar {
+    background: var(--bg);
+    border-block-end: 0;
+}
+body[data-audience="employer"] #main:is(.employer-page,.jobs-page) :is(.panel,.kpi) {
+    background:var(--hiring-paper);border:1px solid var(--hiring-edge);
+    border-radius:18px;box-shadow:var(--hiring-shadow);
+}
+body[data-audience="employer"] #main.employer-agenda-dashboard .kpi:nth-child(odd) {background:var(--hiring-lilac)}
+body[data-audience="employer"] #main.employer-agenda-dashboard .kpi:nth-child(2) {background:var(--hiring-rose)}
+body[data-audience="employer"] #main.employer-agenda-dashboard .kpi:nth-child(4) {background:var(--hiring-cream)}
+body[data-audience="employer"] #main.employer-agenda-dashboard .kpi__icon {background:var(--hiring-paper)}
+body[data-audience="employer"] .hiring-dashboard__label {
+    display:block;margin-block-end:8px;color:var(--brand);font-weight:750;
+    font-size:.71rem;letter-spacing:.08em;text-transform:uppercase;
+}
+body[data-audience="employer"] #main.employer-agenda-dashboard .employer-dash-grid {
+    grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);align-items:stretch;gap:18px;
+}
+body[data-audience="employer"] #main.employer-agenda-dashboard .hiring-applicants {background:var(--hiring-soft)}
+body[data-audience="employer"] .employer-agenda-dashboard .panel__title {font-size:clamp(1.07rem,2vw,1.4rem)}
+body[data-audience="employer"] .employer-agenda-dashboard .panel__head {padding:17px 18px}
+body[data-audience="employer"] .hiring-agenda-days {
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px 16px;
+}
+body[data-audience="employer"] .hiring-agenda-day {
+    position:relative;display:grid;gap:3px;padding:8px 10px;border-radius:10px;
+    color:var(--text);background:var(--hiring-lilac);border:1px solid var(--line);
+    text-decoration:none;font-size:.75rem;line-height:1.2;
+}
+body[data-audience="employer"] .hiring-agenda-day strong {font-size:.98rem}
+body[data-audience="employer"] .hiring-agenda-day:hover {border-color:var(--brand)}
+body[data-audience="employer"] .hiring-agenda-day.is-today {background:var(--hiring-pink);border-color:var(--hiring-plum);color:var(--hiring-plum)}
+body[data-audience="employer"] .hiring-agenda-day__dot {
+    position:absolute;inset-inline-end:8px;inset-block-end:11px;width:6px;height:6px;
+    border-radius:50%;background:var(--brand);
+}
+body[data-audience="employer"] .employer-agenda-dashboard .mini-event {
+    background:var(--hiring-lilac);border:0;border-radius:11px;margin:0 16px 7px;padding:8px 12px;
+}
+body[data-audience="employer"] .employer-agenda-dashboard .hiring-side > p {margin-inline:18px}
+body[data-audience="employer"] .hiring-job-cards {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px;padding:13px 16px 17px;
+}
+body[data-audience="employer"] .hiring-job-cards .active-job-row {
+    display:grid;align-content:start;gap:9px;min-width:0;padding:13px;border:0;
+    border-radius:12px;background:var(--hiring-lilac);overflow-wrap:anywhere;
+}
+body[data-audience="employer"] .hiring-job-cards .active-job-row .btn {justify-self:start;max-width:100%;white-space:normal}
+@media(max-width:1050px){
+    body[data-audience="employer"] #main.employer-agenda-dashboard .employer-dash-grid {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:520px){
+    body[data-audience="employer"] .hiring-agenda-days {gap:4px;padding-inline:9px}
+    body[data-audience="employer"] .hiring-agenda-day {padding-inline:5px}
+    body[data-audience="employer"] .hiring-agenda-day__dot {inset-inline-end:5px}
+}
+
+
+/* Approved Employer dashboard: compact button-style cards and weekly agenda. */
+body[data-audience="employer"] #main.employer-agenda-dashboard {max-width:1440px}
+.employer-agenda-dashboard .page-head {
+    gap:14px 20px;flex-wrap:wrap;margin-block-end:21px;
+}
+.employer-agenda-dashboard .page-head .h1 {
+    font-size:clamp(2rem,3.4vw,2.85rem);line-height:1.06;letter-spacing:-.04em;margin:0;
+}
+.employer-agenda-dashboard .page-head .lead {margin-block-start:10px}
+.employer-agenda-dashboard .hiring-custom-welcome {margin-block-start:6px}
+body[data-audience="employer"] #main.employer-agenda-dashboard .kpis {gap:14px;margin:0 0 20px}
+body[data-audience="employer"] #main.employer-agenda-dashboard .kpi {
+    padding:14px 16px;gap:5px;min-height:109px;
+}
+.employer-agenda-dashboard .kpi__top {padding-inline-end:43px;min-height:20px}
+.employer-agenda-dashboard .kpi__icon {position:absolute;inset-inline-end:14px;inset-block-start:14px;color:var(--brand)}
+.employer-agenda-dashboard .kpi__icon .icon {width:20px;height:20px}
+.employer-agenda-dashboard .kpi__value {font-size:clamp(1.75rem,3vw,2.15rem);letter-spacing:-.035em}
+.employer-agenda-dashboard .kpi__hint {margin-block-start:6px}
+body[data-audience="employer"] #main.employer-agenda-dashboard .employer-dash-grid {
+    grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);
+}
+body[data-audience="employer"] .employer-agenda-dashboard .panel__head {
+    border-block-end:0;padding:16px 18px 4px;
+}
+.employer-agenda-dashboard .hiring-agenda-caption {margin:4px 18px 8px;color:var(--text-2);font-size:.82rem}
+.employer-agenda-dashboard .hiring-agenda-days {padding-block:0 12px}
+.employer-agenda-dashboard .hiring-agenda-day {min-height:49px}
+body[data-audience="employer"] .employer-agenda-dashboard .hiring-agenda-event {
+    display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:9px;
+    align-items:center;padding:7px 10px;
+}
+.employer-agenda-dashboard .hiring-agenda-event > :is(b,span) {min-width:0;overflow-wrap:anywhere;font-size:.85rem}
+.employer-agenda-dashboard .hiring-agenda-event > span {color:var(--text-2)}
+.employer-agenda-dashboard .hiring-agenda-event > .hiring-agenda-type {font-weight:700;color:var(--brand)}
+.employer-agenda-dashboard .hiring-agenda-time {
+    display:grid;background:var(--hiring-paper);color:var(--text);border-radius:999px;
+    min-width:70px;padding:5px 8px;text-align:center;font-size:.76rem;line-height:1.1;
+}
+.employer-agenda-dashboard .hiring-agenda-time small {font-size:.67rem;color:var(--text-2)}
+.employer-agenda-dashboard .hiring-applicants-list {list-style:none;margin:0;padding:0 18px 13px}
+.employer-agenda-dashboard .hiring-applicant {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;
+    padding:8px 0;border-block-end:1px solid var(--line);min-height:49px;
+}
+.employer-agenda-dashboard .hiring-applicant:last-child {border:0}
+.employer-agenda-dashboard .hiring-applicant-avatar {
+    display:grid;place-items:center;width:36px;height:36px;border-radius:11px;
+    background:var(--hiring-lilac);color:var(--brand);font-size:.7rem;font-weight:750;
+}
+.employer-agenda-dashboard .hiring-applicant-copy {display:grid;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+.employer-agenda-dashboard .hiring-applicant-copy a {color:var(--text);font-size:.88rem}
+.employer-agenda-dashboard .hiring-applicant-copy a:hover {text-decoration:underline}
+.employer-agenda-dashboard .hiring-applicant-copy span {font-size:.8rem;color:var(--text-2)}
+.employer-agenda-dashboard .hiring-applicant-copy small {font-size:.72rem;color:var(--text-2)}
+.employer-agenda-dashboard .hiring-applicant-stage {
+    max-width:9rem;overflow-wrap:anywhere;padding:5px 9px;border-radius:999px;
+    background:var(--hiring-lilac);font-size:.73rem;font-weight:700;
+}
+.employer-agenda-dashboard .hiring-applicant-stage.is-new {background:#fff3c2;color:#442d00}
+.employer-agenda-dashboard .hiring-applicant-stage.is-advanced {background:#e1f1e8;color:#20503d}
+.employer-agenda-dashboard .hiring-applicant-empty {display:block;color:var(--text-2)}
+.employer-agenda-dashboard .hiring-job-cards {grid-template-columns:repeat(3,minmax(0,1fr))}
+.employer-agenda-dashboard .hiring-job-cards .active-job-row:nth-child(even) {background:var(--hiring-soft)}
+.employer-agenda-dashboard .hiring-job-cards .active-job-row .btn {font-size:.78rem;padding:6px 10px;min-height:32px}
+@media (min-width:1241px) {
+    body[data-audience="employer"]:has(.employer-agenda-dashboard) .app:not([data-sidebar-dock]):not([data-employer-dock]) {--side-w:224px}
+    body[data-audience="employer"]:has(.employer-agenda-dashboard) .sidebar .side-link {font-size:.88rem;padding-inline:11px}
+}
+@media(max-width:1050px) {
+    body[data-audience="employer"] #main.employer-agenda-dashboard .employer-dash-grid {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:780px) {
+    .employer-agenda-dashboard .hiring-job-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px) {
+    .employer-agenda-dashboard .hiring-job-cards {grid-template-columns:minmax(0,1fr)}
+    body[data-audience="employer"] .employer-agenda-dashboard .hiring-agenda-event {
+        grid-template-columns:auto minmax(0,1fr);
+    }
+    .employer-agenda-dashboard .hiring-agenda-time {grid-row:span 3}
+    .employer-agenda-dashboard .kpi__top {padding-inline-end:0}
+    .employer-agenda-dashboard .kpi__icon {position:static;flex-shrink:0}
+}
+
+
+/* Employer page-specific card layouts. */
+body[data-audience="employer"] #main .employer-card-rows {
+    border-collapse:separate;border-spacing:0 9px;min-width:0;padding-inline:10px;
+}
+body[data-audience="employer"] #main .employer-card-rows th {
+    background:transparent;color:var(--text-2);font-size:.7rem;letter-spacing:.045em;
+}
+body[data-audience="employer"] #main .employer-card-rows td {
+    background:var(--hiring-soft);border-block:1px solid var(--line);padding:12px 11px;
+}
+body[data-audience="employer"] #main .employer-card-rows tbody tr:nth-child(even) td {background:var(--hiring-lilac)}
+body[data-audience="employer"] #main .employer-card-rows td:first-child {
+    border-inline-start:1px solid var(--line);border-start-start-radius:12px;border-end-start-radius:12px;
+}
+body[data-audience="employer"] #main .employer-card-rows td:last-child {
+    border-inline-end:1px solid var(--line);border-start-end-radius:12px;border-end-end-radius:12px;
+}
+body[data-audience="employer"] #main .employer-card-rows td:last-child .link {
+    display:inline-block;margin-block:2px;max-width:100%;text-align:start;white-space:normal;
+}
+body[data-audience="employer"] #main .employer-card-rows [data-card-field] {overflow-wrap:anywhere}
+body[data-audience="employer"] #main .job-toolbar.panel {padding:12px 15px;gap:10px;background:var(--hiring-soft)}
+body[data-audience="employer"] #main .candidate-match-list {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:15px;align-items:start;
+}
+body[data-audience="employer"] #main .candidate-match-list .match-card {
+    grid-template-columns:auto minmax(0,1fr) auto;gap:11px;padding:16px;align-items:start;
+}
+body[data-audience="employer"] #main .candidate-match-list .match-card .match-percent {grid-column:3;grid-row:1}
+body[data-audience="employer"] #main .candidate-match-list .match-reasons {grid-column:1/-1;grid-row:2}
+body[data-audience="employer"] #main .candidate-match-list .match-card > label {grid-column:1/-1}
+@media(max-width:560px) {
+    body[data-audience="employer"] #main .candidate-match-list .match-card .match-percent {grid-column:1/-1;grid-row:auto}
+    body[data-audience="employer"] #main .candidate-match-list .match-reasons {grid-row:auto}
+}
+body[data-audience="employer"] #main .candidate-match-list .match-card:nth-child(even) {background:var(--hiring-soft)}
+body[data-audience="employer"] #main .matching-role {background:var(--hiring-lilac)}
+body[data-audience="employer"] #main .pipeline-board {padding-block-end:8px;gap:14px}
+body[data-audience="employer"] #main .pipeline-column {
+    min-width:0;background:var(--hiring-soft);border:1px solid var(--line);padding:11px;
+}
+body[data-audience="employer"] #main .pipeline-column-head {
+    border-radius:10px;margin-block-end:10px;padding:8px 9px;background:var(--hiring-lilac);
+}
+body[data-audience="employer"] #main .pipeline-column:nth-child(2n) .pipeline-column-head {background:var(--hiring-rose)}
+body[data-audience="employer"] #main .pipeline-card.panel {
+    border-radius:12px;box-shadow:1px 2px 0 var(--hiring-edge);margin-block-end:11px;gap:7px;
+}
+body[data-audience="employer"] #main :is(.candidate-aside,.calendar-upcoming,.calendar-ai-panel) {background:var(--hiring-soft)}
+body[data-audience="employer"] #main :is(.candidate-main,.candidate-aside) {min-inline-size:0}
+body[data-audience="employer"] #main .calendar-upcoming-list > * {
+    border:1px solid var(--line);border-radius:12px;background:var(--hiring-paper);
+    padding:10px 12px;min-width:0;
+}
+body[data-audience="employer"] #main .form-panel > h2 {
+    padding-block-end:10px;margin-block-end:14px;border-block-end:1px solid var(--line);
+}
+body[data-audience="employer"] #main .form-panel > .panel__head {
+    margin:0 0 16px;padding:13px 15px;border:0;border-radius:11px;background:var(--hiring-soft);
+}
+body[data-audience="employer"] #main .form-panel .form-grid {column-gap:16px;row-gap:12px}
+body[data-audience="employer"] #main .form-panel .team-member {
+    margin-block:8px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--hiring-soft);
+}
+body[data-audience="employer"] #main .employer-notification-list {padding:8px}
+body[data-audience="employer"] #main .employer-notification-list:not(.notification-timeline) .notification-item {
+    margin:5px 0;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--hiring-soft);
+}
+body[data-audience="employer"] #main .employer-notification-list:not(.notification-timeline) .notification-item.is-unread {
+    border-inline-start:3px solid var(--brand);background:var(--hiring-lilac);
+}
+body[data-audience="employer"] #main:not(.employer-agenda-dashboard) .kpis .kpi:nth-child(odd) {background:var(--hiring-lilac)}
+body[data-audience="employer"] #main:not(.employer-agenda-dashboard) .kpis .kpi:nth-child(2n) {background:var(--hiring-soft)}
+@media(max-width:1100px) {
+    body[data-audience="employer"] #main .employer-card-rows,
+    body[data-audience="employer"] #main .employer-card-rows tbody {display:block;width:100%}
+    body[data-audience="employer"] #main .employer-card-rows thead {
+        position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);
+    }
+    body[data-audience="employer"] #main .employer-card-rows tbody tr:not([hidden]) {
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;
+        margin:10px 0;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--hiring-soft);
+    }
+    body[data-audience="employer"] #main .employer-card-rows tbody tr:nth-child(even) {background:var(--hiring-lilac)}
+    body[data-audience="employer"] #main .employer-card-rows tbody tr[hidden] {display:none}
+    body[data-audience="employer"] #main .employer-card-rows tbody td {
+        display:block;padding:3px 0;min-width:0;background:transparent;border:0;border-radius:0;white-space:normal;
+    }
+    body[data-audience="employer"] #main .employer-card-rows tbody tr:nth-child(even) td {background:transparent}
+    body[data-audience="employer"] #main .employer-card-rows td:is(:first-child,:last-child,[colspan]) {grid-column:1/-1}
+    body[data-audience="employer"] #main .employer-card-rows td[data-card-field]:not(:first-child)::before {
+        content:attr(data-card-field);display:block;color:var(--text-2);margin-bottom:3px;
+        text-transform:uppercase;letter-spacing:.035em;font-size:.62rem;font-weight:750;
+    }
+}
+@media(max-width:560px) {
+    body[data-audience="employer"] #main .candidate-match-list .match-card {grid-template-columns:auto minmax(0,1fr)}
+}
+
+
+/* Employer visual QA: align controls and keep compact layouts readable. */
+body[data-audience="employer"] #main .job-toolbar .searchbox {
+    display:flex;align-items:center;gap:8px;flex:1 1 190px;min-inline-size:0;
+    min-block-size:42px;padding-inline:12px;border:1px solid var(--line);
+    border-radius:11px;background:var(--hiring-paper);color:var(--text-2);
+}
+body[data-audience="employer"] #main .job-toolbar .searchbox input {
+    inline-size:100%;min-inline-size:0;border:0;background:transparent;
+    color:var(--text);font:inherit;padding-block:8px;
+}
+body[data-audience="employer"] #main .job-toolbar .searchbox:focus-within {
+    outline:2px solid var(--brand);outline-offset:2px;
+}
+body[data-audience="employer"] #main .job-toolbar .searchbox input:focus {outline:none}
+body[data-audience="employer"] #main select[data-page-filter] {
+    font:inherit;color:var(--text);background:var(--hiring-paper);
+    border:1px solid var(--line);border-radius:10px;padding:7px 10px;max-inline-size:100%;
+}
+body[data-audience="employer"] #main .match-card > .expert-avatar {
+    display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:11px;
+    background:var(--hiring-lilac);color:var(--brand);font-weight:750;
+}
+body[data-audience="employer"] #main .match-card .match-person {min-inline-size:0;overflow-wrap:anywhere}
+body[data-audience="employer"] #main .candidate-match-list .match-card .match-reasons {
+    background:var(--hiring-soft);border-radius:10px;padding:11px 13px;
+}
+body[data-audience="employer"] #main .candidate-match-list .match-card .match-percent {
+    align-items:flex-end;text-align:end;
+}
+body[data-audience="employer"] #main .candidate-match-list .match-card .match-percent .btn {
+    white-space:normal;text-align:center;
+}
+body[data-audience="employer"] #main .pipeline-board {align-items:stretch;overflow:visible}
+body[data-audience="employer"] #main .pipeline-column {min-block-size:180px}
+body[data-audience="employer"] #main .pipeline-card {overflow-wrap:anywhere}
+body[data-audience="employer"] #main :is(.form-panel,.calendar-card,.employer-notification-list) {
+    border-color:var(--line);box-shadow:0 4px 12px color-mix(in srgb,var(--hiring-edge) 10%,transparent);
+}
+@media (max-width:1180px) {
+    body[data-audience="employer"] #main .pipeline-board {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px) {
+    body[data-audience="employer"] #main .pipeline-board {grid-template-columns:minmax(0,1fr)}
+    body[data-audience="employer"] #main .pipeline-column {min-block-size:0}
+    body[data-audience="employer"] #main .candidate-match-list .match-card .match-percent {
+        align-items:flex-start;text-align:start;
+    }
+}
+
+/* Company Profile B: summary banner with two form cards. */
+body[data-audience="employer"] .company-profile-page .company-workspace-label {
+    margin:0 0 9px;color:var(--brand);font-size:.75rem;font-weight:750;letter-spacing:.075em;
+}
+body[data-audience="employer"] .company-profile-page .company-profile-banner {
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    gap:18px 25px;padding:clamp(17px,2.2vw,28px);margin-bottom:24px;
+    background:var(--hiring-lilac);border-color:var(--hiring-edge);box-shadow:var(--hiring-shadow);
+}
+.company-profile-banner .company-profile-identity {display:flex;align-items:center;gap:16px;min-inline-size:0}
+.company-profile-banner .company-profile-mark {
+    display:grid;place-items:center;flex:none;inline-size:64px;block-size:64px;
+    border-radius:15px;border:1px solid var(--hiring-edge);background:var(--hiring-pink);
+    color:var(--hiring-plum);font-weight:800;font-size:1.75rem;
+}
+.company-profile-banner h2 {margin:0 0 3px;font-size:clamp(1.35rem,2.4vw,2rem);overflow-wrap:anywhere}
+.company-profile-banner p {margin:0;overflow-wrap:anywhere}
+.company-profile-meta {display:flex;flex-wrap:wrap;gap:8px;max-inline-size:100%}
+.company-profile-meta > * {
+    display:block;border:1px solid var(--line);border-radius:999px;background:var(--hiring-paper);
+    color:var(--text);font-size:.84rem;font-weight:700;padding:7px 13px;overflow-wrap:anywhere;min-width:0;
+}
+.company-profile-meta a:hover {color:var(--brand);text-decoration:underline}
+.company-profile-form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.company-profile-form-grid > .company-profile-panel {
+    min-width:0; padding:clamp(17px,2vw,26px);
+    border-color:var(--hiring-edge);box-shadow:var(--hiring-shadow);
+}
+.company-profile-panel .form-section-head {margin:0 0 18px}
+.company-profile-panel .form-section-head h2 {margin:0 0 4px;font-size:1.25rem}
+.company-profile-panel .form-section-head p {margin:0;color:var(--text-2)}
+.company-profile-panel .company-profile-story-fields {display:grid;grid-template-columns:minmax(0,1fr)}
+.company-profile-panel textarea {resize:vertical}
+.company-profile-form > .company-profile-actions {
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;
+    gap:10px;margin-top:22px;padding:0;border:0;
+}
+@media(max-width:820px) {
+    .company-profile-form-grid {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:460px) {
+    .company-profile-panel .form-grid {grid-template-columns:minmax(0,1fr)}
+    .company-profile-panel .form-grid .span-2 {grid-column:1}
+}
+
+/* Create/Edit Job B: summary rail and one full editing form. */
+body[data-audience="employer"] .job-editor-page .job-editor-eyebrow {
+    margin:0 0 9px;color:var(--brand);font-size:.75rem;font-weight:750;letter-spacing:.075em;
+}
+.job-editor-b-grid {display:grid;grid-template-columns:minmax(215px,.86fr) minmax(0,1.8fr);gap:22px}
+body[data-audience="employer"] .job-editor-b-grid > .job-editor-card {
+    min-width:0;padding:clamp(16px,2vw,25px);border-color:var(--hiring-edge);box-shadow:var(--hiring-shadow);
+}
+body[data-audience="employer"] .job-editor-b-grid > .job-editor-summary {
+    grid-column:1;grid-row:1;background:var(--hiring-lilac);
+}
+.job-editor-b-grid > .job-editor-details {grid-column:2;grid-row:1}
+.job-editor-summary h2,.job-editor-details h2 {margin:0 0 5px;font-size:clamp(1.2rem,2vw,1.55rem);overflow-wrap:anywhere}
+.job-editor-summary .job-summary-title {margin:10px 0 13px;overflow-wrap:anywhere}
+.job-summary-tags {display:flex;flex-wrap:wrap;gap:7px}
+.job-summary-tags .badge {background:var(--hiring-paper);color:var(--text)}
+.job-editor-checks {margin:20px 0;padding:15px 0;border-block:1px solid var(--line)}
+.job-editor-checks h3 {font-size:.77rem;color:var(--text-2);text-transform:uppercase;letter-spacing:.045em;margin:0 0 12px}
+.job-editor-checks ul {margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.job-editor-checks li {display:flex;gap:9px;align-items:center;font-weight:650;font-size:.9rem}
+.job-editor-checks li::before {content:"";display:grid;place-items:center;inline-size:17px;block-size:17px;border:1px solid var(--brand);border-radius:50%;flex:none}
+.job-editor-checks li[data-ready="true"]::before {content:"✓";color:var(--brand);font-size:.7rem}
+.job-editor-details .form-section-head {margin:0 0 15px}
+.job-editor-details .form-grid {gap:12px 14px}
+.job-editor-details .job-editor-writing-row {
+    margin-top:18px;padding-top:16px;border-top:1px solid var(--line);
+}
+.job-editor-writing-row textarea {min-height:110px;resize:vertical}
+.job-editor-meta-fields.form-grid {grid-template-columns:minmax(0,1fr);gap:12px}
+.job-editor-form > .job-editor-actions {margin-top:19px;flex-wrap:wrap;gap:9px}
+@media(max-width:880px) {
+    .job-editor-b-grid {grid-template-columns:minmax(0,1fr)}
+    .job-editor-b-grid > :is(.job-editor-details,.job-editor-summary) {grid-column:auto;grid-row:auto}
+    body[data-audience="employer"] .job-editor-b-grid > .job-editor-summary {grid-column:auto;grid-row:auto}
+}
+@media(max-width:480px) {
+    .job-editor-details .form-grid {grid-template-columns:minmax(0,1fr)}
+    .job-editor-details .span-2 {grid-column:1}
+}
+
+/* Selected B layouts use lavender on the summary, not the fields. */
+body[data-audience="employer"] #main.company-profile-page .company-profile-banner,
+body[data-audience="employer"] #main.job-editor-page .job-editor-summary {
+    background:var(--hiring-lilac);
+}
+
+/* Manage Jobs B: responsive listing cards, scoped to the Employer page. */
+body[data-audience="employer"] #main:is(.manage-jobs-page,.applicant-cards-page) .managed-jobs-heading {
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:23px 0 14px;
+}
+.managed-jobs-heading h2 {margin:0;font-size:clamp(1.2rem,2vw,1.5rem)}
+.managed-jobs-heading .badge {background:var(--hiring-lilac);color:var(--text)}
+.managed-job-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+body[data-audience="employer"] #main:is(.manage-jobs-page,.applicant-cards-page) .managed-job-card {
+    display:flex;flex-direction:column;min-inline-size:0;padding:13px;gap:14px;
+}
+body[data-audience="employer"] #main:is(.manage-jobs-page,.applicant-cards-page) .managed-job-card[hidden],
+body[data-audience="employer"] #main:is(.manage-jobs-page,.applicant-cards-page) .managed-jobs-empty[hidden] {display:none}
+.managed-job-card__header {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:6px;
+    align-items:start;background:var(--hiring-lilac);border-radius:13px;padding:14px;
+}
+.managed-job-card__icon {
+    display:grid;place-items:center;inline-size:38px;block-size:38px;border-radius:10px;
+    background:var(--hiring-pink);color:var(--hiring-plum);border:1px solid var(--hiring-edge);
+}
+.managed-job-card__header h3 {font-size:clamp(1.04rem,1.6vw,1.27rem);margin:0 0 5px;overflow-wrap:anywhere}
+.managed-job-card__header p {margin:0;color:var(--text-2);font-size:.81rem;overflow-wrap:anywhere}
+.managed-job-card__status {justify-self:end;align-self:end;white-space:nowrap}
+.managed-job-card__stats {
+    display:grid;grid-template-columns:repeat(2,minmax(0,.8fr)) minmax(0,1.4fr);
+    padding:1px 4px;margin:0;gap:8px;
+}
+.managed-job-card__stats > div {min-width:0;padding-inline:8px}
+.managed-job-card__stats > div + div {border-inline-start:1px solid var(--line)}
+.managed-job-card__stats dt {font-size:.77rem;font-weight:700;color:var(--text-2);margin-bottom:4px}
+.managed-job-card__stats dd {font-weight:750;margin:0;font-size:1.02rem;overflow-wrap:anywhere}
+.managed-job-card__footer {
+    display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+    border-block-start:1px solid var(--line);padding:12px 4px 2px;margin-top:auto;
+}
+.managed-job-card__footer > div,.managed-job-card__footer form {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0}
+.managed-job-card__footer .btn {min-height:32px;padding:5px 11px;font-size:.78rem;box-shadow:none}
+.managed-job-card__footer .managed-job-close {color:#8b2a46}
+html[data-theme="dark"] .managed-job-card__footer .managed-job-close {color:#ffabc6}
+.managed-jobs-empty {padding:20px;margin:0;grid-column:1/-1}
+@media(max-width:1020px) { .managed-job-grid {grid-template-columns:minmax(0,1fr)} }
+@media(max-width:460px) {
+    .managed-job-card__header {grid-template-columns:auto minmax(0,1fr)}
+    .managed-job-card__status {grid-column:2;justify-self:start}
+    .managed-job-card__stats > div {padding-inline:4px}
+}
+
+/* Applicants: two-up cards with the application-specific status and details. */
+.applicant-cards-page .applicant-workspace-label {
+    margin:0 0 9px;color:var(--brand);font-size:.75rem;font-weight:750;letter-spacing:.075em;
+}
+.applicant-card-header {grid-template-columns:auto minmax(0,1fr) auto;min-block-size:92px}
+.applicant-card-header .managed-job-card__status {align-self:start}
+.applicant-card-header .managed-job-card__icon {font-weight:800}
+.applicant-card-header .applicant-offer {
+    color:#245744;background:#e3f2e9;border:1px solid #cae5d5;
+}
+html[data-theme="dark"] .applicant-card-header .applicant-offer {
+    color:#c7efdb;background:#25453b;border-color:#3c6857;
+}
+.applicant-card-stats.managed-job-card__stats {grid-template-columns:repeat(2,minmax(0,1fr));padding-block:4px}
+.applicant-card-footer.managed-job-card__footer {justify-content:flex-end}
+.applicant-card-footer.managed-job-card__footer .btn {min-height:40px;padding-inline:19px}
+@media(max-width:460px) {
+    .applicant-card-header {grid-template-columns:auto minmax(0,1fr)}
+    .applicant-card-header .managed-job-card__status {justify-self:start}
+}
+
+/* Recruitment Pipeline A: unified four-stage board. */
+.pipeline-page .pipeline-eyebrow {margin:0 0 9px;color:var(--brand);font-size:.75rem;font-weight:750;letter-spacing:.075em}
+body[data-audience="employer"] #main.pipeline-page .pipeline-column {
+    background:var(--hiring-soft);border:1px solid var(--hiring-edge);box-shadow:var(--hiring-shadow);
+    min-height:260px;min-width:0;padding:10px;
+}
+body[data-audience="employer"] #main.pipeline-page .pipeline-column .pipeline-column-head {
+    background:var(--hiring-lilac);margin-block-end:12px;padding:9px 11px;gap:8px;min-height:49px;
+}
+.pipeline-page .pipeline-column-head h2 {display:flex;align-items:center;gap:8px;font-size:.94rem;overflow-wrap:anywhere}
+.pipeline-stage-dot {flex:none;width:8px;height:8px;border-radius:50%;background:var(--brand)}
+.pipeline-page .pipeline-column-head .badge {
+    flex:none;min-inline-size:30px;min-block-size:30px;display:grid;place-items:center;
+    background:var(--hiring-paper);color:var(--text);padding:4px;
+}
+body[data-audience="employer"] #main.pipeline-page .pipeline-card.panel {
+    display:grid;gap:11px;margin:0 0 12px;padding:12px;background:var(--hiring-paper);
+    border-color:var(--hiring-edge);box-shadow:2px 3px 0 var(--hiring-edge);
+}
+.pipeline-card-person {display:flex;align-items:flex-start;gap:9px;min-width:0}
+.pipeline-card-person div {display:grid;gap:4px;min-width:0}
+.pipeline-card-person a {font-size:.91rem;color:var(--text);overflow-wrap:anywhere}
+.pipeline-card-person a:hover {text-decoration:underline}
+.pipeline-card-person small {color:var(--text-2);overflow-wrap:anywhere}
+.pipeline-card-avatar {
+    display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:9px;
+    background:var(--hiring-pink);border:1px solid var(--hiring-edge);color:var(--hiring-plum);
+    font-weight:750;font-size:.8rem;
+}
+.pipeline-card-action {
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    border-top:1px solid var(--line);padding-top:9px;
+}
+.pipeline-card-action .muted {font-size:.8rem;font-weight:700}
+.pipeline-card-action form {flex:1 1 115px;min-width:0;margin:0}
+.pipeline-card-action select {width:100%;max-width:100%;min-width:0;font:inherit;font-size:.85rem}
+.pipeline-empty {
+    display:grid;justify-items:center;align-content:center;gap:9px;min-height:132px;
+    margin:0;padding:14px;text-align:center;border:1px solid var(--line);border-radius:12px;
+    color:var(--text-2);font-size:.85rem;font-weight:650;
+}
+.pipeline-empty span {
+    display:grid;place-items:center;width:31px;height:31px;border-radius:10px;
+    background:var(--hiring-lilac);color:var(--text-2);
+}
+@media(max-width:560px){body[data-audience="employer"] #main.pipeline-page .pipeline-column{min-height:0}}
+
+/* Interview Management agenda: date first, compact actions, same scheduling form. */
+.interview-agenda-page .interview-workspace-label {margin:0 0 9px;color:var(--brand);font-size:.75rem;font-weight:750;letter-spacing:.075em}
+body[data-audience="employer"] #main.interview-agenda-page .interview-summary {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;
+}
+body[data-audience="employer"] #main.interview-agenda-page .interview-summary > .panel {
+    position:relative;min-width:0;padding:15px 52px 15px 16px;background:var(--hiring-lilac);
+}
+body[data-audience="employer"] #main.interview-agenda-page .interview-summary > .panel:nth-child(2) {background:var(--hiring-soft)}
+.interview-agenda-page .interview-summary strong {overflow-wrap:anywhere}
+.interview-agenda-page .interview-summary .agenda-stat-icon {
+    position:absolute;inset-block-start:14px;inset-inline-end:14px;display:grid;place-items:center;
+    inline-size:32px;block-size:32px;border-radius:9px;border:1px solid var(--line);background:var(--hiring-paper);color:var(--brand);
+}
+.interview-agenda-page .agenda-schedule .panel__head {flex-wrap:wrap;gap:10px 16px}
+.interview-agenda-page .agenda-schedule .panel__head p {margin:4px 0 0;color:var(--text-2)}
+.agenda-schedule-list {display:grid;gap:11px;padding:13px 17px 18px}
+.agenda-schedule-row {
+    display:grid;grid-template-columns:minmax(130px,1fr) minmax(135px,1.38fr) minmax(80px,.68fr) minmax(67px,.55fr) minmax(110px,1.02fr);
+    gap:12px;align-items:center;min-width:0;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--hiring-soft);
+}
+.agenda-schedule-row > *{min-width:0;overflow-wrap:anywhere}
+.agenda-event-time {display:flex;align-items:center;gap:9px;border-inline-end:1px solid var(--line);padding-inline-end:8px}
+.agenda-event-calendar {
+    flex:none;display:grid;justify-items:center;gap:1px;min-width:48px;padding:6px 7px;
+    background:var(--hiring-lilac);border-radius:10px;
+}
+.agenda-event-calendar small {font-size:.71rem;font-weight:750;text-transform:uppercase;color:var(--text-2)}
+.agenda-event-calendar b {font-size:1.3rem;line-height:1.12}
+.agenda-event-clock,.agenda-event-person,.agenda-event-detail {display:grid;gap:4px;min-width:0}
+.agenda-event-clock small,.agenda-event-person small,.agenda-event-detail small {color:var(--text-2);font-size:.76rem}
+.agenda-event-detail small {text-transform:uppercase;font-weight:700;letter-spacing:.035em;font-size:.66rem}
+.agenda-event-person a {color:var(--text);font-weight:750}
+.agenda-event-person a:hover {text-decoration:underline}
+.agenda-event-actions {display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.agenda-event-actions form {margin:0}
+.agenda-event-actions .btn {min-height:30px;padding:4px 11px;box-shadow:none;font-size:.76rem}
+.agenda-event-actions .agenda-cancel {color:#882a49}
+html[data-theme="dark"] .agenda-event-actions .agenda-cancel {color:#ffabc6}
+.agenda-no-events {margin:0;padding:12px}
+@media(max-width:1080px){
+    .agenda-schedule-row {grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+    .agenda-event-actions {grid-column:1/-1;border-top:1px solid var(--line);padding-top:7px}
+}
+@media(max-width:620px){
+    body[data-audience="employer"] #main.interview-agenda-page .interview-summary {grid-template-columns:minmax(0,1fr)}
+    .agenda-schedule-list {padding-inline:10px}
+    .agenda-event-time {border:0}
+}
+
+/* Hiring Insights compact: one KPI strip, stage tiles, inline copilot. */
+.hiring-insights-compact .insights-eyebrow {
+    margin:0 0 7px;color:var(--brand);font-size:.74rem;font-weight:750;letter-spacing:.075em;
+}
+.hiring-insights-compact .page-head {margin-block-end:16px}
+.hiring-insights-compact .page-head .h1 {font-size:clamp(1.85rem,3.3vw,2.8rem);margin-block:0}
+.hiring-insights-compact .page-head .lead {margin-block-start:6px}
+.hiring-insights-compact > section {margin-block-end:16px}
+.insights-kpi-strip {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 6px}
+.insights-kpi-strip > div {display:flex;align-items:center;gap:12px;padding:6px 13px;min-width:0}
+.insights-kpi-strip > div + div {border-inline-start:1px solid var(--line)}
+.insights-kpi-strip .insights-stat-value {font-size:clamp(1.25rem,2.5vw,1.85rem);line-height:1.05;font-weight:800;color:var(--text)}
+.insights-kpi-strip .kpi__label {font-size:.86rem;font-weight:750;color:var(--text);overflow-wrap:anywhere}
+.insights-kpi-strip .kpi__hint {margin-top:2px;font-size:.75rem}
+.insights-compact-stage {padding:13px 15px 15px}
+.insights-compact-heading,.insights-compact-ai-head {
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;
+}
+.insights-compact-heading h2,.insights-compact-ai-head h2 {margin:0;font-size:clamp(1.04rem,1.6vw,1.29rem)}
+.insights-compact-chart-title {display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+.insights-compact-chart-title p,.insights-compact-ai-head p {margin:0;color:var(--text-2);font-size:.83rem}
+.insights-stage-counts {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.insights-stage-counts li {
+    display:grid;gap:4px;min-width:0;border:1px solid var(--line);border-radius:10px;
+    padding:9px 11px;background:var(--hiring-soft);font-size:.81rem;color:var(--text-2);
+}
+.insights-stage-counts li.has-count {background:var(--hiring-lilac);color:var(--text);font-weight:750}
+.insights-stage-counts strong {font-size:1.15rem;color:var(--text)}
+body[data-audience="employer"] #main .hiring-insights-compact .insights-compact-ai {padding:11px 15px;background:var(--hiring-lilac)}
+.insights-ai-title {display:flex;align-items:center;gap:10px;min-width:0}
+.insights-compact-ai .insights-ai-mark {
+    display:grid;place-items:center;flex:none;width:35px;height:35px;border:1px solid var(--hiring-edge);
+    border-radius:9px;background:var(--hiring-pink);color:var(--hiring-plum);font-size:1.15rem;
+}
+.insights-compact-ai .ai-result:empty {display:none}
+@media(max-width:950px){
+    .insights-kpi-strip {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
+    .insights-kpi-strip > div:nth-child(odd) {border-inline-start:0}
+    .insights-stage-counts {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:430px){
+    .insights-stage-counts {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .insights-kpi-strip > div {align-items:flex-start;flex-direction:column;gap:5px}
+}
+
+/* Hiring insights: compact By job report. */
+body[data-audience="employer"] #main .insights-compact-jobs {
+    --job-card-edge:#d9cade;
+    --job-card-muted:#665771;
+    --job-card-ink:#562776;
+    --job-card-shadow:0 6px 14px rgba(43,14,67,.12);
+    padding:16px 18px 12px;
+    background:var(--hiring-paper);
+    border:1px solid var(--job-card-edge);
+    border-radius:18px;
+    box-shadow:var(--job-card-shadow);
+    min-width:0;
+}
+html[data-theme="dark"] body[data-audience="employer"] #main .insights-compact-jobs {
+    --job-card-edge:#573c69;
+    --job-card-muted:#d5c1e0;
+    --job-card-ink:#efcdfb;
+    --job-card-shadow:0 6px 14px rgba(0,0,0,.25);
+}
+.insights-jobs-heading {display:flex;align-items:center;gap:12px;margin-block-end:14px}
+.insights-jobs-heading h2 {font-size:1.25rem;line-height:1.2;margin:0}
+.insights-jobs-heading p {font-size:.82rem;margin:3px 0 0;color:var(--job-card-muted)}
+.insights-jobs-icon {display:grid;place-items:center;width:38px;height:38px;border-radius:10px;flex:none;background:var(--hiring-lilac);color:var(--job-card-ink)}
+.insights-jobs-count {margin-inline-start:auto;align-self:flex-start;white-space:nowrap}
+.insights-jobs-count,.insights-job-percent {display:inline-block;padding:4px 11px;border-radius:999px;background:var(--hiring-lilac);color:var(--job-card-ink);font-size:.78rem;font-weight:700}
+.insights-job-percent {min-width:58px;font-size:.86rem}
+.insights-jobs-scroll {overflow-x:auto;border-radius:8px}
+.insights-jobs-scroll:focus-visible {outline:2px solid var(--job-card-ink);outline-offset:2px}
+.insights-compact-jobs .employer-table {border-collapse:separate;border-spacing:0 3px;min-width:670px;background:transparent}
+.insights-compact-jobs .employer-table :is(th,td) {padding:8px 10px;border:0;white-space:normal}
+.insights-compact-jobs .employer-table th {background:var(--hiring-lilac);color:var(--job-card-ink);font-size:.72rem}
+.insights-compact-jobs .employer-table :is(th,td):nth-child(n+3) {text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.insights-compact-jobs .employer-table :is(th,td):first-child {border-start-start-radius:8px;border-end-start-radius:8px;width:28%}
+.insights-compact-jobs .employer-table :is(th,td):last-child {border-start-end-radius:8px;border-end-end-radius:8px}
+.insights-compact-jobs .employer-table tbody tr:nth-child(even) td {background:var(--hiring-soft)}
+.insights-compact-jobs .employer-table tbody tr:focus-within td {background:var(--hiring-lilac)}
+.insights-job-title {color:inherit;font-weight:700;overflow-wrap:anywhere}
+.insights-job-title:hover {text-decoration:underline}
+.insights-job-status {display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--hiring-lilac);color:var(--job-card-ink);font-size:.78rem;font-weight:700;text-transform:capitalize}
+.insights-job-status::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.insights-job-status.is-open {background:#e7f4ec;color:#285c43}
+html[data-theme="dark"] .insights-job-status.is-open {background:#234136;color:#b0e8c6}
+.insights-compact-jobs .insights-jobs-empty {text-align:center;padding:15px;color:var(--job-card-muted)}
+.insights-compact-jobs > p.insights-jobs-note {display:flex;align-items:baseline;gap:7px;border-top:1px solid var(--job-card-edge);margin:4px 0 0;padding:9px 0 0;color:var(--job-card-muted);font-size:.79rem}
+.insights-jobs-note > span {display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border:1px solid currentColor;border-radius:50%;font-size:.65rem;font-weight:700}
+@media(max-width:490px) {
+    body[data-audience="employer"] #main .insights-compact-jobs {padding-inline:12px}
+    .insights-jobs-heading {display:grid;grid-template-columns:38px minmax(0,1fr);gap:7px 9px}
+    .insights-jobs-count {grid-column:2;justify-self:start;margin-inline-start:0}
+}
+
+
+/* Candidate matching review sheet; the existing actions and evidence are unchanged. */
+.match-card .match-review {grid-column:1/-1;min-width:0}
+.match-review__actions {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.match-review__actions label {display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.match-review [data-match-result]:empty {display:none}
+.match-review [data-match-result] {margin-block-start:14px}
+.match-review__report {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.5fr);gap:clamp(16px,3vw,36px);align-items:start}
+.match-review__summary {background:var(--hiring-soft);border-radius:12px;padding:15px 16px;overflow-wrap:anywhere}
+.match-review__report .match-review__summary h3 {font-size:1.18rem;margin:10px 0 5px}
+.match-review__summary p {font-size:.94rem;line-height:1.55;margin:0}
+.match-review__tag {display:inline-block;background:var(--hiring-pink);color:var(--hiring-plum);font-weight:750;font-size:.69rem;border-radius:20px;padding:4px 10px;letter-spacing:.06em}
+.match-review__counts {list-style:none;margin:12px 0 0;padding:9px 0 0;border-top:1px solid var(--hiring-edge);font-size:.83rem;font-weight:650}
+.match-review__counts li + li {margin-block-start:4px}
+.match-review__timeline {min-width:0;border-inline-start:2px solid var(--hiring-rose);margin-block-start:6px}
+.match-review__step {position:relative;margin-inline-start:18px;padding-block:12px;border-bottom:1px solid var(--hiring-rose);overflow-wrap:anywhere}
+.match-review__step:first-child {padding-block-start:0}
+.match-review__step:last-child {border-bottom:0;padding-block-end:0}
+.match-review__step::before {content:'';position:absolute;inset-inline-start:-24px;top:19px;width:10px;height:10px;border-radius:50%;background:#86539f}
+.match-review__step:first-child::before {top:7px}
+.match-review__heading {display:flex;justify-content:space-between;align-items:center;gap:10px}
+.match-review__report .match-review__heading h3 {font-size:1rem;line-height:1.25;margin:0}
+.match-review__count {background:var(--hiring-soft);border-radius:8px;padding:3px 8px;font-weight:700;font-size:.77rem}
+.match-review__items {list-style:none;padding:0;margin:5px 0 0;font-size:.89rem;line-height:1.5;color:var(--muted)}
+.match-review__items li + li {margin-block-start:4px}
+.match-review__excerpts {margin-block-start:6px}
+.match-review__excerpts summary {cursor:pointer;width:fit-content;color:var(--muted);font-size:.87rem;font-weight:600}
+.match-review__excerpts[open] summary {margin-block-end:6px}
+.match-review__note {margin:12px 0 0}
+@media(max-width:780px) {
+    .match-review__report {grid-template-columns:minmax(0,1fr);gap:12px}
+    .match-review__timeline {margin-inline-start:5px}
+}
+
+
+/* Applicants directory: compact employer table with an explicit compare step. */
+body[data-audience="employer"] #main .applicants-directory {padding:16px 18px;min-width:0}
+.applicants-directory__heading h2 {font-size:1.25rem;margin:0 0 12px}
+body[data-audience="employer"] #main .applicants-directory .applicants-directory__filters {
+    display:grid;grid-template-columns:minmax(180px,2fr) minmax(120px,1fr) minmax(120px,1fr);
+    width:min(100%,760px);gap:10px;padding:0;margin:0 0 12px;border:0;box-shadow:none;background:transparent;
+}
+.applicants-directory__filters .searchbox {display:flex;align-items:center;min-width:0;gap:7px}
+.applicants-directory__filters .searchbox .icon {width:17px;height:17px;flex:none}
+.applicants-directory__filters input {min-width:0;width:100%}
+.applicants-directory__scroll {overflow-x:auto;border-radius:9px}
+.applicants-directory__scroll:focus-visible {outline:2px solid var(--brand);outline-offset:2px}
+.applicants-directory .employer-table {min-width:870px;border-collapse:separate;border-spacing:0 4px}
+.applicants-directory .employer-table :is(th,td) {padding:8px 9px;border:0}
+.applicants-directory .employer-table th {background:var(--hiring-lilac)}
+.applicants-directory .employer-table :is(th,td):first-child {border-start-start-radius:8px;border-end-start-radius:8px;text-align:center}
+.applicants-directory .employer-table :is(th,td):last-child {border-start-end-radius:8px;border-end-end-radius:8px}
+.applicants-directory .employer-table tbody tr:nth-child(even) td {background:var(--hiring-soft)}
+.applicants-directory .employer-table tbody tr:has(input:checked) td {background:var(--hiring-lilac)}
+.applicants-directory tr[hidden],.applicants-directory button[hidden] {display:none!important}
+.applicants-directory__person {display:flex;align-items:center;gap:8px;min-width:145px;overflow-wrap:anywhere}
+.applicants-directory__person .managed-job-card__icon {flex:none;width:32px;height:32px}
+.applicants-directory__row-actions,.applicants-directory__selection {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.applicants-directory__row-actions .btn,.applicants-directory__selection .btn {min-height:34px;padding:5px 10px;font-size:.77rem;white-space:nowrap}
+.applicants-directory input[type="checkbox"] {width:16px;height:16px;accent-color:var(--brand)}
+.applicants-directory__footer {display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--hiring-rose);margin-top:8px;padding-top:10px}
+.applicants-directory__footer p {margin:2px 0 0}
+.applicants-directory__footer button:disabled {opacity:.55;cursor:not-allowed}
+@media (max-width:620px) {
+    body[data-audience="employer"] #main .applicants-directory .applicants-directory__filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .applicants-directory__filters .searchbox {grid-column:1/-1}
+}
+
+
+/* Role matching workspace: scoped layout, original controls and report. */
+.role-match-page .page-head {margin-block-end:17px}
+.role-match-page .page-head .h1 {font-size:clamp(1.7rem,3vw,2.65rem)}
+.role-match-page__workspace {display:grid;grid-template-columns:minmax(210px,26%) minmax(0,1fr);gap:16px;align-items:start}
+body[data-audience="employer"] #main.role-match-page .role-match-page__role {display:block;min-width:0;margin:0;padding:17px;background:var(--hiring-soft);overflow-wrap:anywhere}
+.role-match-page__role h2 {font-size:1.3rem;line-height:1.25;margin:7px 0}
+.role-match-page__role p {font-size:.86rem;margin:4px 0}
+.role-match-page__job-picker,.role-match-page__about {display:block;border-top:1px solid var(--hiring-rose);padding-top:13px;margin-top:14px;font-size:.88rem}
+.role-match-page__job-picker {font-weight:650}
+.role-match-page__job-picker .select {display:block;width:100%;margin-top:6px;font-weight:400}
+.role-match-page__about p {line-height:1.5}
+.role-match-page__candidates {min-width:0}
+.role-match-page__heading {display:flex;gap:9px;align-items:center;margin:0 0 11px}
+.role-match-page__heading h2 {font-size:1.17rem;margin:0}
+.role-match-page__heading .badge {background:var(--hiring-lilac)}
+.role-match-page__list {display:grid;gap:12px}
+body[data-audience="employer"] #main.role-match-page .role-match-card {padding:12px 14px;min-width:0}
+.role-match-card__head {display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:9px}
+.role-match-card__head input {accent-color:var(--brand);width:16px;height:16px;margin:0}
+.role-match-card__head .expert-avatar {display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:var(--hiring-lilac);color:var(--brand);font-weight:750}
+.role-match-card__person {overflow-wrap:anywhere}
+.role-match-card__person h3 {margin:0;font-size:1rem}
+.role-match-card__person p {margin:3px 0 0;font-size:.81rem}
+.role-match-card__score {background:var(--hiring-lilac);white-space:nowrap}
+.role-match-card__details {margin-top:4px}
+.role-match-card__details > summary {cursor:pointer;width:fit-content;margin-inline-start:auto;font-size:.79rem;color:var(--muted);padding-block:3px}
+.role-match-card__content {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:start;border-top:1px solid var(--hiring-rose);padding-block-start:10px}
+.role-match-card__skills {font-size:.86rem;min-width:0;overflow-wrap:anywhere}
+.role-match-card__skills :is(ul,p) {padding:0;margin:2px 0 0}
+.role-match-card__skills ul {list-style:none}
+.role-match-card__skills .chips {margin-block-start:4px}
+.role-match-card__review {display:contents}
+.role-match-card .match-review__actions {justify-content:flex-end}
+.role-match-card .match-review__actions .btn,.role-match-page__compare .btn {font-size:.82rem;min-height:36px;padding:6px 12px}
+.role-match-card [data-match-result] {grid-column:1/-1;container-type:inline-size}
+.role-match-page__compare {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px}
+body[data-audience="employer"] #main.role-match-page .role-match-page__compare {padding:10px 14px;background:var(--hiring-soft)}
+.role-match-page__compare p {margin:2px 0 0}
+.role-match-page__compare button:disabled {opacity:.55;cursor:not-allowed}
+.role-match-page #role-match-comparison {margin-block:14px 0;overflow-x:auto}
+@container (max-width:580px) {
+    .role-match-card .match-review__report {grid-template-columns:minmax(0,1fr);gap:12px}
+    .role-match-card .match-review__timeline {margin-inline-start:5px}
+}
+@media(max-width:870px) {
+    .role-match-page__workspace {grid-template-columns:minmax(0,1fr)}
+    .role-match-card__content {grid-template-columns:minmax(0,1fr)}
+    .role-match-card .match-review__actions {justify-content:flex-start}
+}
+@media(max-width:470px) {
+    .role-match-card__head {grid-template-columns:auto auto minmax(0,1fr)}
+    .role-match-card__score {grid-column:3;justify-self:start}
+}
+
+
+/* Shared page heading for the Employer workspace, not the application top bar. */
+body[data-audience="employer"] #main.employer-page > .page-head,
+body[data-audience="employer"] #main.employer-page > .hiring-insights-compact > .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    margin: 0 0 22px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+body[data-audience="employer"] #main.employer-page .page-head > .page-head__title {
+    flex: 1 1 22rem;
+    min-width: 0;
+    gap: 8px;
+}
+
+body[data-audience="employer"] #main.employer-page .page-head .h1 {
+    margin: 0;
+    font-size: clamp(1.85rem, 3.4vw, 2.85rem);
+    line-height: 1.06;
+    letter-spacing: -.04em;
+    overflow-wrap: anywhere;
+}
+
+body[data-audience="employer"] #main.employer-page .page-head .lead {
+    margin: 0;
+    max-width: 64ch;
+    font-size: clamp(.95rem, 1.3vw, 1.1rem);
+    line-height: 1.5;
+    color: var(--text-2);
+}
+
+body[data-audience="employer"] #main.employer-page .page-head .employer-page-kicker {
+    margin: 0;
+    color: var(--brand);
+    font-size: .85rem;
+    font-weight: 750;
+    letter-spacing: .065em;
+    text-transform: uppercase;
+}
+
+body[data-audience="employer"] #main.employer-page .page-head__actions {
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 768px) {
+    body[data-audience="employer"] #main.employer-page > .page-head,
+    body[data-audience="employer"] #main.employer-page > .hiring-insights-compact > .page-head {
+        flex-direction: column;
+        align-items: flex-start;
+        margin-block-end: 18px;
+    }
+    body[data-audience="employer"] #main.employer-page .page-head > .page-head__title {
+        flex-basis: auto;
+        width: 100%;
+    }
+}
+
+/* Employer notifications: dated activity timeline. */
+body[data-audience="employer"] #main .employer-notification-list.notification-timeline {
+    --timeline-dot: #8429d5;
+    --timeline-rule: #ddc6ef;
+    --timeline-accent: #f1e6fa;
+    --timeline-ink: #6420ad;
+    --timeline-shadow: #2b0e43;
+    padding: 17px 18px 19px;
+    border: 1px solid var(--timeline-shadow);
+    border-radius: 17px;
+    box-shadow: 0 4px 0 var(--timeline-shadow);
+    background: var(--hiring-paper);
+}
+[data-theme="dark"] body[data-audience="employer"] #main .notification-timeline {
+    --timeline-dot: #c78aff;
+    --timeline-rule: #654874;
+    --timeline-accent: #402951;
+    --timeline-ink: #e2b4ff;
+}
+.notification-tabs:has(+ .notification-timeline) { margin-block-end: 19px; }
+.notification-timeline__day + .notification-timeline__day { margin-block-start: 14px; }
+.notification-timeline__day h2 {
+    margin: 0 0 12px;
+    color: var(--text-2);
+    font-family: var(--font-body);
+    font-size: .8rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: .01em;
+    text-transform: uppercase;
+}
+.notification-timeline__entries {
+    position: relative;
+    margin-inline-start: 8px;
+    padding-inline-start: 22px;
+}
+.notification-timeline__entries::before {
+    content: "";
+    position: absolute;
+    inset-block: 50%;
+    inset-inline-start: 0;
+    border-inline-start: 1px solid var(--timeline-rule);
+}
+.notification-timeline__entries:has(.notification-item:not([hidden]) ~ .notification-item:not([hidden]))::before {
+    inset-block: 30px;
+}
+body[data-audience="employer"] #main .notification-timeline .notification-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 37px minmax(0, 1fr) auto 24px;
+    align-items: center;
+    gap: 14px;
+    min-block-size: 60px;
+    margin: 0;
+    padding: 6px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+body[data-audience="employer"] #main .notification-timeline [hidden] { display: none; }
+.notification-timeline .notification-item::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: -26px;
+    inset-block-start: calc(50% - 4px);
+    inline-size: 8px;
+    block-size: 8px;
+    background: var(--timeline-rule);
+    border-radius: 50%;
+}
+.notification-timeline .notification-item.is-unread::before { background: var(--timeline-dot); }
+.notification-timeline .notification-item > div { min-width: 0; overflow-wrap: anywhere; }
+.notification-timeline .notification-item strong { color: var(--text); font-size: 1.07rem; line-height: 1.25; }
+.notification-timeline .notification-item a:hover strong { color: var(--brand); }
+.notification-timeline .notification-item p { margin: 4px 0 0; font-size: .94rem; line-height: 1.4; }
+.notification-timeline .notification-icon {
+    width: 37px;
+    height: 37px;
+    border-radius: 11px;
+    color: var(--timeline-ink);
+    background: var(--timeline-accent);
+}
+.notification-timeline .notification-item .icon { width: 18px; height: 18px; }
+.notification-timeline .notification-item small {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.notification-timeline__badge {
+    grid-column: 3;
+    justify-self: end;
+    padding: 5px 10px;
+    min-inline-size: 76px;
+    text-align: center;
+    border-radius: 999px;
+    font-size: .81rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--timeline-ink);
+    background: var(--timeline-accent);
+}
+.notification-timeline .notification-item > form { grid-column: 4; margin: 0; }
+.notification-timeline .notification-item button {
+    color: var(--text-2);
+    border-radius: 50%;
+    min-width: 24px;
+    min-height: 28px;
+}
+.notification-timeline .notification-item button:hover,
+.notification-timeline .notification-item button:focus-visible {
+    background: var(--timeline-accent);
+    color: var(--timeline-ink);
+}
+@media (max-width: 540px) {
+    body[data-audience="employer"] #main .notification-timeline .notification-item {
+        grid-template-columns: 30px minmax(0, 1fr) auto 24px;
+        gap: 6px;
+    }
+    .notification-timeline .notification-icon { width: 30px; height: 30px; }
+    .notification-timeline__badge { padding-inline: 6px; min-inline-size: 0; }
+}
+
+/* Employer Settings, design A. */
+body[data-audience="employer"] #main.employer-settings-page .employer-settings-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, .84fr);
+    gap: 22px;
+}
+body[data-audience="employer"] #main.employer-settings-page .employer-settings-grid > .form-panel {
+    min-width: 0;
+    margin: 0;
+    padding: clamp(18px, 2vw, 26px);
+    border: 1px solid var(--hiring-edge, var(--line));
+    border-radius: 17px;
+    background: var(--hiring-paper);
+    box-shadow: var(--hiring-shadow);
+}
+body[data-audience="employer"] #main.employer-settings-page .employer-settings-grid > .settings-team-card {
+    background: var(--hiring-soft);
+}
+.employer-settings-page .settings-notifications-card { grid-column: 1 / -1; }
+.employer-settings-page .settings-account-card .settings-section { padding: 0; }
+body[data-audience="employer"] #main.employer-settings-page .employer-settings-grid h2 {
+    padding: 0;
+    border: 0;
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 750;
+    font-size: clamp(1.25rem, 2vw, 1.58rem);
+    line-height: 1.15;
+    letter-spacing: -.02em;
+}
+.employer-settings-page .settings-card-description {
+    margin: 8px 0 23px;
+    font-size: .95rem;
+    line-height: 1.4;
+}
+.employer-settings-page .settings-account-card .form-grid { gap: 14px; }
+.employer-settings-page .settings-account-card .form-grid label { min-width: 0; }
+body[data-audience="employer"] #main.employer-settings-page .settings-team-card .team-member {
+    padding: 12px;
+    margin: 0 0 13px;
+    gap: 10px;
+    background: var(--hiring-lilac);
+}
+.employer-settings-page .team-member small { overflow-wrap: anywhere; }
+.employer-settings-page .settings-team-card > .btn { margin-block-start: 2px; }
+.employer-settings-page .settings-alert-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+body[data-audience="employer"] #main.employer-settings-page .settings-alert-grid .toggle-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    padding: 13px;
+    min-block-size: 105px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--hiring-soft);
+}
+.employer-settings-page .settings-alert-grid .toggle-row input[type="checkbox"] {
+    appearance: none;
+    align-self: flex-end;
+    width: 43px;
+    height: 25px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+    background: radial-gradient(circle at 11px center, var(--hiring-paper) 8px, transparent 8.5px), var(--line);
+}
+.employer-settings-page .settings-alert-grid .toggle-row input[type="checkbox"]:checked {
+    border-color: #2b0e43;
+    background: radial-gradient(circle at 31px center, #2b0e43 8px, transparent 8.5px), #edc1ef;
+}
+[dir="rtl"] .employer-settings-page .settings-alert-grid .toggle-row input[type="checkbox"] {
+    transform: scaleX(-1);
+}
+.employer-settings-page .settings-alert-grid .toggle-row input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+}
+body[data-audience="employer"] #main.employer-settings-page .settings-invite-dialog {
+    width: min(584px, calc(100% - 32px));
+    padding: clamp(20px, 4vw, 32px);
+    border-radius: 21px;
+    background: var(--hiring-paper);
+    box-shadow: var(--hiring-shadow);
+}
+.employer-settings-page .settings-invite-dialog form { display: block; }
+.employer-settings-page .settings-invite-dialog .employer-page-kicker {
+    margin: 0 0 10px;
+    color: var(--brand);
+    font-size: .8rem;
+    font-weight: 750;
+    letter-spacing: .065em;
+    text-transform: uppercase;
+}
+.employer-settings-page .settings-invite-dialog h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.65rem, 4vw, 2.2rem);
+    line-height: 1.12;
+}
+.employer-settings-page .settings-invite-description { margin: 10px 0 20px; }
+.employer-settings-page .settings-invite-dialog .form-grid { grid-template-columns: 1fr; gap: 14px; }
+.employer-settings-page .settings-invite-dialog form > .btn {
+    display: flex;
+    width: fit-content;
+    margin: 20px 0 0 auto;
+    margin-inline-start: auto;
+    margin-inline-end: 0;
+}
+@media (max-width: 940px) {
+    body[data-audience="employer"] #main.employer-settings-page .employer-settings-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 630px) {
+    .employer-settings-page .settings-alert-grid,
+    .employer-settings-page .settings-account-card .form-grid { grid-template-columns: minmax(0, 1fr); }
+    body[data-audience="employer"] #main.employer-settings-page .settings-alert-grid .toggle-row {
+        flex-direction: row;
+        align-items: center;
+        min-block-size: auto;
+    }
+    .employer-settings-page .settings-alert-grid .toggle-row input[type="checkbox"] { align-self: center; flex: 0 0 43px; }
+}
+
+/* Candidate Messages design C: editor with a compact sent-message rail. */
+body[data-audience="employer"] #main .candidate-messages-workspace {
+    display:grid; grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); align-items:start; gap:21px;
+}
+body[data-audience="employer"] #main .candidate-messages-workspace > .panel {
+    min-width:0; margin:0; padding:clamp(17px,2vw,23px);
+    border:1px solid var(--hiring-edge); border-radius:17px;
+    background:var(--hiring-paper); box-shadow:var(--hiring-shadow);
+}
+body[data-audience="employer"] #main .candidate-messages-workspace > .panel > h2 {
+    margin:0 0 13px; padding:0; border:0;
+    font:750 clamp(1.25rem,2.2vw,1.55rem)/1.16 var(--font-display); letter-spacing:-.025em;
+}
+.candidate-messages-note {
+    margin:0 0 16px; padding:9px 12px; color:var(--text-2);
+    background:var(--hiring-soft); border-radius:9px; font-size:.89rem; line-height:1.45;
+}
+body[data-audience="employer"] #main .candidate-messages-fields {
+    grid-template-columns:minmax(0,1fr) auto; gap:13px 10px;
+}
+.candidate-messages-fields label {min-width:0}
+.candidate-messages-draft {align-self:end}
+.candidate-messages-draft .btn {min-height:42px}
+.candidate-messages-compose textarea {min-height:125px;resize:vertical}
+.candidate-messages-compose .form-actions {justify-content:flex-end;margin-block-start:15px}
+.candidate-messages-compose .ai-result:empty {display:none}
+.candidate-message-entry {margin-block-start:9px;background:var(--hiring-soft);border-radius:11px}
+.candidate-message-entry > summary {
+    display:grid; grid-template-columns:minmax(0,1fr) auto 10px; gap:3px 8px;
+    padding:10px 12px; list-style:none; cursor:pointer; border-radius:inherit; overflow-wrap:anywhere;
+}
+.candidate-message-entry > summary::-webkit-details-marker {display:none}
+.candidate-message-entry > summary:hover {background:var(--hiring-lilac)}
+.candidate-message-entry > summary:focus-visible {outline:2px solid var(--brand);outline-offset:2px}
+.candidate-message-entry__subject {grid-column:1/-1;grid-row:1;padding-inline-end:15px;color:var(--text);font-weight:750;line-height:1.25}
+.candidate-message-entry__sender,.candidate-message-entry__job {grid-column:1}
+.candidate-message-entry__sender {grid-row:2;font-size:.85rem}
+.candidate-message-entry__job {grid-row:3;color:var(--text-2);font-size:.78rem}
+.candidate-message-entry__date {
+    grid-column:2;grid-row:2/4;align-self:center;text-align:end;white-space:nowrap;
+    color:var(--text-2);font-size:.72rem;line-height:1.35;
+}
+.candidate-message-entry__time {display:block}
+.candidate-message-entry__chevron {
+    grid-column:3;grid-row:1;align-self:center;width:7px;height:7px;
+    border-right:1px solid var(--text-2);border-bottom:1px solid var(--text-2);
+    transform:translateY(-2px) rotate(45deg);
+}
+.candidate-message-entry[open] .candidate-message-entry__chevron {transform:translateY(2px) rotate(225deg)}
+.candidate-message-entry__body {margin:0;padding:9px 12px 13px;border-block-start:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem}
+.candidate-messages-empty {margin:0;padding:9px 12px;background:var(--hiring-soft);border-radius:9px}
+@media (max-width:960px) {
+    body[data-audience="employer"] #main .candidate-messages-workspace {grid-template-columns:minmax(0,1fr);gap:16px}
+}
+@media (max-width:530px) {
+    body[data-audience="employer"] #main .candidate-messages-fields {grid-template-columns:minmax(0,1fr)}
+    .candidate-messages-fields .span-2 {grid-column:auto}
+    .candidate-messages-draft .btn {width:100%}
+}
+
+/* Candidate Messages: temporary delivery confirmation, not a banner. */
+body[data-audience="employer"] .candidate-message-confirmation {
+    position: fixed;
+    z-index: 300;
+    inset-inline-end: 20px;
+    inset-block-end: max(20px, env(safe-area-inset-bottom));
+    width: max-content;
+    max-width: min(370px, calc(100vw - 40px));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--hiring-edge);
+    border-radius: 13px;
+    box-shadow: var(--hiring-shadow);
+    background: var(--hiring-paper);
+    color: var(--text);
+    font-size: .89rem;
+    line-height: 1.35;
+    animation: toast-in .24s var(--ease);
+}
+.candidate-message-confirmation__icon {
+    width: 29px; height: 29px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    border-radius: 10px; background: var(--hiring-lilac); color: var(--brand); font-weight: 800;
+}
+.candidate-message-confirmation > button:not([hidden]) {
+    flex: 0 0 auto; min-width: 28px; min-height: 28px; border-radius: 50%;
+    color: var(--text-2); cursor: pointer;
+}
+.candidate-message-confirmation > button:hover { background: var(--hiring-lilac); }
+@media (prefers-reduced-motion: reduce) { body[data-audience="employer"] .candidate-message-confirmation { animation: none; } }
+
+/* Hiring Insights copilot: original analysis text with live totals and suggestion rows. */
+body[data-audience="employer"] #main .hiring-insights-compact .insights-compact-ai {
+    background:var(--hiring-paper);padding:clamp(14px,2.1vw,23px)
+}
+.insights-compact-ai .copilot-result-ready {
+    margin-block-start:15px;padding:15px 0 0;border:0;border-block-start:1px solid var(--hiring-edge);
+    background:transparent;box-shadow:none;border-radius:0;overflow-wrap:anywhere
+}
+.insights-compact-ai .copilot-result-ready > p {margin:5px 0 0;color:var(--text-2)}
+.insights-compact-ai .copilot-overview-title,.insights-compact-ai .copilot-suggestions h3 {
+    margin:0;color:var(--text);font-size:clamp(1rem,1.7vw,1.2rem)
+}
+.copilot-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:15px 0 0}
+.copilot-metric {display:flex;flex-direction:column;padding:10px 12px;border-radius:10px;min-width:0;background:var(--hiring-lilac)}
+.copilot-metric:nth-child(2) {background:var(--hiring-soft)}
+.copilot-metric:nth-child(3) {background:var(--hiring-cream)}
+.copilot-metric:nth-child(4) {background:var(--hiring-soft)}
+.copilot-metric dt {font-weight:700;color:var(--text-2);font-size:.86rem;margin-block-start:4px}
+.copilot-metric dd {order:-1;margin:0;color:var(--text);font-weight:800;font-size:1.52rem;line-height:1.15}
+.copilot-suggestions {margin-block-start:19px}
+.copilot-suggestions__head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.insights-compact-ai .copilot-suggestion-list {display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.copilot-suggestion {
+    --copilot-tag-bg:var(--hiring-lilac);--copilot-tag-ink:var(--text);
+    display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;
+    padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:var(--hiring-paper)
+}
+.copilot-tone--offer {--copilot-tag-bg:var(--hiring-cream)}
+.copilot-tone--screening {--copilot-tag-bg:var(--hiring-soft)}
+.copilot-tone--data {--copilot-tag-bg:#e1f2e5;--copilot-tag-ink:#20513a}
+html[data-theme="dark"] .copilot-tone--data {--copilot-tag-bg:#254435;--copilot-tag-ink:#c6ebd6}
+.copilot-suggestion__icon {
+    display:grid;place-items:center;inline-size:34px;block-size:34px;border-radius:8px;
+    background:var(--copilot-tag-bg);color:var(--copilot-tag-ink)
+}
+.copilot-suggestion__icon svg {width:17px;height:17px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.insights-compact-ai .copilot-suggestion__copy {margin:0;font-size:.92rem;color:var(--text);line-height:1.45}
+.copilot-suggestion__label,.copilot-suggestion-count {
+    border-radius:999px;padding:4px 9px;text-align:center;font-size:.69rem;text-transform:uppercase;
+    font-weight:750;line-height:1.35;letter-spacing:.025em;
+    background:var(--copilot-tag-bg,var(--hiring-soft));color:var(--copilot-tag-ink,var(--text))
+}
+@media (max-width:740px) {
+    .copilot-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .copilot-suggestion {grid-template-columns:34px minmax(0,1fr);gap:4px 10px}
+    .copilot-suggestion__icon {grid-row:1 / span 2;align-self:start}
+    .copilot-suggestion__label {grid-column:2;grid-row:1;justify-self:start}
+    .copilot-suggestion__copy {grid-column:2;grid-row:2}
+}
+.job-ai-preview { display:grid; gap:18px; margin-top:18px; }
+.job-ai-section { border:1px solid var(--line,#d9d6e5); border-radius:18px; padding:18px; background:#fff; }
+.job-ai-section h3 { margin:0 0 14px; font-size:1.2rem; }
+.job-ai-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
+.job-ai-comparison > div { min-width:0; padding:14px; border-radius:12px; background:var(--hiring-soft,#f4eff9); overflow-wrap:anywhere; }
+.job-ai-comparison strong { display:block; margin-bottom:8px; }
+.job-ai-comparison p { margin:0; line-height:1.6; }
+@media (max-width:700px) { .job-ai-comparison { grid-template-columns:1fr; } }

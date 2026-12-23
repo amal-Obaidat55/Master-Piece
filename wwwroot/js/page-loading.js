@@ -62,6 +62,7 @@
     if (!link || link.download || link.hasAttribute('download') || !currentWindow(link.target)) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search && url.hash)) return;
-    if (url.pathname.endsWith('.html') || url.pathname.endsWith('/language') || url.pathname === '/') navigate();
+    if (url.pathname === '/' || /^\/(?:Home|Account|Language|Admin|JobSeeker|Expert|Employer|Coaching)\/\w+\/?$/i.test(url.pathname)
+        && !/\/(?:Export\w+|Download\w+|Resume|ApplicationResume|OptimizedCv|PracticeRecording|InterviewRecording)\/?$/i.test(url.pathname)) navigate();
   });
 })();

@@ -4,7 +4,7 @@ namespace SpeakUp.Models;
 
 public partial class JobStore(Database database)
 {
-    private const string OpenJob = "j.Status = 'open' AND (j.ExpiresAt IS NULL OR j.ExpiresAt >= CONVERT(date, SYSUTCDATETIME()))";
+    private const string OpenJob = "j.Status = 'open' AND COALESCE(j.ReviewStatus,'Pending') <> 'Flagged' AND (j.ExpiresAt IS NULL OR j.ExpiresAt >= CONVERT(date, SYSUTCDATETIME()))";
     private const string SavedJob = "EXISTS (SELECT 1 FROM dbo.SavedJobs s WHERE s.UserId = @user AND s.JobId = j.JobId)";
     private const string AppliedJob = "EXISTS (SELECT 1 FROM dbo.JobApplications a WHERE a.CandidateUserId = @user AND a.JobId = j.JobId)";
 
@@ -30,7 +30,7 @@ public partial class JobStore(Database database)
                     THEN CONCAT(j.Currency, ' ', j.SalaryMin, ' – ', j.SalaryMax) END),
                 CASE WHEN {SavedJob} THEN 1 ELSE 0 END,
                 (SELECT a.ApplicationId FROM dbo.JobApplications a WHERE a.CandidateUserId=@user AND a.JobId=j.JobId),
-                (SELECT COUNT(*) FROM dbo.JobApplications a WHERE a.JobId = j.JobId), j.ViewCount
+                (SELECT COUNT(*) FROM dbo.JobApplications a WHERE a.JobId = j.JobId), j.ViewCount, j.ReviewStatus
             FROM dbo.Jobs j JOIN dbo.Companies c ON c.CompanyId = j.CompanyId
             WHERE {filter}
             ORDER BY COALESCE(j.PostedAt, j.CreatedAt) DESC, j.JobId DESC
@@ -47,7 +47,7 @@ public partial class JobStore(Database database)
                 HiringManager = Text(reader, 9), Deadline = Date(reader, 10), Posted = Date(reader, 11),
                 Company = reader.GetString(12), Status = reader.GetString(13), SalaryRange = Text(reader, 14),
                 Saved = reader.GetInt32(15) == 1, ApplicationId = reader.IsDBNull(16) ? null : reader.GetInt32(16), Applicants = reader.GetInt32(17),
-                Views = reader.GetInt32(18)
+                Views = reader.GetInt32(18), ReviewStatus = Text(reader, 19)
             });
         }
         return jobs;
@@ -164,12 +164,12 @@ public partial class JobStore(Database database)
 
             INSERT dbo.Notifications (UserId, Title, Message, TargetUrl)
             SELECT @user, 'Application submitted', CONCAT('Your application for ', j.Title, ' was submitted.'),
-                CONCAT('/Job%20seeker/application-details.html?application=', s.ApplicationId)
+                CONCAT('/JobSeeker/ApplicationDetails?application=', s.ApplicationId)
             FROM @submitted s JOIN dbo.Jobs j ON j.JobId=@id;
 
             INSERT dbo.Notifications (UserId, Title, Message, TargetUrl)
             SELECT recipient.UserId, 'New application received', CONCAT(u.FirstName, ' ', u.LastName, ' applied for ', j.Title, '.'),
-                CONCAT('/Employer/candidate-profile.html?application=', s.ApplicationId)
+                CONCAT('/Employer/CandidateProfile?application=', s.ApplicationId)
             FROM @submitted s JOIN dbo.Jobs j ON j.JobId = @id JOIN dbo.Users u ON u.UserId = @user
             CROSS APPLY (
                 SELECT j.PostedByUserId AS UserId
@@ -181,7 +181,7 @@ public partial class JobStore(Database database)
             WHERE COALESCE(settings.NotifyNewApplications, 1) = 1;
             INSERT dbo.Notifications (UserId, Title, Message, TargetUrl)
             SELECT settings.UserId, 'Candidate match', CONCAT('An applicant matches the required skills for ', j.Title, '.'),
-                CONCAT('/Employer/ai-candidate-matching.html?job=', j.JobId)
+                CONCAT('/Employer/AiCandidateMatching?job=', j.JobId)
             FROM @submitted s JOIN dbo.Jobs j ON j.JobId = @id
             JOIN dbo.UserSettings settings ON settings.NotifyCandidateMatches = 1
             JOIN dbo.Users r ON r.UserId = settings.UserId AND r.IsActive = 1 AND r.Role = 'employer'

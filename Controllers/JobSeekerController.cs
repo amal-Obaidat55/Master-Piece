@@ -5,52 +5,74 @@ using SpeakUp.Models;
 
 namespace SpeakUp.Controllers;
 
-[Route("Job seeker")]
 public partial class JobSeekerController(JobStore jobs, AdminStore admin, EmployerStore employer, JobSeekerStore seeker,
     Accounts accounts, PracticeAi ai, EmployerResearchService employerResearch) : SiteController
 {
-    [HttpGet("")]
-    public IActionResult Index() => RedirectToAction(nameof(Page), new { page = "index" });
+    [HttpGet]
+    public IActionResult Index() => RedirectToAction("Index", "Home");
 
-    [HttpGet("{page:regex(^[[a-z0-9-]]+$)}.html")]
-    public async Task<IActionResult> Page(string page, string? job, int? interview, int? analysis, int? application, string? scope = null)
+    [HttpGet]
+    public IActionResult NotFoundPage() => PageView("404");
+
+    public override void OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
     {
-        if (page is "find-experts" or "expert-profile" or "book-a-session")
-            return LocalRedirect($"/Expert/{page}.html{Request.QueryString}");
-        if (page=="report" && interview is int id && User.IsInRole("admin"))
-            return RedirectToAction(nameof(AdminController.InterviewReport), "Admin", new { interview = id });
-        if (page=="index")
-        {
-            Response.Headers.CacheControl = "private, no-store";
-            ViewData["Faq"]=admin.Content("faq:").Where(item=>item.Published).ToArray();
-            return PageView(page);
-        }
-        if (page=="404") return PageView(page);
-        if (!User.IsInRole("job_seeker")) return UserId == 0 ? Challenge() : Forbid();
-        seeker.Reminders(UserId);
-        return page switch
-        {
-            "dashboard" => Dashboard(),
-            "history" => PageView(page,seeker.Interviews(UserId)),
-            "profile" => PageView(page,seeker.Profile(UserId)),
-            "ai-training-plan" => TrainingPage(interview, scope == "independent"),
-            "cv-analyzer" => CvPage(analysis,job,application),
-            "cv-history" => PageView(page,seeker.Analyses(UserId)),
-            "interview-setup" => Setup(interview, analysis, application),
-            "interview-room" => await Room(interview),
-            "report" => Report(interview),
-            "find-jobs" => JobsPage(page, false),
-            "saved-jobs" => JobsPage(page, true),
-            "job-details" => JobDetails(page, job),
-            "interview-management" => PageView(page, employer.Interviews(UserId, forCandidate: true)),
-            "notifications" => PageView(page, admin.Notifications(UserId, int.MaxValue)),
-            "my-applications" or "job-history" => PageView(page, jobs.CandidateApplications(UserId)),
-            "application-details" => ApplicationDetails(application),
-            _ => PageView(page)
-        };
+        if (HttpMethods.IsGet(Request.Method) && User.IsInRole("job_seeker") &&
+            context.RouteData.Values["action"] is not (nameof(Index) or nameof(NotFoundPage) or nameof(Avatar)
+                or nameof(PracticeRecording) or nameof(QuestionSpeech) or nameof(ExportProfile)
+                or nameof(OptimizedCv) or nameof(ApplicationResume) or nameof(InterviewCoach)))
+            seeker.Reminders(UserId, admin.Settings("schedule").On("reminder", true));
+        base.OnActionExecuting(context);
     }
 
-    private IActionResult Dashboard()
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult History() => PageView("history", seeker.Interviews(UserId));
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult Profile() => PageView("profile", seeker.Profile(UserId));
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult AiTrainingPlan(int? interview, string? scope) => TrainingPage(interview, scope == "independent");
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult CvAnalyzer(int? analysis, string? job, int? application) => CvPage(analysis, job, application);
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult CvHistory() => PageView("cv-history", seeker.Analyses(UserId));
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult InterviewSetup(int? interview, int? analysis, int? application) => Setup(interview, analysis, application);
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public Task<IActionResult> InterviewRoom(int? interview) => Room(interview);
+
+    [HttpGet, Authorize(Roles = "job_seeker,admin")]
+    public IActionResult Report(int? interview)
+    {
+        if (User.IsInRole("admin"))
+            return interview.HasValue ? RedirectToAction(nameof(AdminController.InterviewReport), "Admin", new { interview }) : Forbid();
+        return PracticeReport(interview);
+    }
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult FindJobs() => JobsPage("find-jobs", false);
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult SavedJobs() => JobsPage("saved-jobs", true);
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult InterviewManagement() => PageView("interview-management", employer.Interviews(UserId, forCandidate: true));
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult Notifications() => PageView("notifications", admin.Notifications(UserId, int.MaxValue));
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult MyApplications() => PageView("my-applications", jobs.CandidateApplications(UserId));
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult JobHistory() => PageView("job-history", jobs.CandidateApplications(UserId));
+
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult Dashboard()
     {
         ViewData["Welcome"] = admin.Welcome("job_seeker");
         var journey = seeker.Journey(UserId);
@@ -91,23 +113,24 @@ public partial class JobSeekerController(JobStore jobs, AdminStore admin, Employ
     private IActionResult Go(string page, string? message = null, int? interview = null)
     {
         if (message is not null) TempData["PageMessage"] = message;
-        return RedirectToAction(nameof(Page),new { page,interview });
+        return RedirectToAction(page, new { interview });
     }
 
-    private IActionResult JobDetails(string page, string? job)
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult JobDetails(string? job)
     {
-        if (!int.TryParse(job, out var id)) return RedirectToAction(nameof(Page), new { page = "find-jobs" });
+        if (!int.TryParse(job, out var id)) return RedirectToAction(nameof(FindJobs));
         var details = jobs.FindJob(UserId, id);
         ViewData["Journey"] = seeker.Journey(UserId);
         if (details is not null && admin.Settings("platform").On("seeker-matching", true) &&
             seeker.ReviewedCv(UserId) is int cvId && seeker.ResumeText(UserId, cvId) is { } source)
             details.Fit = PracticeAi.MatchJob(details, source, seeker.Interviews(UserId));
         if (details?.IsOpen == true) jobs.RecordView(id);
-        return details is null ? NotFound() : PageView(page, details);
+        return details is null ? NotFound() : PageView("job-details", details);
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("respond-hiring-interview")]
+    [HttpPost]
     public IActionResult RespondHiringInterview(int interview, string status, int? application)
     {
         if (status is not ("confirmed" or "declined")) return BadRequest();
@@ -116,32 +139,32 @@ public partial class JobSeekerController(JobStore jobs, AdminStore admin, Employ
         TempData["PageMessage"] = employer.ChangeInterview(UserId, interview, status, forCandidate: true)
             ? "Interview response saved." : "This invitation is no longer available.";
         if (application is int ownerApplication) return LocalRedirect(CandidateApplication.Link(ownerApplication) + $"#hiring-interview-{interview}");
-        return RedirectToAction(nameof(Page), new { page = "interview-management" });
+        return RedirectToAction(nameof(InterviewManagement));
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("save-job")]
+    [HttpPost]
     public IActionResult SaveJob(int job, bool save, string page)
     {
         jobs.ChangeSaved(UserId, job, save);
         TempData["PageMessage"] = save ? "Job saved." : "Job removed from saved jobs.";
         return page switch
         {
-            "job-details" => RedirectToAction(nameof(Page), new { page, job }),
-            "saved-jobs" => RedirectToAction(nameof(Page), new { page }),
-            _ => RedirectToAction(nameof(Page), new { page = "find-jobs" })
+            "job-details" => RedirectToAction(nameof(JobDetails), new { job }),
+            "saved-jobs" => RedirectToAction(nameof(SavedJobs)),
+            _ => RedirectToAction(nameof(FindJobs))
         };
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("apply-job")]
+    [HttpPost]
     public IActionResult Apply(int job)
     {
         var journey = seeker.Journey(UserId);
         if (!journey.Unlocked)
         {
             TempData["PageMessage"] = "Finish your preparation journey before applying.";
-            return LocalRedirect("/Job%20seeker/" + journey.NextPage);
+            return LocalRedirect(journey.NextPage);
         }
         if (jobs.Apply(UserId, job) is int application)
         {
@@ -152,9 +175,9 @@ public partial class JobSeekerController(JobStore jobs, AdminStore admin, Employ
         if (!journey.Unlocked)
         {
             TempData["PageMessage"] = "Finish your preparation journey before applying.";
-            return LocalRedirect("/Job%20seeker/" + journey.NextPage);
+            return LocalRedirect(journey.NextPage);
         }
         TempData["PageMessage"] = "This job is closed or you already applied.";
-        return RedirectToAction(nameof(Page), new { page = "job-details", job });
+        return RedirectToAction(nameof(JobDetails), new { job });
     }
 }

@@ -16,6 +16,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Profile — SpeakUp </title>
@@ -25,7 +26,7 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/profile.css">
+  <link rel="stylesheet" href="../css/profile.css?v=single-header-1">
   <script>
     document.documentElement.classList.add('js');
     try {
@@ -34,20 +35,18 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="../css/candidate-navigation.css">
+  <link rel="stylesheet" href="/css/seeker-page-header.css?v=1">
 </head>
 <body data-shell="app" data-audience="candidate">
 <div class="app">
-  <aside class="sidebar"><div class="sidebar__top"><a class="brand" href="index.html" aria-label="SpeakUp home"><svg class="brandMark" aria-hidden="true"><use href="#i-logo" /></svg><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button></div><nav class="side-nav" aria-label="Main navigation"><a class="side-link" href="dashboard.html" title="Dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard" /></svg><span class="side-label">Dashboard</span></a><a class="side-link" href="interview-setup.html" title="New interview"><svg class="icon" aria-hidden="true"><use href="#i-mic" /></svg><span class="side-label">New interview</span></a><a class="side-link" href="cv-analyzer.html" title="CV analyzer"><svg class="icon" aria-hidden="true"><use href="#i-file" /></svg><span class="side-label">CV analyzer</span></a><a class="side-link" href="history.html" title="History"><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg><span class="side-label">History</span></a><a class="side-link" href="find-jobs.html" title="Find Jobs"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg><span class="side-label">Find Jobs</span></a><a class="side-link" href="job-details.html" title="Job Details"><svg class="icon" aria-hidden="true"><use href="#i-file" /></svg><span class="side-label">Job Details</span></a><a class="side-link" href="my-applications.html" title="My Applications"><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><span class="side-label">My Applications</span></a><a class="side-link" href="ai-training-plan.html" title="AI Training Plan"><svg class="icon" aria-hidden="true"><use href="#i-bolt" /></svg><span class="side-label">AI Training Plan</span></a><a class="side-link" href="../Expert/find-experts.html" title="Find Experts"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span class="side-label">Find Experts</span></a><a class="side-link" href="../Expert/expert-profile.html" title="Expert Profile"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span class="side-label">Expert Profile</span></a><a class="side-link" href="../Expert/book-a-session.html" title="Book a Session"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg><span class="side-label">Book a Session</span></a><a class="side-link" href="my-sessions.html" title="My Sessions"><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg><span class="side-label">My Sessions</span></a><a class="side-link" href="notifications.html" title="Notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg><span class="side-label">Notifications</span></a><a class="side-link is-active" href="profile.html" title="Profile" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span class="side-label">Profile</span></a></nav><div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="interview-setup.html" aria-label="New interview"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span class="side-label">New interview</span></a><a class="side-link" href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg><span class="side-label">Log out</span></a></div></aside>
+  <aside class="sidebar"><div class="sidebar__top"><a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button></div><nav class="side-nav" aria-label="Main navigation"><a class="side-link" href="@Url.Action("Dashboard", "JobSeeker")" title="Dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard" /></svg><span class="side-label">Dashboard</span></a><a class="side-link" href="@Url.Action("InterviewSetup", "JobSeeker")" title="New interview"><svg class="icon" aria-hidden="true"><use href="#i-mic" /></svg><span class="side-label">New interview</span></a><a class="side-link" href="@Url.Action("CvAnalyzer", "JobSeeker")" title="CV analyzer"><svg class="icon" aria-hidden="true"><use href="#i-file" /></svg><span class="side-label">CV analyzer</span></a><a class="side-link" href="@Url.Action("History", "JobSeeker")" title="History"><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg><span class="side-label">History</span></a><a class="side-link" href="@Url.Action("FindJobs", "JobSeeker")" title="Find Jobs"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg><span class="side-label">Find Jobs</span></a><a class="side-link" href="@Url.Action("JobDetails", "JobSeeker")" title="Job Details"><svg class="icon" aria-hidden="true"><use href="#i-file" /></svg><span class="side-label">Job Details</span></a><a class="side-link" href="@Url.Action("MyApplications", "JobSeeker")" title="My Applications"><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><span class="side-label">My Applications</span></a><a class="side-link" href="@Url.Action("AiTrainingPlan", "JobSeeker")" title="AI Training Plan"><svg class="icon" aria-hidden="true"><use href="#i-bolt" /></svg><span class="side-label">AI Training Plan</span></a><a class="side-link" href="@Url.Action("FindExperts", "Expert")" title="Find Experts"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span class="side-label">Find Experts</span></a><a class="side-link" href="@Url.Action("Profile", "Expert")" title="Expert Profile"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span class="side-label">Expert Profile</span></a><a class="side-link" href="@Url.Action("BookASession", "Expert")" title="Book a Session"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg><span class="side-label">Book a Session</span></a><a class="side-link" href="@Url.Action("Sessions", "Coaching")" title="My Sessions"><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg><span class="side-label">My Sessions</span></a><a class="side-link" href="@Url.Action("Notifications", "JobSeeker")" title="Notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg><span class="side-label">Notifications</span></a><a class="side-link is-active" href="@Url.Action("Profile", "JobSeeker")" title="Profile" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span class="side-label">Profile</span></a></nav><div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="@Url.Action("InterviewSetup", "JobSeeker")" aria-label="New interview"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span class="side-label">New interview</span></a><a class="side-link" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg><span class="side-label">Log out</span></a></div></aside>
   <div class="app-main">
       <header class="topbar">
         <button class="iconBtn menu-btn" type="button" data-action="menu" aria-label="Open menu"><svg class="icon"
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="index.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <span class="topbar__crumb">Profile</span>
         <div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -66,7 +65,7 @@
             <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small" type="button"
                 id="notif-read">Mark all read</button></div>
             <div class="notif__list">
-              <a class="notif__item is-unread" href="dashboard.html"><span>Welcome to SpeakUp ! Your demo workspace is
+              <a class="notif__item is-unread" href="@Url.Action("Dashboard", "JobSeeker")"><span>Welcome to SpeakUp ! Your demo workspace is
                   ready.</span><time class="small faint">Today</time></a>
             </div>
           </div>
@@ -81,10 +80,10 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Profile", "JobSeeker")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
           </div>
@@ -92,30 +91,24 @@
       </header>
 
       <main class="page page-in" id="main">
-        <div class="page-head">
-          <div class="page-head__title">
-            <h1 class="h1">Profile</h1>
-            <p class="lead">Your details, preferences and account security.</p>
-          </div>
-        </div>
-
-        <section class="panel who" aria-label="Your account">
+        <section class="panel who page-head seeker-page-head" aria-labelledby="profile-name">
+          <span class="seeker-page-head__label who__label">SpeakUp / Your Profile</span>
           <div class="panel__body who__in">
             <label class="who__avatar" title="Change photo">
               <span class="avatar avatar--xl" id="p-avatar">
-              @if (Model.HasAvatar) { <img src="/Job%20seeker/avatar" alt=""> }
+              @if (Model.HasAvatar) { <img src="@Url.Action("Avatar", "JobSeeker")" alt=""> }
               else { @EmployerText.Initials(Model.Name) }
               </span>
               <span class="who__edit">Change</span>
               <input type="file" id="avatar-file" name="photo" form="avatar-form" accept="image/png,image/jpeg,image/webp" class="sr-only" aria-label="Upload a profile photo">
             </label>
             <div class="stack grow" style="--gap:4px">
-              <h2 class="h2 truncate">@Model.Name</h2>
+              <h1 class="h1" id="profile-name">@Model.Name</h1>
               <p class="muted truncate">@Model.Email</p>
               <p class="small faint">Member since @AdminText.Date(Model.Created)</p>
             </div>
             <div class="row who__links">
-              <a class="btn btnOutline btn--sm" href="history.html">View history</a>
+              <a class="btn btnOutline btn--sm" href="@Url.Action("History", "JobSeeker")">View history</a>
             </div>
           </div>
         </section>
@@ -150,7 +143,7 @@
             </div>
           </section>
 
-          <form class="panel" method="post" action="/Job%20seeker/save-profile">@Html.AntiForgeryToken()
+          <form class="panel" method="post" action="@Url.Action("SaveProfile", "JobSeeker")">@Html.AntiForgeryToken()
             <div class="panel__head"><h2 class="panel__title">Personal details</h2></div>
             <div class="panel__body stack" style="--gap:20px">
               <div class="form-grid">
@@ -166,7 +159,7 @@
         </div>
 
         <div class="pane-p" id="pane-prefs" role="tabpanel" hidden>
-          <form class="panel" method="post" action="/Job%20seeker/save-preferences" id="preferences-form">@Html.AntiForgeryToken()
+          <form class="panel" method="post" action="@Url.Action("SavePreferences", "JobSeeker")" id="preferences-form">@Html.AntiForgeryToken()
             <div class="panel__head"><h2 class="panel__title">Preferences</h2></div>
             <div class="panel__body stack" style="--gap:22px">
               <div class="form-grid">
@@ -190,7 +183,7 @@
         </div>
 
         <div class="pane-p" id="pane-security" role="tabpanel" hidden>
-          <form class="panel" id="form-pass" method="post" action="/Job%20seeker/change-password">@Html.AntiForgeryToken()
+          <form class="panel" id="form-pass" method="post" action="@Url.Action("ChangePassword", "JobSeeker")">@Html.AntiForgeryToken()
             <div class="panel__head"><h2 class="panel__title">Change password</h2></div>
             <div class="panel__body stack" style="--gap:20px;max-width:520px">
               <div class="field"><label class="field__label" for="cur">Current password</label><input class="input" id="cur" name="currentPassword" type="password" required autocomplete="current-password" data-msg="Enter your current password."></div>
@@ -206,7 +199,7 @@
             <div class="panel__head"><h2 class="panel__title">Export your data</h2></div>
             <div class="panel__body row between">
               <p class="muted" style="max-width:56ch">Download your profile, interviews, answers and reports as a single file.</p>
-              <a class="btn btnOutline" href="/Job%20seeker/export-profile"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Download my data</a>
+              <a class="btn btnOutline" href="@Url.Action("ExportProfile", "JobSeeker")"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Download my data</a>
             </div>
           </section>
           <section class="panel danger">
@@ -221,21 +214,21 @@
   </div>
 </div>
 <nav class="bottom-nav" aria-label="Main">
-    <a class="bottom-nav__item" href="dashboard.html"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg></span><span>Dashboard</span></a>
-    <a class="bottom-nav__item bottom-nav__item--main" href="interview-setup.html"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span>Practice</span></a>
-    <a class="bottom-nav__item" href="cv-analyzer.html"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span><span>CV analyzer</span></a>
-    <a class="bottom-nav__item" href="history.html"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><span>History</span></a>
-    <a class="bottom-nav__item is-active" href="profile.html" aria-current="page"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><span>Profile</span></a>
+    <a class="bottom-nav__item" href="@Url.Action("Dashboard", "JobSeeker")"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg></span><span>Dashboard</span></a>
+    <a class="bottom-nav__item bottom-nav__item--main" href="@Url.Action("InterviewSetup", "JobSeeker")"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span>Practice</span></a>
+    <a class="bottom-nav__item" href="@Url.Action("CvAnalyzer", "JobSeeker")"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span><span>CV analyzer</span></a>
+    <a class="bottom-nav__item" href="@Url.Action("History", "JobSeeker")"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><span>History</span></a>
+    <a class="bottom-nav__item is-active" href="@Url.Action("Profile", "JobSeeker")" aria-current="page"><span class="bottom-nav__icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><span>Profile</span></a>
     </nav>
 <div class="modal" id="modal-delete-account" role="dialog" aria-modal="true" aria-labelledby="modal-delete-account-t" hidden>
   <div class="modal__dialog">
     <div class="modal__head"><h2 class="h3" id="modal-delete-account-t" data-title>Delete your account?</h2><button class="iconBtn" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="modal__body"><form class="stack" style="--gap:14px" id="delete-account-form" method="post" action="/Job%20seeker/delete-account">@Html.AntiForgeryToken()<p class="muted">This permanently removes your account, CVs, recordings and reports. Enter your password to confirm.</p><div class="field"><label class="field__label" for="del-pass">Password</label><input class="input" id="del-pass" name="password" maxlength="128" type="password" autocomplete="current-password" required data-msg="Enter your password to confirm."></div></form></div>
+    <div class="modal__body"><form class="stack" style="--gap:14px" id="delete-account-form" method="post" action="@Url.Action("DeleteAccount", "JobSeeker")">@Html.AntiForgeryToken()<p class="muted">This permanently removes your account, CVs, recordings and reports. Enter your password to confirm.</p><div class="field"><label class="field__label" for="del-pass">Password</label><input class="input" id="del-pass" name="password" maxlength="128" type="password" autocomplete="current-password" required data-msg="Enter your password to confirm."></div></form></div>
     <div class="modal__foot"><button class="btn btnGhost" type="button" data-close>Keep my account</button>
     <button class="btn btn--danger" type="submit" form="delete-account-form" id="delete-go">Delete account</button></div>
   </div>
 </div>
-<form id="avatar-form" method="post" action="/Job%20seeker/save-avatar" enctype="multipart/form-data" hidden>@Html.AntiForgeryToken()</form>
+<form id="avatar-form" method="post" action="@Url.Action("SaveAvatar", "JobSeeker")" enctype="multipart/form-data" hidden>@Html.AntiForgeryToken()</form>
 <div class="scrim"></div>
 
   <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">

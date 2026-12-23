@@ -173,7 +173,7 @@ static class TutorChecks
             var languageTask = task with { Id = 93, Title = "Practise interview language", Description = "Explain SQL types and CSS terminology clearly.", VideoTopic = "language-en", Category = "Language practice" };
             var sqlTask = task with { Id = 94, Title = "SQL data types", Description = "Choose VARCHAR or BLOB.", VideoTopic = "sql-types", Category = "Technical practice", InterviewType = "technical" };
             Check(LearningResources.IsInterviewTraining(languageTask) && LearningResources.ForTaskTopics(languageTask).All(topic => topic.InterviewSkill) &&
-                TrainingLessons.Group([languageTask, sqlTask]).Count == 2, "Language coaching mentioning SQL/CSS cannot be merged into a programming exam.");
+                TrainingLessons.Separate([languageTask, sqlTask]).Count == 2, "Language coaching mentioning SQL/CSS cannot be merged into a programming exam.");
         }
 
         if (args.Contains("--tutor")) await LiveTutor(task);

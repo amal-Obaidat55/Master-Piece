@@ -30,7 +30,7 @@ public record AdminOverview(int Users, int NewUsers, int Interviews, int Complet
     string Points, int Maximum, IReadOnlyList<AccountRow> Newest, IReadOnlyList<AdminInterview> Recent);
 
 public record AdminInterview(int Id, string Title, string Candidate, string Type, string Status,
-    decimal? Score, DateTime Created, bool HasReport);
+    decimal? Score, DateTime Created, bool HasReport, bool CanRegenerate = false);
 
 public record AdminOption(int Id, string Type, string Value, string Name, string? Description, int SortOrder,
     bool Active, string? Direction);

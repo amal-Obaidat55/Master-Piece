@@ -12,6 +12,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Interview Management — SpeakUp</title>
@@ -23,59 +24,57 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/employer.css">
+  <link rel="stylesheet" href="~/css/employer.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
   <script>document.documentElement.classList.add('js'); try { document.documentElement.dataset.theme = localStorage.getItem('hr_theme') || 'light' } catch (e) { }</script>
 </head>
 
 <body data-shell="app" data-audience="employer">
   <div class="app">
     <aside class="sidebar">
-      <div class="sidebar__top"><a class="brand" href="index.html" aria-label="SpeakUp employer home"><svg
-            class="brandMark" aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button"
+      <div class="sidebar__top"><a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp employer home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button"
           data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true">
             <use href="#i-x" />
           </svg></button></div>
-      <nav class="side-nav" aria-label="Employer navigation"><a class="side-link" href="../Employer/employer-dashboard.html"
+      <nav class="side-nav" aria-label="Employer navigation"><a class="side-link" href="@Url.Action("Dashboard", "Employer")"
           title="Dashboard"><svg class="icon" aria-hidden="true">
             <use href="#i-dashboard" />
-          </svg><span class="side-label">Dashboard</span></a><a class="side-link" href="../Employer/company-profile.html"
+          </svg><span class="side-label">Dashboard</span></a><a class="side-link" href="@Url.Action("CompanyProfile", "Employer")"
           title="Company Profile"><svg class="icon" aria-hidden="true">
             <use href="#i-user" />
-          </svg><span class="side-label">Company Profile</span></a><a class="side-link" href="../Employer/manage-jobs.html"
+          </svg><span class="side-label">Company Profile</span></a><a class="side-link" href="@Url.Action("ManageJobs", "Employer")"
           title="Manage Jobs"><svg class="icon" aria-hidden="true">
             <use href="#i-file" />
-          </svg><span class="side-label">Manage Jobs</span></a><a class="side-link" href="../Employer/create-edit-job.html"
+          </svg><span class="side-label">Manage Jobs</span></a><a class="side-link" href="@Url.Action("CreateEditJob", "Employer")"
           title="Create / Edit Job"><svg class="icon" aria-hidden="true">
             <use href="#i-plus" />
-          </svg><span class="side-label">Create / Edit Job</span></a><a class="side-link" href="../Employer/applicants.html"
+          </svg><span class="side-label">Create / Edit Job</span></a><a class="side-link" href="@Url.Action("Applicants", "Employer")"
           title="Applicants"><svg class="icon" aria-hidden="true">
             <use href="#i-user" />
-          </svg><span class="side-label">Applicants</span></a><a class="side-link" href="../Employer/ai-candidate-matching.html"
+          </svg><span class="side-label">Applicants</span></a><a class="side-link" href="@Url.Action("AiCandidateMatching", "Employer")"
           title="AI Candidate Matching"><svg class="icon" aria-hidden="true">
             <use href="#i-bolt" />
           </svg><span class="side-label">AI Candidate Matching</span></a><a class="side-link"
-          href="candidate-profile.html" title="Candidate Profile"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("CandidateProfile", "Employer")" title="Candidate Profile"><svg class="icon" aria-hidden="true">
             <use href="#i-check-circle" />
           </svg><span class="side-label">Candidate Profile</span></a><a class="side-link"
-          href="../Employer/recruitment-pipeline.html" title="Recruitment Pipeline"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("RecruitmentPipeline", "Employer")" title="Recruitment Pipeline"><svg class="icon" aria-hidden="true">
             <use href="#i-target" />
           </svg><span class="side-label">Recruitment Pipeline</span></a><a class="side-link is-active"
-          href="interview-management.html" title="Interview Management" aria-current="page"><svg class="icon"
+          href="@Url.Action("InterviewManagement", "Employer")" title="Interview Management" aria-current="page"><svg class="icon"
             aria-hidden="true">
             <use href="#i-calendar" />
           </svg><span class="side-label">Interview Management</span></a><a class="side-link"
-          href="../Employer/employer-notifications.html" title="Notifications"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("Notifications", "Employer")" title="Notifications"><svg class="icon" aria-hidden="true">
             <use href="#i-bell" />
-          </svg><span class="side-label">Notifications</span></a><a class="side-link" href="../Employer/employer-settings.html"
+          </svg><span class="side-label">Notifications</span></a><a class="side-link" href="@Url.Action("Settings", "Employer")"
           title="Settings"><svg class="icon" aria-hidden="true">
             <use href="#i-shield" />
           </svg><span class="side-label">Settings</span></a></nav>
-      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="../Employer/create-edit-job.html"><svg class="icon"
+      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="@Url.Action("CreateEditJob", "Employer")"><svg class="icon"
             aria-hidden="true">
             <use href="#i-plus" />
-          </svg><span class="side-label">Post a job</span></a><a class="side-link" href="index.html"><svg class="icon"
+          </svg><span class="side-label">Post a job</span></a><a class="side-link" href="@Url.Action("Index", "Home")"><svg class="icon"
             aria-hidden="true">
             <use href="#i-logout" />
           </svg><span class="side-label">Log out</span></a></div>
@@ -86,10 +85,7 @@
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="index.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <span class="topbar__crumb">Interview Management</span>
         <div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -108,7 +104,7 @@
             <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small" type="button"
                 id="notif-read">Mark all read</button></div>
             <div class="notif__list">
-              <a class="notif__item is-unread" href="dashboard.html"><span>Welcome to SpeakUp ! Your demo workspace is
+              <a class="notif__item is-unread" href="@Url.Action("Dashboard", "Employer")"><span>Welcome to SpeakUp ! Your demo workspace is
                   ready.</span><time class="small faint">Today</time></a>
             </div>
           </div>
@@ -123,68 +119,74 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("CompanyProfile", "Employer")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
           </div>
         </div>
       </header>
-      <main class="page page-in employer-page" id="main">
+      <main class="page page-in employer-page interview-agenda-page" id="main">
         <div class="page-head">
           <div class="page-head__title">
+            <p class="employer-page-kicker">SpeakUp / Interview coordination</p>
             <h1 class="h1">Interview Management</h1>
             <p class="lead">Coordinate upcoming interviews and send candidate invitations.</p>
           </div>
           <div class="page-head__actions"><button class="btn btnAccent" type="button" data-open-dialog="schedule-dialog">＋ Schedule interview</button></div>
         </div>
         <div class="interview-summary">
-          <div class="panel"><span>Next 7 days</span><strong>@Model.Count(item => item.Starts >= now && item.Starts < now.AddDays(7) && item.Status is "pending" or "confirmed") interviews</strong></div>
-          <div class="panel"><span>Awaiting response</span><strong>@Model.Count(item => item.Status == "pending" && item.Starts > now) invitations</strong></div>
-          <div class="panel"><span>Completed</span><strong>@Model.Count(item => item.Status == "completed") interviews</strong></div>
+          <div class="panel"><span>Next 7 days</span><strong>@Model.Count(item => item.Starts >= now && item.Starts < now.AddDays(7) && item.Status is "pending" or "confirmed") interviews</strong><span class="agenda-stat-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-calendar" /></svg></span></div>
+          <div class="panel"><span>Awaiting response</span><strong>@Model.Count(item => item.Status == "pending" && item.Starts > now) invitations</strong><span class="agenda-stat-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span></div>
+          <div class="panel"><span>Completed</span><strong>@Model.Count(item => item.Status == "completed") interviews</strong><span class="agenda-stat-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-check-circle" /></svg></span></div>
         </div>
-        <section class="panel employer-table-wrap">
+        <section class="panel agenda-schedule" aria-labelledby="agenda-schedule-title">
           <div class="panel__head">
-            <h2 class="panel__title">Interview schedule</h2><select aria-label="Filter by interviewer" data-page-filter>
-              <option value="interview-management.html">All interviewers</option>
+            <div><h2 class="panel__title" id="agenda-schedule-title">Interview schedule</h2><p class="small">Date and time shown in @zone.</p></div><select aria-label="Filter by interviewer" data-page-filter>
+              <option value="/Employer/InterviewManagement">All interviewers</option>
               @foreach(var name in Model.Select(item => item.Interviewer).Distinct().Order())
               {
-                <option value="interview-management.html?interviewer=@Uri.EscapeDataString(name)" selected="@(name == interviewer)">@name</option>
+                <option value="/Employer/InterviewManagement?interviewer=@Uri.EscapeDataString(name)" selected="@(name == interviewer)">@name</option>
               }
             </select>
           </div>
-          <table class="employer-table">
-            <thead><tr><th>Candidate</th><th>Role</th><th>Date &amp; time</th><th>Interviewer</th><th>Format</th><th>Status</th></tr></thead>
-            <tbody>
-              @foreach (var item in Model.Where(item => interviewer is null || item.Interviewer == interviewer))
-              {
-                <tr>
-                  <td><a href="candidate-profile.html?application=@item.ApplicationId"><b>@item.Candidate</b></a></td>
-                  <td>@item.Job</td><td>@EmployerText.Local(item.Starts, zone).ToString("MMM d · h:mm tt")<small>@zone</small></td>
-                  <td>@item.Interviewer</td><td>@item.Format</td>
-                  <td><span class="badge @(item.Status == "confirmed" ? "badge-green" : "")">@(item.Status == "pending" && item.Starts <= now ? "Expired" : item.StatusLabel)</span>
+          <div class="agenda-schedule-list">
+            @foreach (var item in Model.Where(item => interviewer is null || item.Interviewer == interviewer))
+            {
+              var startsLocal = EmployerText.Local(item.Starts, zone);
+              <article class="agenda-schedule-row">
+                <div class="agenda-event-time">
+                  <div class="agenda-event-calendar"><small>@startsLocal.ToString("MMM")</small><b>@startsLocal.ToString("dd")</b></div>
+                  <div class="agenda-event-clock"><strong>@startsLocal.ToString("h:mm tt")</strong><small>@zone</small></div>
+                </div>
+                <div class="agenda-event-person">
+                  <a href="@Url.Action("CandidateProfile", "Employer")?application=@item.ApplicationId">@item.Candidate</a>
+                  <small>@item.Job</small>
+                </div>
+                <div class="agenda-event-detail"><small>Interviewer</small><strong>@item.Interviewer</strong></div>
+                <div class="agenda-event-detail"><small>Format</small><strong>@item.Format</strong></div>
+                <div class="agenda-event-actions"><span class="badge @(item.Status == "confirmed" ? "badge-green" : "")">@(item.Status == "pending" && item.Starts <= now ? "Expired" : item.StatusLabel)</span>
                     @if (item.Status is "pending" or "confirmed")
                     {
-                      <form method="post" action="/Employer/interview-status">
+                      <form method="post" action="@Url.Action("InterviewStatus", "Employer")">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="interview" value="@item.Id">
                         @if (item.Status == "confirmed" && item.Starts <= now)
-                        { <button class="link" name="status" value="completed" type="submit">Mark complete</button> }
-                        else { <button class="link" name="status" value="cancelled" type="submit">Cancel</button> }
+                        { <button class="btn btnAccent" name="status" value="completed" type="submit">Mark complete</button> }
+                        else { <button class="btn btnOutline agenda-cancel" name="status" value="cancelled" type="submit">Cancel</button> }
                       </form>
                     }
-                  </td>
-                </tr>
-              }
-              @if (!Model.Any(item => interviewer is null || item.Interviewer == interviewer))
-              { <tr><td colspan="6">No interviews scheduled.</td></tr> }
-            </tbody>
-          </table>
+                </div>
+              </article>
+            }
+            @if (!Model.Any(item => interviewer is null || item.Interviewer == interviewer))
+            { <p class="muted agenda-no-events">No interviews scheduled.</p> }
+          </div>
         </section>
         <dialog id="schedule-dialog" class="schedule-dialog" data-open-on-load="@(preselected.HasValue || jobId.HasValue ? "yes" : null)">
-          <form method="post" action="/Employer/schedule-interview" id="schedule-form">
+          <form method="post" action="@Url.Action("ScheduleInterview", "Employer")" id="schedule-form">
             @Html.AntiForgeryToken()
             <button class="dialog-x" type="button" data-close-dialog aria-label="Close">×</button><span class="eyebrow">NEW INVITATION</span>
             <h2>Schedule an interview</h2>
@@ -317,7 +319,7 @@
   @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
   <script src="../js/employer.js"></script>
-  <script src="../js/navigation.js"></script>
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
 </body>
 
 </html>

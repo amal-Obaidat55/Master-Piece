@@ -1,16 +1,30 @@
 @model IReadOnlyList<AdminNotification>
+@{ var timeline = ViewData["EmployerNotificationTimeline"] is true; }
 @foreach (var item in Model)
 {
   var url = item.Url;
   var canOpen = url is not null && !url.StartsWith("//") && !url.Contains('\\') && !url.Split('/', '?', '#')[0].Contains(':');
   <article class="notification-item @(item.Read ? "" : "is-unread")" data-notification data-read="@(item.Read ? "yes" : "no")">
+    @if (timeline)
+    {
+      <span class="notification-icon" aria-hidden="true">
+        <svg class="icon"><use href="@(item.Title.StartsWith("Interview", StringComparison.OrdinalIgnoreCase) ? "#i-calendar" : "#i-file")" /></svg>
+      </span>
+    }
+    else
+    {
     <span class="notification-icon">✦</span>
+    }
     <div>
       @if (canOpen) { <a class="link" href="@url"><strong>@item.Title</strong></a> }
       else { <strong>@item.Title</strong> }
       <p>@item.Message</p><small>@AdminText.Date(item.Created)</small>
     </div>
-    <form method="post" action="/dismiss-notification">
+    @if (timeline && !item.Read)
+    {
+      <span class="notification-timeline__badge">Unread</span>
+    }
+    <form method="post" action="@Url.Action("Dismiss", "Notifications")">
       @Html.AntiForgeryToken()
       <input type="hidden" name="notification" value="@item.Id">
       <input type="hidden" name="returnUrl" value="@Context.Request.Path">

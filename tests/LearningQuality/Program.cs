@@ -4,6 +4,8 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
+if (args.Contains("--language-training")) { await LanguageTrainingChecks.Run(); return; }
+
 static void Check(bool condition, string message)
 {
     if (!condition) throw new Exception(message);
@@ -16,22 +18,26 @@ Check(LearningResources.ForTask(task with { Title = "Rehearse a new skill", Desc
 Check(LearningResources.Match("JavaScript promises async await")?.Url.StartsWith("https://www.w3schools.com/js/") == true, "JavaScript async questions receive the matching W3Schools JavaScript lesson.");
 Check(!CoachVideoSearch.Relevant("sql-joins", "How to answer interview questions", "General confidence tips"), "Generic interview videos are rejected for SQL JOIN gaps.");
 Check(CoachVideoSearch.Relevant("sql-joins", "SQL LEFT JOIN explained", "Practical database examples"), "Exact SQL JOIN video metadata is accepted.");
-var groupedTasks = TrainingLessons.Group([
+var groupedTasks = TrainingLessons.Separate([
     task,
     task with { Id = 2, Title = "Apply SQL JOINs", Description = "Retain unmatched rows with LEFT JOIN.", Status = "in_progress" },
     task with { Id = 3, InterviewId = 2 },
     task with { Id = 4, Language = "en" },
     task with { Id = 5, Title = "JavaScript promises", Description = "Handle a promise rejection", VideoTopic = "js-promises" }
 ]);
-Check(groupedTasks.Count == 4 && groupedTasks[0].MemberIds.SequenceEqual(new[] { 1, 2 }), "Repeated lesson URLs combine within the same plan and language only.");
-Check(groupedTasks[0].Status == "in_progress" && groupedTasks[0].Objectives.Length == 2, "Combined lessons retain every objective and mixed progress is not marked complete.");
-Check(TrainingLessons.Group([task with { Status = "completed" }, task with { Id = 2, Status = "not_started" }])[0].Status == "in_progress", "A completed sibling cannot bypass an unfinished weakness.");
-var transitive = TrainingLessons.Group([
+Check(groupedTasks.Count == 5 && groupedTasks.All(item => item.MemberIds.SequenceEqual(new[] { item.Id })), "Each topic keeps a separate lesson even when references match.");
+Check(groupedTasks[0].Status == "not_started" && groupedTasks[1].Status == "in_progress" && groupedTasks.All(item => item.Objectives.Length == 1), "Each button receives only its own objective and progress.");
+Check(TrainingLessons.Separate([task with { Status = "completed" }, task with { Id = 2, Status = "not_started" }])[1].Status == "not_started", "Completing one topic leaves its sibling unfinished.");
+Check(TrainingQuizService.Fingerprint(groupedTasks[0]) != TrainingQuizService.Fingerprint(groupedTasks[1]), "Topics sharing a source cannot reuse each other's lesson or quiz session.");
+var legacyCombined = task with { RelatedTasks = groupedTasks.Take(2).ToArray() };
+Check(TrainingLessons.Separate([legacyCombined]).Select(item => item.Id).SequenceEqual(new[] { 1, 2 }), "Previously combined in-memory tasks expand into independent original goals.");
+var transitive = TrainingLessons.Separate([
     task with { Id = 7, Title = "SQL data types", Description = "Choose VARCHAR or BLOB." },
     task with { Id = 8, Title = "SQL terminology", Description = "Explain VARCHAR and identity columns." },
     task with { Id = 9, Title = "Auto increment", Description = "Explain identity columns." }
 ]);
-Check(transitive.Count == 1 && LearningResources.ForTaskTopics(transitive[0]).Length == 2, "Overlapping lessons combine transitively without repeating their page links.");
+Check(transitive.Count == 3 && transitive.All(item => item.Objectives.Length == 1), "Overlapping sources never pull additional topics into a lesson.");
+if (args.Contains("--topic-training")) return;
 Check(LearningResources.Topics.Where(topic => topic.Available && !topic.InterviewSkill)
     .All(topic => OfficialResourceService.TrustedDocumentation(topic.Url)), "Coding lessons use W3Schools or an approved official provider.");
 Check(LearningResources.ById("dependency-injection")!.Url.StartsWith("https://learn.microsoft.com/"), "Topics absent from W3Schools use the tool's official documentation.");
@@ -108,6 +114,9 @@ using (var documents = new HttpClient(new FixtureHandler(_ => "<div id=\"main\">
     Check(next is not null && next.Value.Id != jobs[0]!.Value.Id && modelCalls == 4, "A consumed cached quiz is replaced by a fresh reviewed attempt.");
 }
 
+await PracticeQuestionChecks.Run();
+if (args.Contains("--live-practice")) await PracticeQuestionChecks.RunLive();
+
 await TutorChecks.Run(args);
 await SpeechChecks.Run(args);
 await TrainingStreamChecks.Run(args);
@@ -160,8 +169,7 @@ if (args.Contains("--plan"))
     Check(history.Tasks == lessons.Count && history.Completed == lessons.Count(lesson => lesson.Status == "completed"), "History uses the same grouped totals as the training page.");
     var journey = store.Journey(owner);
     if (journey.InterviewId == interview) Check(journey.TotalTasks == lessons.Count, "Journey uses grouped lesson totals.");
-    var urls = lessons.SelectMany(LearningResources.ForTaskTopics).Where(topic => topic.Available).Select(topic => TrainingLessons.CanonicalUrl(topic.Url)).ToArray();
-    Check(urls.Distinct().Count() == urls.Length, "The real plan does not repeat lesson URLs across tasks.");
+    Check(lessons.All(item => item.MemberIds.SequenceEqual(new[] { item.Id })), "Each saved topic owns only its own assessment and progress.");
     using var documentsHttp = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
     var sources = new OfficialResourceService(documentsHttp, memory, logs.CreateLogger<OfficialResourceService>());
     using var modelHttp = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { BaseAddress = new Uri("http://127.0.0.1:11434/"), Timeout = TimeSpan.FromMinutes(4) };
@@ -232,6 +240,204 @@ sealed class CancelingModelHandler(CancellationTokenSource cancellation) : HttpM
         Calls++;
         cancellation.Cancel();
         return Task.FromCanceled<HttpResponseMessage>(token);
+    }
+}
+
+static class PracticeQuestionChecks
+{
+    public static async Task Run()
+    {
+        const string cv = "Skills\nAngular\nSQL";
+        const string alternativeCv = "Skills\nPython\nDocker";
+        var calls = 0;
+        string mode = "regular";
+        var seen = new List<string>();
+        string[] screenshotQuestions = [];
+        using var http = new HttpClient(new FixtureHandler(Respond)) { BaseAddress = new Uri("http://127.0.0.1:11434/") };
+        var cfg = new ConfigurationBuilder().Build();
+        var ai = new PracticeAi(new OpenAiClient(http, cfg, Microsoft.Extensions.Logging.Abstractions.NullLogger<OpenAiClient>.Instance),
+            new OllamaClient(http, cfg, Microsoft.Extensions.Logging.Abstractions.NullLogger<OllamaClient>.Instance),
+            new LocalTranscription(http, cfg, new Microsoft.Extensions.Hosting.Internal.HostingEnvironment(),
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<LocalTranscription>.Instance));
+        var en = new PracticeSetup { LanguageId = "en", TypeId = "technical", QuestionCount = 2, JobTitle = "Frontend Developer", JobDescription = "Angular and React" };
+        var ar = new PracticeSetup { LanguageId = "ar", TypeId = "technical", QuestionCount = 2, JobTitle = "Frontend Developer", JobDescription = "Angular and React" };
+        var enCurrent = new PracticeQuestion(1, null, "How did you manage state in Angular?", null, 120, ResumeAnchor: "Angular");
+        var enNext = new PracticeQuestion(2, null, "How does a SQL JOIN work?", "Think about matching keys.", 120, ResumeAnchor: "SQL");
+        var arCurrent = enCurrent with { Text = "كيف أدرت حالة التطبيق باستخدام Angular؟" };
+        var arNext = enNext with { Text = "كيف يعمل JOIN في SQL؟", Hint = "فكّر في المفاتيح المشتركة." };
+        var english = new PracticeRoom(null!, en, [enCurrent, enNext], 0, false, null);
+        var arabic = new PracticeRoom(null!, ar, [arCurrent, arNext], 0, false, null);
+
+        var first = await ai.GuideNextQuestion(english, 0, "I used Signals for the cart.", cv, default);
+        var second = await ai.GuideNextQuestion(english, 0, "I used BehaviorSubject for the cart.", cv, default);
+        Check(first?.Text.Contains("Signals") == true && second?.Text.Contains("BehaviorSubject") == true && first?.Id == enNext.Id,
+            "The same setup and CV produce distinct grounded follow-ups without adding a slot.");
+        var mixed = await ai.GuideNextQuestion(arabic, 0, "استخدمت Signals للسلة", cv, default);
+        Check(mixed?.Text == "كيف استخدمت Signals لحساب مجموع السلة؟", "Arabic follow-ups preserve formal Arabic and English technology names.");
+        var before = calls;
+        var simpler = await ai.GuideNextQuestion(arabic, 0, "ما بعرف", cv, default);
+        Check(simpler?.Text.Contains("Angular") == true && ArabicInterviewText.IsFormal(simpler.Text) && calls == before,
+            "A short colloquial Arabic uncertainty answer gets an immediate formal Arabic simplification.");
+        Check(await ai.GuideNextQuestion(english, 0, "OK", cv, default) is null && calls == before,
+            "A short answer without substance uses the existing next question.");
+        mode = "invented";
+        var fallback = await ai.GuideNextQuestion(english, 0, "I used Signals for the cart.", cv, default);
+        Check(fallback?.Text.Contains("Angular") == true && !fallback.Text.Contains("Redux"), "Invented answer evidence falls back to a different question on the same skill.");
+        var arFallback = await ai.GuideNextQuestion(arabic, 0, "استخدمت Signals للسلة", cv, default);
+        Check(arFallback?.Text.Contains("Angular") == true && ArabicInterviewText.IsFormal(arFallback.Text), "Arabic fallback keeps the current skill and uses formal Arabic.");
+        mode = "unrelated";
+        var unrelated = await ai.GuideNextQuestion(english, 0, "I used Signals for the cart.", cv, default);
+        Check(unrelated?.Text.Contains("Angular") == true, "A real technical quote cannot justify switching to an unrelated follow-up.");
+        mode = "incomplete";
+        Check((await ai.GuideNextQuestion(arabic, 0, "استخدمت Signals للسلة", cv, default))?.Text.Contains("Angular") == true,
+            "An incomplete local model response uses the Arabic same-skill fallback.");
+        var noCvFallback = await ai.GuideNextQuestion(english, 0, "I used Signals for the cart.", cv: null, default);
+        Check(noCvFallback?.Text.Contains("Signals") == true,
+            "Fallback can ask a neutral question about an actual answer detail even without a CV topic.");
+        mode = "regular";
+        var expanded = english with { Questions = [enCurrent, enCurrent with { Id = 2, Text = "What Angular state trade-off did you consider?" }, enNext with { Id = 3 }] };
+        Check(await ai.GuideNextQuestion(expanded, 1, "I used Signals for the cart.", cv, default) is null,
+            "A repeated topic moves to the prepared uncovered question rather than looping.");
+
+        mode = "move";
+        var moved = await ai.GuideNextQuestion(expanded, 1, "I used Signals for the cart.", cv, default);
+        Check(moved?.Text == "How would you match rows in two SQL tables?" && moved.ResumeAnchor == "SQL",
+            "An explicit topic move can rewrite the next question without inventing an answer quote.");
+        mode = "opening";
+        var opening = await ai.Questions(en, cv, default);
+        var other = await ai.Questions(en, alternativeCv, default);
+        Check(opening?.Questions[0].ResumeAnchor == "Angular" && other?.Questions[0].ResumeAnchor == "Python",
+            "Changing the selected CV changes the opening topic while setup remains fixed.");
+        Check(opening?.Questions[1].Text.Contains("React") == true && opening?.Questions[1].ResumeAnchor is null,
+            "A role-only skill can appear as a knowledge question without pretending it is on the CV.");
+        Check(seen.Contains("React"), "The opening request identifies the role-only skill separately.");
+        mode = "opening-invented";
+        var invented = await ai.Questions(en, cv, default);
+        Check(invented?.Questions[1].Text.Contains("React") == false, "Opening generation rejects claimed React project experience not present on the CV.");
+        mode = "opening";
+        var arOpening = await ai.Questions(ar, cv, default);
+        Check(arOpening?.Questions[0].ResumeAnchor == "Angular" && arOpening?.Questions[1].Text.Contains("React") == true &&
+            arOpening.Value.Questions.All(item => ArabicInterviewText.IsFormal(item.Text)),
+            "Arabic openings ground the first question in the selected CV and support a separate role-only skill.");
+
+        const string headline = "JUNIOR FULL-STACK .NET DEVELOPER | COMPUTER SCIENCE GRADUATE";
+        const string ui = "Built responsive shared layouts and reusable UI components to keep a consistent interface across all user roles using Bootstrap.";
+        const string clarification = "Developed a role-based Clarifications module in the Tender Management System.";
+        const string scenarioCv = headline + "\nExperience\n" + ui + "\n" + clarification;
+        screenshotQuestions =
+        [
+            "When working with ASP.NET Core MVC in your internships, how did you manage state and ensure data integrity when handling user submissions across multiple requests?",
+            "Your CV mentions “" + headline + "”. What other technical option did you consider, and why did you prefer your choice?",
+            "Your CV mentions “" + ui + "”. Which technical aspect of this area would you like to explore further, and why?",
+            "You developed a role-based Clarifications module in the Tender Management System. How did you design the database schema to efficiently store and retrieve questions and answers based on user roles?",
+            "In the Sourcing & Tender Management System, you built responsive shared layouts using Bootstrap. How did you ensure these components remained consistent across different user roles while maintaining performance?"
+        ];
+        Check(screenshotQuestions.All(q => !InterviewQuestionLogic.Natural(q, clarification)),
+            "The five screenshot question patterns are rejected as CV quotations, unsupported claims, or overloaded prompts.");
+        Check(!InterviewQuestionLogic.Natural("How did you design the database schema for clarifications?", clarification) &&
+            !InterviewQuestionLogic.Natural("كيف صممت قاعدة البيانات للاستفسارات؟", clarification),
+            "A short question still cannot assume database ownership from module work in either language.");
+        Check(InterviewQuestionLogic.Natural("How did you design the database schema for clarifications?",
+            "Designed the database schema for clarifications."), "A short focused historical question is allowed when the evidence supports it.");
+        Check(!InterviewQuestionLogic.Natural("كيف تحققت من أداء Angular أثناء تدريبك؟", "Angular") &&
+            !InterviewQuestionLogic.Natural("ورد في سيرتك الذاتية أنك عملت على Angular. ماذا فعلت؟", "Angular"),
+            "Arabic interviewer questions do not invent an internship or recite a CV line.");
+        mode = "screenshots";
+        var cleanedOpening = await ai.Questions(new PracticeSetup { LanguageId = "en", TypeId = "technical", QuestionCount = 5 }, scenarioCv, default);
+        Check(cleanedOpening?.Questions.Length == 5 && cleanedOpening.Value.Questions.All(q => !screenshotQuestions.Contains(q.Text) &&
+            q.ResumeAnchor != headline && InterviewQuestionLogic.Natural(q.Text, q.ResumeAnchor)) &&
+            cleanedOpening.Value.Questions.Any(q => q.Text.Contains("layout", StringComparison.OrdinalIgnoreCase)) &&
+            cleanedOpening.Value.Questions.Any(q => q.Text.Contains("clarification", StringComparison.OrdinalIgnoreCase)),
+            "A complete technical opening replaces the failed screenshot questions with separate layout and permissions scenarios.");
+        var cleanedArabic = await ai.Questions(new PracticeSetup { LanguageId = "ar", TypeId = "technical", QuestionCount = 5 }, scenarioCv, default);
+        Check(cleanedArabic?.Questions.Length == 5 && cleanedArabic.Value.Questions.All(q => q.ResumeAnchor != headline &&
+            ArabicInterviewText.IsFormal(q.Text) && InterviewQuestionLogic.Natural(q.Text, q.ResumeAnchor)),
+            "Arabic opening fallbacks also avoid the headline and ask concise single-focus questions.");
+
+        string Respond(HttpRequestMessage message)
+        {
+            calls++;
+            using var request = System.Text.Json.JsonDocument.Parse(message.Content!.ReadAsStringAsync().GetAwaiter().GetResult());
+            using var payload = System.Text.Json.JsonDocument.Parse(request.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!);
+            var input = payload.RootElement;
+            var lang = input.GetProperty("language").GetString()!;
+            var arabicInput = lang.Contains("Arabic", StringComparison.OrdinalIgnoreCase) || lang == "ar" ||
+                (input.TryGetProperty("answer", out var langAnswer) && langAnswer.GetString()!.StartsWith("استخدمت", StringComparison.Ordinal));
+            if (mode == "screenshots") return Envelope(new { questions = screenshotQuestions.Select(q =>
+                new { text = q, hint = "Give one example.", resumeRef = 1, category = "technical" }) });
+            if (mode.StartsWith("opening", StringComparison.Ordinal))
+            {
+                var topic = input.GetProperty("resumeTopics")[0].GetProperty("topic").GetString();
+                seen.AddRange(input.GetProperty("roleOnlySkills").EnumerateArray().Select(item => item.GetString()!));
+                var q1 = new { text = arabicInput ? $"ما الاستخدام الأساسي لأداة {topic}؟" : $"What is one practical use of {topic}?",
+                    hint = arabicInput ? "اذكر مثالًا بسيطًا." : "Give one example.", resumeRef = 1, category = "technical" };
+                var q2 = new { text = mode == "opening-invented" ? "How did you use React in your project?" :
+                    arabicInput ? "كيف يمكن إدارة حالة تطبيق في React؟" : "How would you manage state in a hypothetical React app?",
+                    hint = arabicInput ? "ابدأ بالفكرة الأساسية." : "Think about shared state.", resumeRef = 0, category = "technical" };
+                return Envelope(new { questions = new[] { q1, q2 } });
+            }
+            if (mode == "incomplete") return "{\"done\":true,\"done_reason\":\"length\"}";
+            if (mode == "move") return Envelope(new { text = "How would you match rows in two SQL tables?",
+                hint = "Think about shared keys.", resumeRef = 0, category = "technical", intent = "move", answerEvidence = "" });
+            var answer = input.GetProperty("answer").GetString()!;
+            var signal = answer.Contains("Signals", StringComparison.Ordinal);
+            return Envelope(new {
+                text = mode is "invented" or "unrelated" ? "How did Redux update the total?" :
+                    arabicInput ? "كيف استخدمت Signals لحساب مجموع السلة؟" : signal ? "How did Signals update the cart total?" :
+                    "How did BehaviorSubject give a late subscriber the latest cart value?",
+                hint = arabicInput ? "فكّر في القيمة المشتقة." : "Focus on one update.",
+                resumeRef = 0, category = "technical", intent = "deepen",
+                answerEvidence = mode == "invented" ? "Redux" : signal ? "Signals" : "BehaviorSubject"
+            });
+        }
+    }
+
+    public static async Task RunLive()
+    {
+        using var http = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:11434/"), Timeout = TimeSpan.FromMinutes(3) };
+        var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["Ollama:InterviewModel"] = "qwen3.5:4b" }).Build();
+        using var logs = LoggerFactory.Create(builder => builder.AddConsole().SetMinimumLevel(LogLevel.Debug));
+        // The smoke test uses only fictional answers and the local provider.
+        var ai = new PracticeAi(new OpenAiClient(http, cfg, logs.CreateLogger<OpenAiClient>()),
+            new OllamaClient(http, cfg, logs.CreateLogger<OllamaClient>()),
+            new LocalTranscription(http, cfg, new Microsoft.Extensions.Hosting.Internal.HostingEnvironment(),
+                logs.CreateLogger<LocalTranscription>()), logs.CreateLogger<PracticeAi>());
+        foreach (var arabic in new[] { true, false })
+        {
+            var setup = new PracticeSetup { LanguageId = arabic ? "ar" : "en", TypeId = "technical", QuestionCount = 2,
+                JobTitle = "Angular Developer", DifficultyId = "medium" };
+            var current = new PracticeQuestion(1, null, arabic ? "كيف أدرت حالة السلة في Angular؟" : "How did you manage cart state in Angular?", null, 120);
+            var next = new PracticeQuestion(2, null, arabic ? "كيف يتعامل Angular مع طلب HTTP؟" : "How does Angular handle an HTTP request?", null, 120);
+            var room = new PracticeRoom(null!, setup, [current, next], 0, false, null);
+            var answer = arabic ? "استخدمت Signals لتخزين عناصر السلة، واستخدمت computed لحساب المجموع." :
+                "I used Signals to store the cart items and computed to calculate the total.";
+            var followUp = await ai.GuideNextQuestion(room, 0, answer, cv: null, CancellationToken.None);
+            Check(followUp is not null && (followUp.Text.Contains("Signals", StringComparison.OrdinalIgnoreCase) ||
+                followUp.Text.Contains("computed", StringComparison.OrdinalIgnoreCase)) &&
+                (!arabic || ArabicInterviewText.IsFormal(followUp.Text)),
+                arabic ? "Local Ollama path returns a grounded Arabic follow-up." : "Local Ollama path returns a grounded English follow-up.");
+            const string cv = "JUNIOR FULL-STACK DEVELOPER | COMPUTER SCIENCE GRADUATE\nExperience\nBuilt responsive shared layouts and reusable UI components using Bootstrap.\nDeveloped a role-based Clarifications module in the Tender Management System.";
+            var openingSetup = new PracticeSetup { LanguageId = setup.LanguageId, TypeId = "technical", QuestionCount = 3,
+                JobTitle = "Junior .NET Developer", JobDescription = "Responsive Bootstrap layouts and role-based permissions" };
+            var opening = await ai.Questions(openingSetup, cv, CancellationToken.None);
+            Check(opening?.Questions.Length == 3 && opening.Value.Questions.All(q =>
+                q.ResumeAnchor?.Contains("GRADUATE", StringComparison.OrdinalIgnoreCase) != true &&
+                InterviewQuestionLogic.Natural(q.Text, q.ResumeAnchor) &&
+                (!arabic || ArabicInterviewText.IsFormal(q.Text))), arabic ?
+                "Live Arabic opening handles the synthetic screenshot CV." : "Live English opening handles the synthetic screenshot CV.");
+
+        }
+    }
+
+    private static string Envelope(object value) => System.Text.Json.JsonSerializer.Serialize(new {
+        done = true, done_reason = "stop", message = new { content = System.Text.Json.JsonSerializer.Serialize(value) }
+    });
+
+    private static void Check(bool passed, string message)
+    {
+        if (!passed) throw new Exception(message);
+        Console.WriteLine("PASS " + message);
     }
 }
 

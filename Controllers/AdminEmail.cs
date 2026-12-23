@@ -27,7 +27,7 @@ public partial class AdminController
         return PageView("admin-settings", platform);
     }
 
-    [HttpPost("save-email-delivery")]
+    [HttpPost]
     public IActionResult SaveEmailDelivery(EmailDeliveryForm form, [FromServices] SiteEmail email)
     {
         if (!ModelState.IsValid || !email.Save(form, UserId))
@@ -35,7 +35,7 @@ public partial class AdminController
         return EmailRedirect("Email settings saved. Send a test email to verify delivery.");
     }
 
-    [HttpPost("set-email-delivery")]
+    [HttpPost]
     public IActionResult SetEmailDelivery(bool? enabled, [FromServices] SiteEmail email)
     {
         if (!ModelState.IsValid || !enabled.HasValue) return BadRequest();
@@ -44,7 +44,7 @@ public partial class AdminController
         return EmailRedirect(enabled.Value ? "Email delivery enabled." : "Email delivery disabled.");
     }
 
-    [HttpPost("test-email-delivery")]
+    [HttpPost]
     public async Task<IActionResult> TestEmailDelivery([FromServices] SiteEmail email)
     {
         var adminAccount = accounts.Find(UserId);
@@ -62,7 +62,7 @@ public partial class AdminController
         });
     }
 
-    [HttpPost("send-user-email")]
+    [HttpPost]
     [RequestSizeLimit(65_536)]
     public async Task<IActionResult> SendUserEmail([FromForm] int[] recipient, [FromForm] bool sendToAll,
         [FromForm] string? subject, [FromForm] string? body, [FromServices] SiteEmail email)
@@ -100,7 +100,7 @@ public partial class AdminController
         }
     }
 
-    [HttpPost("retry-user-email")]
+    [HttpPost]
     public async Task<IActionResult> RetryUserEmail(int delivery, [FromServices] SiteEmail email)
     {
         if (!email.Settings().Ready) return EmailHistoryRedirect("Enable email delivery before retrying.");
@@ -115,12 +115,12 @@ public partial class AdminController
     private IActionResult EmailHistoryRedirect(string message)
     {
         TempData["PageMessage"] = message;
-        return RedirectToAction(nameof(Page), null, new { page = "admin-settings" }, "admin-email-history");
+        return RedirectToAction(nameof(Settings), null, null, "admin-email-history");
     }
 
     private IActionResult EmailRedirect(string message)
     {
         TempData["PageMessage"] = message;
-        return RedirectToAction(nameof(Page), null, new { page = "admin-settings" }, "admin-email");
+        return RedirectToAction(nameof(Settings), null, null, "admin-email");
     }
 }

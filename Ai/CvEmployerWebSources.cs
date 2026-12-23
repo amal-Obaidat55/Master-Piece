@@ -9,9 +9,10 @@ using SpeakUp.Models;
 
 namespace SpeakUp.Ai;
 
-public sealed record CvWebSource(string Title, string Url, string Text, bool ExactPosting = false, string? PostingDescription = null);
+public sealed record CvWebSource(string Title, string Url, string Text, bool ExactPosting = false, string? PostingDescription = null,
+    string Kind = "company");
 
-public sealed class CvEmployerWebSources(HttpClient http)
+public sealed partial class CvEmployerWebSources(HttpClient http,IConfiguration? configuration=null)
 {
     public static SocketsHttpHandler CreateHandler() => new()
     {
@@ -76,7 +77,7 @@ public sealed class CvEmployerWebSources(HttpClient http)
         catch (Exception error) when (error is XmlException or RegexMatchTimeoutException) { return []; }
     }
 
-    private async Task<CvWebSource?> ReadPage(string? url, bool posting, EmployerResearchRequest request, CancellationToken token)
+    private async Task<CvWebSource?> ReadPage(string? url, bool posting, EmployerResearchRequest request, CancellationToken token,bool interview=false)
     {
         if (string.IsNullOrWhiteSpace(url)) return null;
         var page = await Fetch(url, token);
@@ -92,6 +93,11 @@ public sealed class CvEmployerWebSources(HttpClient http)
             var linkedInPosting = posting && (IsLinkedInUrl(url) || IsLinkedInUrl(page.Value.Url));
             if (linkedInPosting)
             {
+                var publicDescription = LinkedInDescription(page.Value.Text);
+                if (publicDescription is not null
+                    && EmployerResearchService.CompanyMatchesText(request.CompanyName, name, publicDescription)
+                    && EmployerResearchService.RoleMatches(request.JobTitle, name + " " + publicDescription))
+                    return new(name, page.Value.Url, Clip(publicDescription, 5000), true, Clip(publicDescription, 8000));
                 var summary = MetaDescription(page.Value.Text);
                 if (summary is null || !EmployerResearchService.CompanyMatchesText(request.CompanyName, name, summary)
                     || !EmployerResearchService.RoleMatches(request.JobTitle, name + " " + summary)) return null;
@@ -105,7 +111,7 @@ public sealed class CvEmployerWebSources(HttpClient http)
             var verifiedPosting = posting
                 && EmployerResearchService.CompanyMatchesText(request.CompanyName, name, text)
                 && EmployerResearchService.RoleMatches(request.JobTitle, name + " " + text);
-            return new(name, page.Value.Url, Clip(text, posting ? 5500 : 2200), verifiedPosting,
+            return new(name, page.Value.Url, Clip(text, interview ? 14000 : posting ? 5500 : 2200), verifiedPosting,
                 verifiedPosting ? Clip(text, 5000) : null);
         }
         catch (RegexMatchTimeoutException) { return null; }
@@ -192,6 +198,27 @@ public sealed class CvEmployerWebSources(HttpClient http)
         return description is null ? null : Clip(description, 8000);
     }
 
+    private static string? LinkedInDescription(string html)
+    {
+        // Read only the public posting container, never recommendations or sign-in page text.
+        var container = Regex.Match(html,
+            """<(?<tag>div|section)\b[^>]*\bclass\s*=\s*["'][^"']*\bshow-more-less-html__markup\b[^"']*["'][^>]*>""",
+            RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        if (!container.Success) return null;
+        var start = container.Index + container.Length;
+        var depth = 1;
+        var tag = container.Groups["tag"].Value;
+        foreach (Match boundary in Regex.Matches(html[start..], $@"</?{tag}\b[^>]*>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)))
+        {
+            depth += boundary.Value.StartsWith("</", StringComparison.Ordinal) ? -1
+                : boundary.Value.EndsWith("/>", StringComparison.Ordinal) ? 0 : 1;
+            if (depth != 0) continue;
+            var text = PlainText(html.Substring(start, boundary.Index));
+            return text.Length >= 80 ? text : null;
+        }
+        return null;
+    }
+
     private static string? MetaDescription(string html)
     {
         var match = Regex.Match(html,
@@ -213,7 +240,9 @@ public sealed class CvEmployerWebSources(HttpClient http)
         }
         else if (value.ValueKind == JsonValueKind.Object)
         {
-            if (value.TryGetProperty("@type", out var type) && type.ValueKind == JsonValueKind.String && type.GetString() == "JobPosting")
+            if (value.TryGetProperty("@type", out var type) &&
+                (type.ValueKind == JsonValueKind.String && type.GetString() == "JobPosting"
+                || type.ValueKind == JsonValueKind.Array && type.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.String && item.GetString() == "JobPosting")))
                 yield return value;
             if (value.TryGetProperty("@graph", out var graph))
                 foreach (var job in FindJobPostings(graph)) yield return job;

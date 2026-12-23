@@ -93,12 +93,18 @@ window.addEventListener('pageshow', () => {
   cvForm.hidden = false;
 });
 
-$('#btn-reanalyze')?.addEventListener('click', () => {
+function openCvInputs(focusSelector = '#jobDescription') {
   $('#results').hidden = true;
   cvForm.hidden = false;
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  descriptionBox.focus({ preventScroll: true });
-});
+  ($(focusSelector, cvForm) || descriptionBox).focus({ preventScroll: true });
+}
+$('#btn-reanalyze')?.addEventListener('click', () => openCvInputs());
+$$('[data-cv-research-action]').forEach(button => button.addEventListener('click', () => openCvInputs('#companyName')));
+$$('[data-cv-company-tab]').forEach(button => button.addEventListener('click', () => {
+  const tab = $('#tab-company');
+  if (tab) { tab.click(); tab.focus(); }
+}));
 
 $('#results-tabs')?.addEventListener('keydown', event => {
   const tabs = $$('[role="tab"]', event.currentTarget);

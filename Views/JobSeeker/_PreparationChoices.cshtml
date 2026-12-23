@@ -7,15 +7,15 @@
 {
   <div class="preparation-choices" translate="no">
     <p class="preparation-choices__intro">@T("Your score is 50% or higher. Choose what suits you: continue training, find a job, or book an expert. Training remains available and is optional.", "نتيجتك ٥٠٪ أو أكثر. اختر ما يناسبك: متابعة التدريب، البحث عن عمل، أو حجز خبير. تبقى خطة التدريب متاحة واختيارية.")</p>
-    <a class="preparation-choices__option" href="@Url.Content($"~/Job%20seeker/ai-training-plan.html?interview={Model.InterviewId}")">
+    <a class="preparation-choices__option" href="@Url.Action("AiTrainingPlan", "JobSeeker", new { interview = Model.InterviewId })">
       <strong>@T("Continue training", "متابعة التدريب")</strong>
       <span>@T("Develop your skills with your personal AI plan.", "طوّر مهاراتك مع خطة التدريب الذكية الخاصة بك.")</span>
     </a>
-    <a class="preparation-choices__option" href="@Url.Content("~/Job%20seeker/find-jobs.html")">
+    <a class="preparation-choices__option" href="@Url.Action("FindJobs", "JobSeeker")">
       <strong>@T("Find a job", "البحث عن عمل")</strong>
       <span>@T("Explore suitable jobs and apply when you are ready.", "تصفّح الوظائف المناسبة وقدّم عندما تكون مستعدًا.")</span>
     </a>
-    <a class="preparation-choices__option" href="@Url.Content("~/Expert/find-experts.html")">
+    <a class="preparation-choices__option" href="@Url.Action("FindExperts", "Expert")">
       <strong>@T("Book an expert", "حجز خبير")</strong>
       <span>@T("Get personal guidance from an interview expert.", "احصل على توجيه شخصي من خبير مقابلات.")</span>
     </a>

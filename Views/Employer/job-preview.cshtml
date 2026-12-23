@@ -1,6 +1,6 @@
 @model Job
 @{ Layout="_EmployerLayout"; ViewData["Title"]="Job preview"; var company=(CompanyProfile)ViewData["CompanyProfile"]!; }
-<div class="page-head"><div class="page-head__title"><h1 class="h1">Candidate-facing preview</h1><p class="lead">Review how this job may appear to candidates before sharing it.</p></div><a class="btn btnOutline" href="create-edit-job.html?job=@Model.Id">Edit job</a></div>
+<div class="page-head"><div class="page-head__title"><p class="employer-page-kicker">SpeakUp / Job listings</p><h1 class="h1">Candidate-facing preview</h1><p class="lead">Review how this job may appear to candidates before sharing it.</p></div><a class="btn btnOutline" href="@Url.Action("CreateEditJob", "Employer")?job=@Model.Id">Edit job</a></div>
 <article class="panel form-panel"><span class="badge">@Model.StatusLabel</span><h1>@Model.Title</h1><p class="lead">@company.Name · @string.Join(" · ",new[]{Model.Location,Model.WorkplaceLabel,Model.EmploymentLabel,Model.ExperienceLevel}.Where(x=>!string.IsNullOrWhiteSpace(x)))</p>
 @if(!string.IsNullOrWhiteSpace(Model.SalaryRange)){<p><b>Compensation:</b> @Model.SalaryRange</p>}<hr><h2>About the role</h2><p style="white-space:pre-wrap">@Model.Description</p>
 @if(!string.IsNullOrWhiteSpace(Model.Requirements)){<h2>What we're looking for</h2><p style="white-space:pre-wrap">@Model.Requirements</p>}

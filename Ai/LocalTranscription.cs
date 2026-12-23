@@ -2,8 +2,10 @@ using System.Net.Http.Headers;
 using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using SpeakUp.Localization;
 
 namespace SpeakUp.Ai;
 
@@ -32,8 +34,10 @@ public sealed partial class LocalTranscription(HttpClient http, IConfiguration c
             var selectedModel = languageCode == "ar" && !preview && File.Exists(arabicModel) ? arabicModel! : model;
             if (!File.Exists(selectedModel)) return null;
             var transcript = await TranscribeFile(audio, languageCode, prompt, selectedModel, preview, token, deadline.Token);
-            if (transcript is null && selectedModel != model && File.Exists(model) && !deadline.IsCancellationRequested)
+            if (Finish(transcript) is { } accepted) return accepted;
+            if (selectedModel != model && File.Exists(model) && !deadline.IsCancellationRequested)
                 transcript = await TranscribeFile(audio, languageCode, prompt, model, preview, token, deadline.Token);
+            else return null;
             return Finish(transcript);
         }
 
@@ -62,12 +66,16 @@ public sealed partial class LocalTranscription(HttpClient http, IConfiguration c
 
         string? Finish(string? transcript)
         {
-            if (string.IsNullOrWhiteSpace(transcript)) return null;
+            if (!KeepsSpokenLanguage(transcript, languageCode)) return null;
             if (languageCode == "ar" && question is { Length: > 0 })
                 transcript = NormalizeSpokenTerms(transcript, question);
             return transcript[..Math.Min(transcript.Length, 12_000)];
         }
     }
+
+    public static bool KeepsSpokenLanguage([NotNullWhen(true)] string? transcript, string? language) =>
+        !string.IsNullOrWhiteSpace(transcript) &&
+        (!UiLanguage.IsArabic(language) || UiLanguage.HasArabicLetters(transcript));
 
     private async Task<string?> TranscribeFile(byte[] audio, string language, string? prompt, string selectedModel, bool preview,
         CancellationToken request, CancellationToken deadline)

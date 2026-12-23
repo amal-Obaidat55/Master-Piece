@@ -3,6 +3,7 @@
 <html lang="en">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Overview — Admin — SpeakUp </title>
@@ -14,7 +15,8 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
   <script>
     document.documentElement.classList.add('js');
     try {
@@ -28,47 +30,13 @@
   <div class="app">
     <aside class="sidebar">
       <div class="sidebar__top">
-        <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
             class="icon" aria-hidden="true">
             <use href="#i-x" />
           </svg></button>
       </div>
-      <nav class="side-nav" aria-label="Admin">
-        <a class="side-link" href="admin.html#overview" title="Overview"><svg class="icon" aria-hidden="true">
-            <use href="#i-chart" />
-          </svg><span class="side-label">Overview</span></a>
-        <a class="side-link" href="admin-users.html" title="Users"><svg class="icon" aria-hidden="true">
-            <use href="#i-users" />
-          </svg><span class="side-label">Users</span></a>
-        <a class="side-link" href="admin-interviews.html" title="Interviews"><svg class="icon" aria-hidden="true">
-            <use href="#i-mic" />
-          </svg><span class="side-label">Interviews</span></a>
-        <a class="side-link" href="admin-questions.html" title="Question bank"><svg class="icon" aria-hidden="true">
-            <use href="#i-book" />
-          </svg><span class="side-label">Question bank</span></a>
-        <a class="side-link is-active" href="admin-options.html" title="Interview options"><svg class="icon" aria-hidden="true">
-            <use href="#i-layers" />
-          </svg><span class="side-label">Interview options</span></a>
-        <a class="side-link" href="admin-score.html" title="Scoring criteria"><svg class="icon" aria-hidden="true">
-            <use href="#i-target" />
-          </svg><span class="side-label">Scoring criteria</span></a>
-        <a class="side-link" href="admin-schedules.html" title="Schedules"><svg class="icon" aria-hidden="true">
-            <use href="#i-calendar" />
-          </svg><span class="side-label">Schedules</span></a>
-        <a class="side-link" href="admin-cv.html" title="CVs and job descriptions"><svg class="icon"
-            aria-hidden="true">
-            <use href="#i-file" />
-          </svg><span class="side-label">CVs and job descriptions</span></a>
-        <a class="side-link" href="admin-content.html" title="Role pages & content"><svg class="icon" aria-hidden="true">
-            <use href="#i-megaphone" />
-          </svg><span class="side-label">Role pages & content</span></a>
-        <a class="side-link" href="admin-settings.html" title="Settings"><svg class="icon" aria-hidden="true">
-            <use href="#i-settings" />
-          </svg><span class="side-label">Settings</span></a>
-      </nav>
+      @await Html.PartialAsync("_AdminSidebarNav", "options")
       <div class="side-foot">
         <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
             <use href="#i-logout" />
@@ -81,10 +49,7 @@
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <span class="topbar__crumb">Admin · Overview</span>
         <div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -117,7 +82,7 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Users", "Admin")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Manage users</a>
             <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
@@ -127,10 +92,11 @@
         </div>
       </header>
       <main class="page" id="main">
+      @await Html.PartialAsync("_AdminIconSprite")
         <div data-view="options" hidden>
           <div class="page-head view-in">
             <div class="page-head__title">
-              <h1 class="h1">Interview options</h1>
+              <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-sliders"/></svg></span>Interview options</h1>
               <p class="lead">The practice interview choices job seekers see in Interview Setup.</p>
             </div>
           </div>
@@ -144,7 +110,7 @@
                   <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
                     type="button" data-kind="interview_type" data-open="modal-option" data-title="Add interview type"><svg class="icon"
                       aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add interview type</button>
                 </div>
               </div>
@@ -165,7 +131,7 @@
   <tr data-row data-id="@item.Id" data-kind="@item.Type" data-name="@item.Name" data-description="@item.Description"
       data-sort-order="@item.SortOrder" data-code="@item.Value" data-dir="@(item.Direction ?? "ltr")" data-active="@(item.Active ? "true" : "false")">
     <td data-label="Name">@item.Name</td><td data-label="Description"><span class="clamp">@item.Description</span></td><td data-label="Order" class="num">@item.SortOrder</td><td data-label="Shown"><span class="pill @(item.Active ? "pill--ok" : "")">@(item.Active ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -179,7 +145,7 @@
                 <div class="toolbar">
                   <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
                     type="button" data-kind="level" data-open="modal-option" data-title="Add level"><svg class="icon" aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add level</button>
                 </div>
               </div>
@@ -200,7 +166,7 @@
   <tr data-row data-id="@item.Id" data-kind="@item.Type" data-name="@item.Name" data-description="@item.Description"
       data-sort-order="@item.SortOrder" data-code="@item.Value" data-dir="@(item.Direction ?? "ltr")" data-active="@(item.Active ? "true" : "false")">
     <td data-label="Name">@item.Name</td><td data-label="Description"><span class="clamp">@item.Description</span></td><td data-label="Order" class="num">@item.SortOrder</td><td data-label="Shown"><span class="pill @(item.Active ? "pill--ok" : "")">@(item.Active ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -215,7 +181,7 @@
                   <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
                     type="button" data-kind="difficulty" data-open="modal-option" data-title="Add difficulty"><svg class="icon"
                       aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add difficulty</button>
                 </div>
               </div>
@@ -236,7 +202,7 @@
   <tr data-row data-id="@item.Id" data-kind="@item.Type" data-name="@item.Name" data-description="@item.Description"
       data-sort-order="@item.SortOrder" data-code="@item.Value" data-dir="@(item.Direction ?? "ltr")" data-active="@(item.Active ? "true" : "false")">
     <td data-label="Name">@item.Name</td><td data-label="Description"><span class="clamp">@item.Description</span></td><td data-label="Order" class="num">@item.SortOrder</td><td data-label="Shown"><span class="pill @(item.Active ? "pill--ok" : "")">@(item.Active ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -250,7 +216,7 @@
                 <div class="toolbar">
                   <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
                     type="button" data-kind="language" data-open="modal-lang" data-title="Add language"><svg class="icon" aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add language</button>
                 </div>
               </div>
@@ -274,7 +240,7 @@
       data-sort-order="@item.SortOrder" data-code="@item.Value" data-dir="@(item.Direction ?? "ltr")" data-active="@(item.Active ? "true" : "false")">
     <td data-label="Language">@item.Name</td><td data-label="Code"><code>@item.Value</code></td>
             <td data-label="Direction">@(item.Direction=="rtl" ? "RTL" : "LTR")</td><td data-label="Order" class="num">@item.SortOrder</td><td data-label="Shown"><span class="pill @(item.Active ? "pill--ok" : "")">@(item.Active ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-lang" data-edit data-title="Edit language" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-lang" data-edit data-title="Edit language" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -299,7 +265,7 @@
         <p class="muted">It will be removed. This can’t be undone.</p>
       </div>
       <div class="modal__foot"><button class="btn btnGhost" type="button" data-close>Cancel</button>
-        <form method="post" action="/Admin/remove-item" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="false"><button class="btn btn--danger" type="submit">Delete</button></form>
+        <form method="post" action="@Url.Action("RemoveItem", "Admin")" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="false"><button class="btn btn--danger" type="submit">Delete</button></form>
       </div>
     </div>
   </div>
@@ -312,11 +278,11 @@
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-option" method="post" action="/Admin/save-option">
+        <form class="form-grid" id="admin-option" method="post" action="@Url.Action("SaveOption", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"><input type="hidden" name="kind" value="interview_type"><input type="hidden" name="overview" value="false"> 
           <div class="field"><label class="field__label" for="f-name">Name</label><input class="input" id="f-name"
-              name="name" type="text" required maxlength="60"></div>
+              name="name" type="text" required maxlength="60"><span class="field__hint">Active interview types: General, Technical, Behavioral, Job Specific. AI and voice languages: English and Arabic.</span></div>
           <div class="field full"><label class="field__label" for="f-description">Description<span
                 class="opt">Optional</span></label><textarea class="textarea" id="f-description" name="description"
               rows="2"></textarea></div>
@@ -341,7 +307,7 @@
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-lang" method="post" action="/Admin/save-option">
+        <form class="form-grid" id="admin-lang" method="post" action="@Url.Action("SaveOption", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"><input type="hidden" name="kind" value="language"><input type="hidden" name="overview" value="false"> 
           <div class="field"><label class="field__label" for="f-name">Name</label><input class="input" id="f-name"
@@ -496,6 +462,7 @@
   </svg>
 
   @await Html.PartialAsync("_AccountSession")
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
   <script src="../js/main.js"></script>
   <script src="../js/admin.js"></script>
 </body>

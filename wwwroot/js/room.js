@@ -689,7 +689,7 @@ async function nextQuestion(skip) {
   doneBtn.disabled = true;
   const done = showAnswerLoading('Preparing your next question…');
   try {
-    const response = await fetch('/Job%20seeker/advance-practice', { method: 'POST', body: data });
+    const response = await fetch('/JobSeeker/AdvancePractice', { method: 'POST', body: data });
     if (!response.ok) throw new Error('Could not save answer');
     const next = await response.json();
     questionItems[current + 1].textContent = next.text;

@@ -11,12 +11,12 @@ namespace SpeakUp.Controllers;
 public partial class JobSeekerController
 {
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("save-profile")]
+    [HttpPost]
     public async Task<IActionResult> SaveProfile(SeekerProfile profile)
     {
         if (!ModelState.IsValid || profile.Name.Trim().Length < 2)
-            return Go("profile", "Check your name, email and profile details.");
-        if (!seeker.SaveProfile(UserId, profile)) return Go("profile", "This email is already in use.");
+            return Go(nameof(Profile), "Check your name, email and profile details.");
+        if (!seeker.SaveProfile(UserId, profile)) return Go(nameof(Profile), "This email is already in use.");
         if (User.Identity is ClaimsIdentity identity)
         {
             var auth = await HttpContext.AuthenticateAsync();
@@ -26,47 +26,47 @@ public partial class JobSeekerController
             updated.AddClaim(new Claim(ClaimTypes.Email, profile.Email.Trim()));
             await HttpContext.SignInAsync(new ClaimsPrincipal(updated), auth.Properties);
         }
-        return Go("profile", "Changes saved.");
+        return Go(nameof(Profile), "Changes saved.");
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("save-preferences")]
+    [HttpPost]
     public IActionResult SavePreferences(string theme, string? languageId, bool emailReminders, bool reportEmails, bool productEmails)
     {
         if (theme is not ("light" or "dark") ||
             (!string.IsNullOrEmpty(languageId) && !admin.Options().Any(x => x.Type == "language" && x.Active && x.Value == languageId)))
-            return Go("profile", "Check your theme and interview language.");
+            return Go(nameof(Profile), "Check your theme and interview language.");
         seeker.Preferences(UserId, theme, languageId ?? "", emailReminders, reportEmails, productEmails);
-        return Go("profile", "Preferences saved.");
+        return Go(nameof(Profile), "Preferences saved.");
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("change-password")]
+    [HttpPost]
     public IActionResult ChangePassword(string? currentPassword, string? newPassword, string? confirm)
     {
         var account = accounts.Find(UserId);
         if (account is null || currentPassword is null || currentPassword.Length > 128 ||
             newPassword is not { Length: >= 8 and <= 128 } || newPassword != confirm ||
             !accounts.MatchesPassword(account, currentPassword))
-            return Go("profile", "Check your current password and the new password confirmation.");
-        return Go("profile", accounts.ChangePassword(account, newPassword)
+            return Go(nameof(Profile), "Check your current password and the new password confirmation.");
+        return Go(nameof(Profile), accounts.ChangePassword(account, newPassword)
             ? "Password changed." : "The password changed already. Try again.");
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("delete-account")]
+    [HttpPost]
     public async Task<IActionResult> DeleteAccount(string? password)
     {
         var account = accounts.Find(UserId);
         if (account is null || password is not { Length: > 0 and <= 128 } || !accounts.MatchesPassword(account, password))
-            return Go("profile", "Enter your current password to delete the account.");
-        if (!seeker.DeleteAccount(UserId, account.PasswordHash)) return Go("profile", "The account could not be deleted.");
+            return Go(nameof(Profile), "Enter your current password to delete the account.");
+        if (!seeker.DeleteAccount(UserId, account.PasswordHash)) return Go(nameof(Profile), "The account could not be deleted.");
         await HttpContext.SignOutAsync();
         return LocalRedirect("/");
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpGet("export-profile")]
+    [HttpGet]
     public IActionResult ExportProfile()
     {
         var interviews = seeker.Interviews(UserId);
@@ -83,11 +83,11 @@ public partial class JobSeekerController
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("save-avatar")]
+    [HttpPost]
     [RequestSizeLimit(2_200_000)]
     public async Task<IActionResult> SaveAvatar(IFormFile? photo)
     {
-        if (photo is null || photo.Length is <= 0 or > 2_000_000) return Go("profile", "Choose an image up to 2 MB.");
+        if (photo is null || photo.Length is <= 0 or > 2_000_000) return Go(nameof(Profile), "Choose an image up to 2 MB.");
         var file = await ReadUpload(photo, photo.ContentType);
         bool valid = file.Type switch
         {
@@ -96,13 +96,13 @@ public partial class JobSeekerController
             "image/webp" => file.Content.Length >= 12 && file.Content.AsSpan().StartsWith("RIFF"u8) && file.Content.AsSpan(8).StartsWith("WEBP"u8),
             _ => false
         };
-        if (!valid) return Go("profile", "Choose a PNG, JPEG or WebP image.");
+        if (!valid) return Go(nameof(Profile), "Choose a PNG, JPEG or WebP image.");
         seeker.SaveAvatar(UserId, file);
-        return Go("profile", "Profile photo saved.");
+        return Go(nameof(Profile), "Profile photo saved.");
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpGet("avatar")]
+    [HttpGet]
     public IActionResult Avatar()
     {
         var file = seeker.Avatar(UserId);

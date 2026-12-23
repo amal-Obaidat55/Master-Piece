@@ -2,7 +2,7 @@ using Microsoft.Data.SqlClient;
 
 namespace SpeakUp.Models;
 
-public class ExpertStore(Database database)
+public partial class ExpertStore(Database database)
 {
     private const string ExpertSelect = """
         SELECT p.UserId, CONCAT(u.FirstName,' ',u.LastName),p.Headline,p.Organization,p.Location,p.YearsExperience,
@@ -113,6 +113,11 @@ public class ExpertStore(Database database)
                 AND Status IN ('booked','confirmed','completed','no_show') AND StartsAt<@until AND EndsAt>@from
             """,r=>new ExpertTimeSlot(Utc(r.GetDateTime(0)),Utc(r.GetDateTime(1))),("@expert",expert),("@from",from),("@until",until));
         var blocked=calendar.Blocks.Select(item=>item.Date).ToHashSet();
+        var published=Read(connection,transaction,"""
+            SELECT StartsAt,EndsAt,Title,Price,Currency,Description FROM dbo.ExpertPublishedSessions
+            WHERE ExpertUserId=@expert AND IsPublished=1 AND StartsAt>=@from AND EndsAt<=@until
+            """,r=>new ExpertTimeSlot(Utc(r.GetDateTime(0)),Utc(r.GetDateTime(1)),r.GetString(2),r.GetDecimal(3),r.GetString(4),Text(r,5)),
+            ("@expert",expert),("@from",from),("@until",until));
         var result=new List<ExpertTimeSlot>();
         foreach (var hours in calendar.Hours)
         {
@@ -128,15 +133,19 @@ public class ExpertStore(Database database)
                     if (zone.IsInvalidTime(start) || zone.IsAmbiguousTime(start)) continue;
                     var utc=TimeZoneInfo.ConvertTimeToUtc(start,zone);
                     var end=utc.AddMinutes(calendar.Duration);
-                    if (utc>=from && end<=until && !bookings.Any(b=>b.StartsUtc<end && b.EndsUtc>utc))
+                    if (utc>=from && end<=until && !bookings.Any(b=>b.StartsUtc<end && b.EndsUtc>utc)
+                        && !published.Any(s=>s.StartsUtc<end && s.EndsUtc>utc))
                         result.Add(new ExpertTimeSlot(utc,end));
                 }
             }
         }
+        result.AddRange(published.Where(s=>!bookings.Any(b=>b.StartsUtc<s.EndsUtc && b.EndsUtc>s.StartsUtc)
+            && !blocked.Contains(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(s.StartsUtc,ExpertDisplay.Zone(calendar.TimeZone))))));
         return result.Distinct().OrderBy(x=>x.StartsUtc).ToArray();
     }
 
-    public int? Book(int candidate,int expert,DateTime startsUtc,string focus,string? notes,decimal expectedPrice,int expectedMinutes,int days)
+    public int? Book(int candidate,int expert,DateTime startsUtc,string focus,string? notes,decimal expectedPrice,int expectedMinutes,int days,
+        string? expectedCurrency = null)
     {
         using var connection=database.Open();
         using var transaction=connection.BeginTransaction();
@@ -164,24 +173,27 @@ public class ExpertStore(Database database)
             return existing;
         }
         var profile=Find(connection,transaction,expert);
-        if (profile?.Price is not decimal price || price!=expectedPrice || profile.Duration!=expectedMinutes) return null;
+        if (profile is null) return null;
         var now=DateTime.UtcNow;
         var slot=Slots(connection,transaction,expert,now,now.AddDays(days)).FirstOrDefault(x=>x.StartsUtc==startsUtc);
         if (slot is null) return null;
+        if ((slot.Price ?? profile.Price) is not decimal price || price!=expectedPrice
+            || (int)(slot.EndsUtc-slot.StartsUtc).TotalMinutes!=expectedMinutes
+            || expectedCurrency is not null && expectedCurrency!=(slot.Currency ?? profile.Currency)) return null;
         using var command=Database.Command(connection,"""
             INSERT dbo.ExpertBookings (CandidateUserId,ExpertUserId,Title,StartsAt,EndsAt,CandidateNotes,Focus,Price,Currency)
             OUTPUT INSERTED.BookingId
-            SELECT @candidate,@expert,'Portfolio review',@starts,@ends,@notes,@focus,@price,@currency
+            SELECT @candidate,@expert,@title,@starts,@ends,@notes,@focus,@price,@currency
             WHERE NOT EXISTS (
                 SELECT 1 FROM dbo.ExpertBookings WHERE CandidateUserId=@candidate AND Status IN ('booked','confirmed')
                     AND StartsAt<@ends AND EndsAt>@starts
             );
             """,("@candidate",candidate),("@expert",expert),("@starts",slot.StartsUtc),("@ends",slot.EndsUtc),
-            ("@notes",notes),("@focus",focus),("@price",price),("@currency",profile.Currency));
+            ("@notes",notes),("@focus",focus),("@price",price),("@currency",slot.Currency ?? profile.Currency),("@title",slot.Title));
         command.Transaction=transaction;
         if (command.ExecuteScalar() is not int id) return null;
         Notify(connection,transaction,expert,"New coaching request","A job seeker requested a coaching session.",
-            $"/Expert/expert-session-details.html?session={id}");
+            $"/Expert/SessionDetails?session={id}");
         transaction.Commit();
         return id;
     }
@@ -208,7 +220,7 @@ public class ExpertStore(Database database)
         if (command.ExecuteScalar() is not int candidate) return false;
         if (action!="details")
             Notify(connection,transaction,candidate,"Coaching session updated",
-                $"Your coaching session was {status}.","/Job%20seeker/my-sessions.html");
+                $"Your coaching session was {status}.","/Coaching/Sessions");
         transaction.Commit();
         return true;
     }
@@ -226,7 +238,7 @@ public class ExpertStore(Database database)
         cancel.Transaction = transaction;
         if (cancel.ExecuteScalar() is not int expert) return false;
         Notify(connection, transaction, expert, "Coaching session cancelled", "The candidate cancelled a coaching session.",
-            $"/Expert/expert-session-details.html?session={booking}");
+            $"/Expert/SessionDetails?session={booking}");
         transaction.Commit();
         return true;
     }

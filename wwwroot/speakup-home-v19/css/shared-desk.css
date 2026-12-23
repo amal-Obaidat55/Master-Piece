@@ -140,3 +140,8 @@ body.signal-home > .platform-language { visibility: hidden; }
   .signal-home .siteHeader .siteNav, .signal-home .siteHearderActions .hide-sm { display: none; }
   .signal-home .siteHearderActions [data-action="mobileMenu"] { display: inline-grid; }
 }
+/* Compact props in the practice close-up when scroll motion is off. */
+.desk-sequence[data-desk-pin=false] .walkthrough-books {width:17%}
+.desk-sequence[data-desk-pin=false] .walkthrough-vase {width:15%}
+
+

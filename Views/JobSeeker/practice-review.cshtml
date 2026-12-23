@@ -2,6 +2,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Practice review — SpeakUp</title>
@@ -13,18 +14,18 @@
 <body>
   <main id="main">
     <dialog class="practice-review" id="practice-review" aria-labelledby="review-heading" aria-describedby="review-message">
-      <a class="practice-review__close" href="/Job%20seeker/history.html" aria-label="Back to interviews">×</a>
+      <a class="practice-review__close" href="@Url.Action("History", "JobSeeker")" aria-label="Back to interviews">×</a>
       <div class="practice-review__content stack">
         <h1 class="h1" id="review-heading">Your answers are saved</h1>
         <p>@Model.Interview.Title</p>
         <p id="review-message" role="status">@(TempData["PageMessage"] as string ?? "Your report is pending. Generate it using your saved answers.")</p>
         <div class="practice-review__actions row">
-          <form method="post" action="/Job%20seeker/retry-practice-review">
+          <form method="post" action="@Url.Action("RetryPracticeReview", "JobSeeker")">
             @Html.AntiForgeryToken()
             <input type="hidden" name="interview" value="@Model.Interview.Id">
             <button class="btn btnAccent" type="submit" autofocus>Generate report</button>
           </form>
-          <a class="btn btnOutline" href="/Job%20seeker/history.html">Back to interviews</a>
+          <a class="btn btnOutline" href="@Url.Action("History", "JobSeeker")">Back to interviews</a>
         </div>
       </div>
     </dialog>

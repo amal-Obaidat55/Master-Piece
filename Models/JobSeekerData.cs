@@ -31,7 +31,7 @@ public record PracticeRow(int Id, string Title, string Type, string Status, deci
 {
     public DateTime Date => Completed ?? Scheduled ?? Created;
     public bool CanOpen => Status == "in_progress" || Status == "scheduled" && (Scheduled is null || Scheduled <= DateTime.UtcNow);
-    public string Link => HasReport ? $"report.html?interview={Id}" : CanOpen ? $"interview-room.html?interview={Id}" : $"history.html#interview-{Id}";
+    public string Link => HasReport ? $"/JobSeeker/Report?interview={Id}" : CanOpen ? $"/JobSeeker/InterviewRoom?interview={Id}" : $"/JobSeeker/History#interview-{Id}";
 }
 
 public record PracticeRoom(PracticeRow Interview, PracticeSetup Settings, IReadOnlyList<PracticeQuestion> Questions,
@@ -98,12 +98,12 @@ public record CandidateJourney(bool HasCv, int? InterviewId, int TotalTasks, int
 
     public string NextPage => Step switch
     {
-        CandidateJourneyStep.Cv => "cv-analyzer.html",
-        CandidateJourneyStep.Interview when TrainingComplete && InterviewId is int interview => $"interview-setup.html?interview={interview}",
-        CandidateJourneyStep.Interview => "interview-setup.html",
-        CandidateJourneyStep.Apply => $"ai-training-plan.html?interview={InterviewId}",
-        _ when NextTaskId is int task => $"ai-training-plan.html?interview={InterviewId}#training-task-{task}",
-        _ => "ai-training-plan.html"
+        CandidateJourneyStep.Cv => "/JobSeeker/CvAnalyzer",
+        CandidateJourneyStep.Interview when TrainingComplete && InterviewId is int interview => $"/JobSeeker/InterviewSetup?interview={interview}",
+        CandidateJourneyStep.Interview => "/JobSeeker/InterviewSetup",
+        CandidateJourneyStep.Apply => $"/JobSeeker/AiTrainingPlan?interview={InterviewId}",
+        _ when NextTaskId is int task => $"/JobSeeker/AiTrainingPlan?interview={InterviewId}#training-task-{task}",
+        _ => "/JobSeeker/AiTrainingPlan"
     };
 
     public string NextAction => Step switch

@@ -12,12 +12,12 @@ public partial class JobSeekerController
     private const string CoachStreamType = "application/x-ndjson";
     private static readonly JsonSerializerOptions CoachStreamJson = new(JsonSerializerDefaults.Web);
     [Authorize(Roles = "job_seeker")]
-    [HttpGet("interview-coach.html")]
+    [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult InterviewCoachPage() => UserId > 0 ? PageView("interview-coach") : Challenge();
+    public IActionResult InterviewCoach() => UserId > 0 ? PageView("interview-coach") : Challenge();
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("interview-coach")]
+    [HttpPost]
     [RequestSizeLimit(200_000)]
     public async Task<IActionResult> AskInterviewCoach([FromBody] CoachRequest? request,
         [FromServices] CoachVideoSearch videoSearch, [FromServices] OfficialResourceService officialResources,

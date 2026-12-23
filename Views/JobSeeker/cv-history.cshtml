@@ -4,9 +4,9 @@
   ViewData["Title"] = "CV history";
 }
 
-<div class="page-head">
-  <div class="page-head__title"><h1 class="h1">CV history</h1></div>
-  <a class="btn btnOutline cv-page-action" href="cv-analyzer.html">Back to CV analyzer</a>
+<div class="page-head seeker-page-head">
+  <div class="page-head__title"><span class="seeker-page-head__label">SpeakUp / CV Workspace</span><h1 class="h1">CV history</h1></div>
+  <a class="btn btnOutline cv-page-action" href="@Url.Action("CvAnalyzer", "JobSeeker")">Back to CV analyzer</a>
 </div>
 
 <section class="panel" aria-labelledby="t-past">
@@ -16,7 +16,7 @@
     {
       var label = $"{item.Title ?? item.Resume} · {AdminText.Date(item.Created)}";
       <div class="cv-history-row">
-        <a class="list__item item" href="cv-analyzer.html?analysis=@item.Id">
+        <a class="list__item item" href="@Url.Action("CvAnalyzer", "JobSeeker")?analysis=@item.Id">
           <span class="item__main">
             <strong dir="auto">@item.Resume</strong>
             <span class="item__meta" dir="auto">@item.Title · @AdminText.Date(item.Created)</span>

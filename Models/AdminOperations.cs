@@ -11,7 +11,9 @@ public partial class AdminStore
                 AND ScheduledAt<DATEADD(day,1,CONVERT(date,@starts)))<@maximum
             """,("@user",candidate),("@title",title),("@type",type),("@starts",starts),("@duration",duration),("@maximum",maximumDaily))==1;
 
-    public List<AdminSchedule> Schedules() => Read("""
+    public List<AdminSchedule> Schedules()
+    {
+        var schedules = Read("""
         SELECT i.InterviewId,'interview',i.Title,CONCAT(u.FirstName,' ',u.LastName),'AI practice',
             i.ScheduledAt,DATEADD(minute,i.DurationMinutes,i.ScheduledAt),i.Status,CAST(NULL AS varchar(max))
         FROM dbo.InterviewSessions i JOIN dbo.Users u ON u.UserId=i.CandidateUserId WHERE i.ScheduledAt IS NOT NULL
@@ -19,9 +21,23 @@ public partial class AdminStore
         SELECT b.BookingId,'booking',b.Title,CONCAT(u.FirstName,' ',u.LastName),CONCAT(e.FirstName,' ',e.LastName),
             b.StartsAt,b.EndsAt,b.Status,b.CandidateNotes
         FROM dbo.ExpertBookings b JOIN dbo.Users u ON u.UserId=b.CandidateUserId JOIN dbo.Users e ON e.UserId=b.ExpertUserId
+        UNION ALL
+        SELECT h.HiringInterviewId,'hiring_interview',j.Title,CONCAT(u.FirstName,' ',u.LastName),h.Interviewer,
+            h.StartsAt,CAST(NULL AS datetime2),h.Status,h.Message
+        FROM dbo.HiringInterviews h JOIN dbo.JobApplications a ON a.ApplicationId=h.ApplicationId
+        JOIN dbo.Jobs j ON j.JobId=a.JobId JOIN dbo.Users u ON u.UserId=a.CandidateUserId
         ORDER BY 6 DESC,1 DESC
         """, r => new AdminSchedule(r.GetInt32(0),r.GetString(1),r.GetString(2),r.GetString(3).Trim(),
             r.GetString(4).Trim(),r.GetDateTime(5),Date(r,6),r.GetString(7),Text(r,8)));
+        if (Read("SELECT OBJECT_ID('dbo.ExpertPublishedSessions','U')", r => !r.IsDBNull(0)).Single())
+            schedules.AddRange(Read("""
+                SELECT s.SessionId,'published_session',s.Title,'Offer (not a booking)',CONCAT(e.FirstName,' ',e.LastName),
+                    s.StartsAt,s.EndsAt,CASE WHEN s.IsPublished=1 THEN 'published' ELSE 'draft' END,s.Description
+                FROM dbo.ExpertPublishedSessions s JOIN dbo.Users e ON e.UserId=s.ExpertUserId
+                """, r => new AdminSchedule(r.GetInt32(0),r.GetString(1),r.GetString(2),r.GetString(3).Trim(),
+                    r.GetString(4).Trim(),r.GetDateTime(5),Date(r,6),r.GetString(7),Text(r,8))));
+        return schedules.OrderByDescending(item => item.Date).ThenByDescending(item => item.Id).ToList();
+    }
 
     public bool CancelSchedule(string kind,int id)
     {
@@ -50,7 +66,8 @@ public partial class AdminStore
 
     public bool ReviewDocument(string kind,int id,string status) => Write(kind == "cv"
         ? "UPDATE dbo.Resumes SET ReviewStatus=@status WHERE ResumeId=@id"
-        : "UPDATE dbo.Jobs SET ReviewStatus=@status WHERE JobId=@id",("@id",id),("@status",status)) == 1;
+        : "UPDATE dbo.Jobs SET ReviewStatus=@status WHERE JobId=@id AND NOT (ReviewStatus='Flagged' AND @status='Pending')",
+        ("@id",id),("@status",status)) == 1;
 
     public bool DeleteResume(int id) => Write("""
         SET XACT_ABORT ON;
@@ -72,7 +89,7 @@ public partial class AdminStore
     public List<AdminNotification> Notifications(int user, int count) => Read("""
         SELECT TOP (@count) NotificationId,Title,Message,TargetUrl,IsRead,CreatedAt
         FROM dbo.Notifications WHERE UserId=@user ORDER BY CreatedAt DESC,NotificationId DESC
-        """,r => new AdminNotification(r.GetInt32(0),r.GetString(1),r.GetString(2),Text(r,3),
+        """,r => new AdminNotification(r.GetInt32(0),r.GetString(1),r.GetString(2),LegacyRoutes.SavedLink(Text(r,3)),
             r.GetBoolean(4),r.GetDateTime(5)),("@user",user),("@count",count));
 
     public void MarkRead(int user) => Write("UPDATE dbo.Notifications SET IsRead=1 WHERE UserId=@user AND IsRead=0",("@user",user));

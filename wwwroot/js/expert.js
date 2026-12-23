@@ -68,7 +68,7 @@
     const date = new Date(item.dataset.start);
     const day = key(date);
     if (!groups.has(day)) groups.set(day,[]);
-    groups.get(day).push({date,value:item.dataset.start});
+    groups.get(day).push({date,value:item.dataset.start,...item.dataset});
   });
   const today = new Date();
   const first = groups.values().next().value?.[0]?.date || today;
@@ -115,7 +115,7 @@
       button.type='button';
       button.className='time-slot';
       button.dataset.start=slot.value;
-      button.textContent=clock.format(slot.date);
+      button.textContent=clock.format(slot.date)+' · '+slot.title+' · '+slot.price;
       times.append(button);
     }
     if (!selectedDay) {
@@ -126,6 +126,10 @@
     }
     start.value='';
     next.disabled=true;
+    booking.querySelector('[data-selected-title]').textContent='Choose a session';
+    booking.querySelector('[data-selected-duration]').textContent='select a time';
+    booking.querySelector('[data-selected-price]').textContent='Select a session to see its price';
+    booking.querySelector('[data-selected-description]').textContent='';
   }
   booking.addEventListener('click',event => {
     const button=event.target.closest('button');
@@ -142,6 +146,12 @@
     }
     if(button.dataset.start) {
       start.value=button.dataset.start;
+      const slot=(groups.get(selectedDay) || []).find(item=>item.value===button.dataset.start);
+      if (!slot) return;
+      booking.querySelector('[data-selected-title]').textContent=slot.title;
+      booking.querySelector('[data-selected-duration]').textContent=slot.duration+' minutes';
+      booking.querySelector('[data-selected-price]').textContent=slot.price;
+      booking.querySelector('[data-selected-description]').textContent=slot.description || '';
       next.disabled=false;
       times.querySelectorAll('button').forEach(item => item.classList.toggle('selected',item===button));
     }

@@ -5,7 +5,7 @@ using SpeakUp.Models;
 
 namespace SpeakUp.Ai;
 
-public sealed class EmployerResearchService(OpenAiClient client, IMemoryCache cache)
+public sealed class EmployerResearchService(OpenAiClient client, IMemoryCache cache,EmployerInterviewResearch interviews)
 {
     public bool Enabled => client.Enabled;
     public sealed record InputError(string Field, string English, string Arabic);
@@ -76,9 +76,10 @@ public sealed class EmployerResearchService(OpenAiClient client, IMemoryCache ca
     public async Task<EmployerResearch?> Research(int user, EmployerResearchRequest request, CancellationToken token)
     {
         if (!Valid(request)) return null;
-        var key = (typeof(EmployerResearchService), user, JsonSerializer.Serialize(request));
+        var key = (typeof(EmployerResearchService), EmployerInterviewResearch.Version,user, JsonSerializer.Serialize(request));
         if (cache.TryGetValue<EmployerResearch>(key, out var saved)) return saved;
         var result = await client.ResearchEmployer(request, Schema, token);
+        if (result is not null) result=await interviews.Enrich(request,result,token);
         if (result is not null) cache.Set(key, result, TimeSpan.FromMinutes(30));
         return result;
     }

@@ -3,6 +3,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Interview Management — SpeakUp</title>
@@ -17,16 +18,14 @@
   <link rel="stylesheet" href="../css/employer.css">
   <link rel="stylesheet" href="../css/candidate-navigation.css">
   <script>document.documentElement.classList.add('js'); try { document.documentElement.dataset.theme = localStorage.getItem('hr_theme') || 'light' } catch (e) { }</script>
+  <link rel="stylesheet" href="/css/seeker-page-header.css?v=1">
 </head>
 
 <body data-shell="app" data-audience="candidate">
   <div class="app">
     <div class="app-main">
       <header class="topbar">
-        <a class="brand brand--mobile" href="index.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <span class="topbar__crumb">Interview Management</span>
         <div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -45,7 +44,7 @@
             <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small" type="button"
                 id="notif-read">Mark all read</button></div>
             <div class="notif__list">
-              <a class="notif__item is-unread" href="dashboard.html"><span>Welcome to SpeakUp ! Your demo workspace is
+              <a class="notif__item is-unread" href="@Url.Action("Dashboard", "JobSeeker")"><span>Welcome to SpeakUp ! Your demo workspace is
                   ready.</span><time class="small faint">Today</time></a>
             </div>
           </div>
@@ -60,22 +59,22 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="profile.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Profile", "JobSeeker")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="index.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
           </div>
         </div>
       </header>
       <main class="page page-in employer-page" id="main">
-        <div class="page-head">
-          <div class="page-head__title">
+        <div class="page-head seeker-page-head">
+          <div class="page-head__title"><span class="seeker-page-head__label">SpeakUp / Interview Management</span>
             <h1 class="h1">Interview Management</h1>
             <p class="lead">Review interview invitations from the employers you applied to.</p>
           </div>
-          <div class="page-head__actions"><a class="btn btnOutline" href="my-applications.html">My applications</a></div>
+          <div class="page-head__actions"><a class="btn btnOutline" href="@Url.Action("MyApplications", "JobSeeker")">My applications</a></div>
         </div>
         <div class="interview-summary">
           <div class="panel"><span>Upcoming</span><strong>@Model.Count(item => item.Status == "confirmed" && item.Starts > DateTime.UtcNow) interviews</strong></div>
@@ -99,7 +98,7 @@
                   <td><span class="badge @(item.Status == "confirmed" ? "badge-green" : "")">@(item.Status == "pending" && item.Starts <= DateTime.UtcNow ? "Expired" : item.StatusLabel)</span>
                     @if (item.Status == "pending" && item.Starts > DateTime.UtcNow)
                     {
-                      <form method="post" action="/Job%20seeker/respond-hiring-interview">
+                      <form method="post" action="@Url.Action("RespondHiringInterview", "JobSeeker")">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="interview" value="@item.Id">
                         <button class="link" name="status" value="confirmed" type="submit">Confirm</button>

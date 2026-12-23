@@ -40,17 +40,18 @@ public class Job
     public DateTime? Posted { get; set; }
     public string? Company { get; set; }
     public string Status { get; set; } = "draft";
+    public string? ReviewStatus { get; set; }
     public bool Saved { get; set; }
     public int? ApplicationId { get; set; }
     public bool Applied => ApplicationId.HasValue;
     public JobFit? Fit { get; set; }
     public int Applicants { get; set; }
     public int Views { get; set; }
-    public bool IsOpen => Status == "open" && (Deadline is null || Deadline.Value.Date >= DateTime.UtcNow.Date);
+    public bool IsOpen => Status == "open" && ReviewStatus != "Flagged" && (Deadline is null || Deadline.Value.Date >= DateTime.UtcNow.Date);
 
     public string StatusLabel => Status switch
     {
-        "open" => IsOpen ? "Published" : "Closed",
+        "open" => ReviewStatus == "Flagged" ? "Flagged for review" : IsOpen ? "Published" : "Closed",
         "paused" => "Paused",
         "closed" => "Closed",
         "removed" => "Removed",

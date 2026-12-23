@@ -1,0 +1,51 @@
+@model EmployerResearch?
+@{
+    var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
+    string T(string en,string ar) => arabic ? ar : en;
+    var questions = Model?.Questions.Where(q=>SpeakUp.Ai.EmployerInterviewResearch.IsInterviewQuestion(q.Question)).ToArray() ?? [];
+}
+<section class="cv-company__card cv-company__wide company-interview" data-company-topics hidden="@(Model?.Topics?.Length is not > 0)">
+    <h4>@T("Interview topics to prepare", "مواضيع للتحضير للمقابلة")</h4>
+    <ul class="company-interview__topics" data-company-list>
+        @foreach (var topic in Model?.Topics ?? [])
+        {
+            <li dir="auto"><strong>@topic.Title</strong><p>@topic.Focus</p>
+                @foreach (var number in (topic.SourceNumbers ?? []).Where(n=>n>0 && n<=Model!.Sources.Length).Distinct())
+                {
+                    var source=Model!.Sources[number-1];
+                    <a class="company-interview__citation" href="@source.Url" title="@source.Title" target="_blank" rel="noopener noreferrer">[@number] ↗</a>
+                }
+            </li>
+        }
+    </ul>
+</section>
+<section class="cv-company__card cv-company__wide company-interview" data-company-questions>
+    <h4>@T("Interview questions & candidate experiences", "أسئلة المقابلات وتجارب المتقدمين")</h4>
+    <p class="company-interview__hint">@T("Labels show whether a question is reported by public sources or suggested for practice. Multiple reports do not guarantee it will be asked.", "التصنيف يوضّح إن كان السؤال مذكورًا في مصادر عامة أو مقترحًا للتدريب. وروده في عدة مصادر لا يضمن طرحه في مقابلتك.")</p>
+    <ol class="cv-company__questions" data-company-list>
+        @foreach (var question in questions)
+        {
+            var numbers = (question.SourceNumbers ?? []).Where(n=>n>0 && n<=Model!.Sources.Length).Distinct().ToArray();
+            var kind = numbers.Length == 0 ? "predicted" : question.Evidence;
+            var label = kind == "recurring" ? T($"Reported in {numbers.Length} sources",$"مذكور في {numbers.Length} مصادر")
+                : kind == "reported" ? T("Reported question","سؤال مذكور في تجربة منشورة") : T("Suggested practice","مقترح للتدريب");
+            <li><span class="company-interview__badge" data-evidence="@kind">@label</span>
+                <strong dir="auto">@question.Question</strong><p dir="auto">@question.Rationale</p>
+                @foreach (var number in numbers)
+                {
+                    var source = Model!.Sources[number-1];
+                    <a class="company-interview__citation" href="@source.Url" title="@source.Title" target="_blank" rel="noopener noreferrer">[@number] ↗</a>
+                }
+            </li>
+        }
+    </ol>
+    <p class="company-interview__hint" data-company-questions-empty hidden="@(questions.Length > 0)">@T("Run company research to find interview reports and role-specific practice questions.", "أعد البحث عن الشركة لجلب تجارب المقابلات وأسئلة تدريبية مناسبة للدور.")</p>
+</section>
+<section class="cv-company__card cv-company__wide company-interview" data-company-search-links hidden="@(Model?.SearchLinks?.Length is not > 0)">
+    <h4>@T("Explore more interview experiences", "ابحث عن تجارب مقابلات إضافية")</h4>
+    <p class="company-interview__hint">@T("Searches use the company name and role. These links open search results, not verified evidence.", "البحث مخصص لاسم الشركة والدور. الروابط تفتح نتائج بحث وليست مصادر موثقة بحد ذاتها.")</p>
+    <ul class="company-interview__search" data-company-list>
+        @foreach (var link in Model?.SearchLinks ?? [])
+        { <li><a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Title ↗</a></li> }
+    </ul>
+</section>

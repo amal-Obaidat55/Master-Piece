@@ -27,6 +27,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const canPin = matchMedia('(min-height: 620px)');
   if (!stage || !set || !counter || parts.some(el=>!el)) return;
+
   const actor = sequence.querySelector('.desk-actor');
   const shots = ['rear-a','rear-b','rear-c','rear-standing','bend','seated'].map(key => {
     const img = new Image(); img.src=actorSpriteRoot+key+'.webp'; img.alt=''; img.style.opacity='0'; return img;
@@ -141,14 +142,22 @@
       put(shared,'book-opacity',parts[1].style.getPropertyValue('--part-alpha'));
       put(shared,'upper-opacity',parts[2].style.getPropertyValue('--part-alpha'));
       put(shared,'vase-opacity',parts[3].style.getPropertyValue('--part-alpha'));
-      const sideW=Math.min(w*.15,205), vaseW=Math.min(w*.081,109);
+      // Size the props against the same laptop as the camera closes in.
+      // Preserve the old tabletop contact line and horizontal centers.
+      const previousBookW=Math.min(w*.15,205), previousVaseW=Math.min(w*.081,109);
+      const deviceLeft=(w-targetW)*.5;
+      const sideSpace=w>=900?Math.max(w*.19,deviceLeft-25):w*.205;
+      const sideW=Math.min(targetW*.33,sideSpace,275), vaseW=Math.min(targetW*.25,w*.175,215);
+      const bookRatio=stacked.h/Math.max(1,stacked.w);
       const closeVaseH=vaseW*(vase.h/Math.max(1,vase.w));
       const floorVase=h-floor-targetHeight*.013;
-      const bookX=w*(w<650?.025:.079);
-      const closeBookY=h-floor-targetHeight*.10;
-      pos('book',stacked,{x:bookX,y:closeBookY,w:sideW,h:sideW*stacked.h/Math.max(1,stacked.w)});
+      const bookX=w<900?Math.max(5,w*(w<650?.025:.079)+(previousBookW-sideW)*.5):Math.max(12,deviceLeft-sideW-targetW*.07);
+      const bookH=sideW*bookRatio;
+      const closeBookY=h-floor-targetHeight*.10+(previousBookW-sideW)*bookRatio;
+      pos('book',stacked,{x:bookX,y:closeBookY,w:sideW,h:bookH});
       pos('upper',upper,{x:bookX+sideW*.176,y:closeBookY-sideW*.064,w:sideW*.706,h:sideW*.706*upper.h/Math.max(1,upper.w)});
-      pos('vase',vase,{x:w*(w<650?.885:.87),y:floorVase-closeVaseH,w:vaseW,h:closeVaseH});
+      const vaseX=w<900?Math.min(w-vaseW-5,w*(w<650?.885:.87)+(previousVaseW-vaseW)*.5):Math.min(w*.965-vaseW,deviceLeft+targetW*1.10);
+      pos('vase',vase,{x:vaseX,y:floorVase-closeVaseH,w:vaseW,h:closeVaseH});
       const frameAlpha=1-smooth(global,.557,.592);
       put(foreground,'foreground-alpha',f(frameAlpha));
       ['desk-actor-x','desk-bob','desk-person-alpha','seat-stretch'].forEach(k=>put(foreground,k,set.style.getPropertyValue('--'+k)));

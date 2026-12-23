@@ -1,4 +1,29 @@
 (() => {
+  function citations(parent, numbers, sources, add) {
+    [...new Set(numbers || [])].filter(n => Number.isInteger(n) && n > 0 && n <= sources.length).forEach(n => {
+      const source = sources[n - 1];
+      if (!URL.canParse(source.url) || new URL(source.url).protocol !== 'https:') return;
+      const link = add('a', `[${n}] ↗`, parent);
+      link.className = 'company-interview__citation'; link.href = source.url; link.title = source.title;
+      link.target = '_blank'; link.rel = 'noopener noreferrer';
+    });
+  }
+  function questionItem(question, list, research, t, add) {
+    const item = add('li', '', list); item.className = 'company-interview__question';
+    const numbers = [...new Set(question.sourceNumbers || [])].filter(n => Number.isInteger(n) && n > 0 && n <= research.sources.length);
+    const kind = question.evidence === 'recurring' && numbers.length > 1 ? 'recurring'
+      : ['reported', 'recurring'].includes(question.evidence) && numbers.length ? 'reported' : 'predicted';
+    const label = kind === 'recurring' ? t(`Reported in ${numbers.length} sources`, `مذكور في ${numbers.length} مصادر`)
+      : kind === 'reported' ? t('Reported question', 'سؤال مذكور في تجربة منشورة') : t('Suggested practice', 'مقترح للتدريب');
+    const badge = add('span', label, item); badge.className = 'company-interview__badge'; badge.dataset.evidence = kind;
+    add('strong', question.question, item).dir = 'auto'; add('p', question.rationale, item).dir = 'auto';
+    if (kind !== 'predicted') citations(item, numbers, research.sources, add);
+  }
+  function searchLink(link, list, add) {
+    if (!URL.canParse(link.url) || new URL(link.url).protocol !== 'https:') return;
+    const anchor = add('a', link.title + ' ↗', add('li', '', list));
+    anchor.href = link.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+  }
   function renderCvBrief(template, result, data, t, add) {
     const brief = template.content.cloneNode(true);
     const setText = (key, value) => {
@@ -41,11 +66,17 @@
     }
     brief.querySelector('[data-company-cv-hint]').hidden = data.cvChecked || !keywords.length;
     fill('tips', data.research.preparationTips, (tip, list) => { add('li', tip, list).dir = 'auto'; });
-    fill('questions', data.research.questions, (question, list) => {
-      const item = add('li', '', list);
-      add('strong', question.question, item).dir = 'auto';
-      add('p', question.rationale, item).dir = 'auto';
+    fill('topics', data.research.topics || [], (topic, list) => {
+      const item = add('li', '', list); item.dir = 'auto';
+      add('strong', topic.title, item); add('p', topic.focus, item);
+      citations(item, topic.sourceNumbers, data.research.sources, add);
     });
+    fill('questions', data.research.questions, (question, list) => {
+      questionItem(question, list, data.research, t, add);
+    });
+    brief.querySelector('[data-company-questions-empty]').hidden = data.research.questions.length > 0;
+    brief.querySelector('[data-company-questions]').hidden = false;
+    fill('search-links', data.research.searchLinks || [], (link, list) => searchLink(link, list, add));
     fill('sources', data.research.sources, (source, list) => {
       if (!URL.canParse(source.url) || new URL(source.url).protocol !== 'https:') return;
       const link = add('a', source.title, add('li', '', list));
@@ -80,7 +111,7 @@
       const version = ++requestVersion;
       button.disabled = true;
       result.hidden = true;
-      status.textContent = t('Researching the job and company…', 'جارٍ البحث عن الشركة والإعلان…');
+      status.textContent = t('Researching the company, public interview experiences and preparation topics…', 'جارٍ البحث عن الشركة وتجارب المقابلات المنشورة ومواضيع التحضير…');
       if (cvTemplate) status.dataset.state = 'loading';
       try {
         const body = new FormData();
@@ -116,9 +147,24 @@
           add('h4', t('Application & interview preparation', 'التحضير للتقديم والمقابلة'));
           const tips = add('ul', ''); tips.className = 'bullets';
           research.preparationTips.forEach(tip => add('li', tip, tips));
-          add('h4', t('Predicted practice questions', 'أسئلة تدريبية متوقعة'));
-          const questions = add('ol', '');
-          research.questions.forEach(q => { const li = add('li', '', questions); add('strong', q.question, li); add('p', q.rationale, li); });
+          if (research.topics?.length) {
+            add('h4', t('Interview topics to prepare', 'مواضيع للتحضير للمقابلة'));
+            const topics = add('ul', ''); topics.className = 'company-interview__topics';
+            research.topics.forEach(topic => {
+              const li = add('li', '', topics); add('strong', topic.title, li); add('p', topic.focus, li);
+              citations(li, topic.sourceNumbers, research.sources, add);
+            });
+          }
+          add('h4', t('Interview questions & candidate experiences', 'أسئلة المقابلات وتجارب المتقدمين'));
+          add('p', t('Reported questions link to published sources. Suggested practice questions are not confirmed company questions.',
+            'الأسئلة الموثقة مرتبطة بمصادر منشورة. أسئلة التدريب المقترحة ليست أسئلة مؤكدة من الشركة.')).className = 'company-interview__hint';
+          const questions = add('ol', ''); questions.className = 'cv-company__questions';
+          research.questions.forEach(q => questionItem(q, questions, research, t, add));
+          if (research.searchLinks?.length) {
+            add('h4', t('Explore more interview experiences', 'ابحث عن تجارب مقابلات إضافية'));
+            const links = add('ul', ''); links.className = 'company-interview__search';
+            research.searchLinks.forEach(link => searchLink(link, links, add));
+          }
           add('h4', t('Sources', 'المصادر'));
           const sources = add('ol', '');
           research.sources.forEach(source => {

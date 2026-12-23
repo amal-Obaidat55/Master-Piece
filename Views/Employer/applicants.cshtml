@@ -8,6 +8,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Applicants — SpeakUp</title>
@@ -19,58 +20,56 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/employer.css">
+  <link rel="stylesheet" href="~/css/employer.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
   <script>document.documentElement.classList.add('js'); try { document.documentElement.dataset.theme = localStorage.getItem('hr_theme') || 'light' } catch (e) { }</script>
 </head>
 
 <body data-shell="app" data-audience="employer">
   <div class="app">
     <aside class="sidebar">
-      <div class="sidebar__top"><a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp employer home"><svg
-            class="brandMark" aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button"
+      <div class="sidebar__top"><a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp employer home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button"
           data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true">
             <use href="#i-x" />
           </svg></button></div>
-      <nav class="side-nav" aria-label="Employer navigation"><a class="side-link" href="employer-dashboard.html"
+      <nav class="side-nav" aria-label="Employer navigation"><a class="side-link" href="@Url.Action("Dashboard", "Employer")"
           title="Dashboard"><svg class="icon" aria-hidden="true">
             <use href="#i-dashboard" />
-          </svg><span class="side-label">Dashboard</span></a><a class="side-link" href="company-profile.html"
+          </svg><span class="side-label">Dashboard</span></a><a class="side-link" href="@Url.Action("CompanyProfile", "Employer")"
           title="Company Profile"><svg class="icon" aria-hidden="true">
             <use href="#i-user" />
-          </svg><span class="side-label">Company Profile</span></a><a class="side-link" href="manage-jobs.html"
+          </svg><span class="side-label">Company Profile</span></a><a class="side-link" href="@Url.Action("ManageJobs", "Employer")"
           title="Manage Jobs"><svg class="icon" aria-hidden="true">
             <use href="#i-file" />
-          </svg><span class="side-label">Manage Jobs</span></a><a class="side-link" href="create-edit-job.html"
+          </svg><span class="side-label">Manage Jobs</span></a><a class="side-link" href="@Url.Action("CreateEditJob", "Employer")"
           title="Create / Edit Job"><svg class="icon" aria-hidden="true">
             <use href="#i-plus" />
           </svg><span class="side-label">Create / Edit Job</span></a><a class="side-link is-active"
-          href="applicants.html" title="Applicants" aria-current="page"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("Applicants", "Employer")" title="Applicants" aria-current="page"><svg class="icon" aria-hidden="true">
             <use href="#i-user" />
-          </svg><span class="side-label">Applicants</span></a><a class="side-link" href="ai-candidate-matching.html"
+          </svg><span class="side-label">Applicants</span></a><a class="side-link" href="@Url.Action("AiCandidateMatching", "Employer")"
           title="AI Candidate Matching"><svg class="icon" aria-hidden="true">
             <use href="#i-bolt" />
           </svg><span class="side-label">AI Candidate Matching</span></a><a class="side-link"
-          href="candidate-profile.html" title="Candidate Profile"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("CandidateProfile", "Employer")" title="Candidate Profile"><svg class="icon" aria-hidden="true">
             <use href="#i-check-circle" />
           </svg><span class="side-label">Candidate Profile</span></a><a class="side-link"
-          href="recruitment-pipeline.html?job=@jobId" title="Recruitment Pipeline"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("RecruitmentPipeline", "Employer")?job=@jobId" title="Recruitment Pipeline"><svg class="icon" aria-hidden="true">
             <use href="#i-target" />
           </svg><span class="side-label">Recruitment Pipeline</span></a><a class="side-link"
-          href="interview-management.html" title="Interview Management"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("InterviewManagement", "Employer")" title="Interview Management"><svg class="icon" aria-hidden="true">
             <use href="#i-calendar" />
           </svg><span class="side-label">Interview Management</span></a><a class="side-link"
-          href="employer-notifications.html" title="Notifications"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("Notifications", "Employer")" title="Notifications"><svg class="icon" aria-hidden="true">
             <use href="#i-bell" />
-          </svg><span class="side-label">Notifications</span></a><a class="side-link" href="employer-settings.html"
+          </svg><span class="side-label">Notifications</span></a><a class="side-link" href="@Url.Action("Settings", "Employer")"
           title="Settings"><svg class="icon" aria-hidden="true">
             <use href="#i-shield" />
           </svg><span class="side-label">Settings</span></a></nav>
-      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="create-edit-job.html"><svg class="icon"
+      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="@Url.Action("CreateEditJob", "Employer")"><svg class="icon"
             aria-hidden="true">
             <use href="#i-plus" />
-          </svg><span class="side-label">Post a job</span></a><a class="side-link" href="../Job seeker/index.html"><svg class="icon"
+          </svg><span class="side-label">Post a job</span></a><a class="side-link" href="@Url.Action("Index", "Home")"><svg class="icon"
             aria-hidden="true">
             <use href="#i-logout" />
           </svg><span class="side-label">Log out</span></a></div>
@@ -81,10 +80,7 @@
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <span class="topbar__crumb">Applicants</span>
         <div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -103,7 +99,7 @@
             <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small" type="button"
                 id="notif-read">Mark all read</button></div>
             <div class="notif__list">
-              <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your demo workspace is
+              <a class="notif__item is-unread" href="@Url.Action("Dashboard", "JobSeeker")"><span>Welcome to SpeakUp ! Your demo workspace is
                   ready.</span><time class="small faint">Today</time></a>
             </div>
           </div>
@@ -118,65 +114,88 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Profile", "JobSeeker")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
           </div>
         </div>
       </header>
-      <main class="page page-in employer-page" id="main">
+      <main class="page page-in employer-page applicants-directory-page" id="main">
         <div class="page-head">
           <div class="page-head__title">
+            <p class="employer-page-kicker">SpeakUp / Candidate directory</p>
             <h1 class="h1">Applicants</h1>
             <p class="lead">Review people who applied for your open roles.</p>
           </div>
-          <div class="page-head__actions"><a class="btn btnOutline" href="recruitment-pipeline.html?job=@jobId">Open pipeline</a>
+          <div class="page-head__actions"><a class="btn btnOutline" href="@Url.Action("RecruitmentPipeline", "Employer")?job=@jobId">Open pipeline</a>
           </div>
         </div>
-        <div class="job-toolbar panel"><label class="searchbox">⌕ <input data-search
-              placeholder="Search candidates"></label><select data-page-filter aria-label="Filter by job">
-            <option value="applicants.html">All jobs</option>
-            @foreach (var job in jobs)
-            {
-              <option value="applicants.html?job=@job.Id" selected="@(jobId == job.Id)">@job.Title</option>
-            }
-          </select><select data-app-status>
-            <option value="all">All statuses</option>
-            <option>New</option>
-            <option>In review</option>
-            <option>Interview</option><option>Offer</option><option>Hired</option><option>Rejected</option><option>Withdrawn</option>
-          </select></div>
-        <section class="panel employer-table-wrap">
-          <table class="employer-table" id="applicants-table">
-            <thead>
-              <tr>
-                <th>Candidate</th>
-                <th>Applied for</th>
-                <th>Match</th>
-                <th>Applied</th>
-                <th>Status</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @foreach (var application in Model)
+        <form class="panel applicants-directory" method="get" action="@Url.Action("AiCandidateMatching", "Employer")" aria-labelledby="applicant-results-title" data-applicants-compare>
+          <input type="hidden" name="job" data-applicants-compare-job>
+          <div class="applicants-directory__heading"><h2 id="applicant-results-title">@(jobId.HasValue ? "Applicants for this job" : "All applicants")</h2></div>
+          <div class="job-toolbar applicants-directory__filters">
+            <label class="searchbox"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" data-search placeholder="Search by name or role" aria-label="Search candidates"></label>
+            <select data-page-filter aria-label="Filter by job">
+              <option value="@Url.Action("Applicants", "Employer")">All jobs</option>
+              @foreach (var job in jobs)
               {
-                <tr data-status="@application.StatusLabel">
-                  <td><b>@application.Candidate</b><small>@application.Headline</small></td>
-                  <td>@application.Title</td>
-                  <td><span class="match-score">@(scores.GetValueOrDefault(application.Id) is decimal score ? $"{score:0.#}%" : "—")</span></td>
-                  <td>@application.Date.ToString("MMM dd, yyyy")</td>
-                  <td><span class="badge @(application.Status == "applied" ? "badge-green" : "")">@application.StatusLabel</span></td>
-                  <td><a class="link" href="candidate-profile.html?application=@application.Id">View profile</a></td>
-                </tr>
+                <option value="@Url.Action("Applicants", "Employer", new { job = job.Id })" selected="@(jobId == job.Id)">@job.Title</option>
               }
-              @if (Model.Count == 0) { <tr><td colspan="6">No applications yet.</td></tr> }
-            </tbody>
-          </table>
-        </section>
+            </select>
+            <select data-app-status aria-label="Filter by stage">
+              <option value="all">All stages</option>
+              @foreach (var status in new[] { "New", "In review", "Interview", "Offer", "Hired", "Rejected", "Withdrawn" }.Concat(Model.Select(row => row.StatusLabel)).Distinct())
+              { <option value="@status">@status</option> }
+            </select>
+          </div>
+          <div class="applicants-directory__list">
+            <div class="applicants-directory__scroll" role="region" tabindex="0" aria-label="Applicant list">
+              <table class="employer-table applicants-directory__table">
+                <thead><tr><th scope="col">Compare</th><th scope="col">Applicant</th><th scope="col">Job</th><th scope="col">Stage</th><th scope="col">Applied</th><th scope="col">Skills match</th><th scope="col">Actions</th></tr></thead>
+                <tbody>
+                @foreach (var application in Model)
+                {
+                  var initials = string.Concat((application.Candidate ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => part[..1])).ToUpperInvariant();
+                  var canCompare = application.Status is not ("rejected" or "withdrawn" or "hired");
+                  <tr data-status="@application.StatusLabel">
+                    <td>
+                      @if (canCompare)
+                      {
+                        <input type="checkbox" name="compare" value="@application.Id" data-applicant-job="@application.JobId" aria-label="Compare @application.Candidate" aria-describedby="applicants-compare-help">
+                      }
+                      else { <span class="small muted" title="Only active applications can be compared">N/A</span> }
+                    </td>
+                    <td><div class="applicants-directory__person"><span class="managed-job-card__icon" aria-hidden="true">@(initials.Length == 0 ? "-" : initials)</span><div><strong data-managed-job-search>@application.Candidate</strong>
+                      @if (!string.IsNullOrWhiteSpace(application.Headline)) { <div class="small muted" data-managed-job-search>@application.Headline</div> }
+                    </div></div></td>
+                    <td data-managed-job-search>@application.Title</td>
+                    <td><span class="badge @(application.Status == "applied" ? "badge-green" : "") @(application.StatusLabel == "Offer" ? "applicant-offer" : "")">@application.StatusLabel</span></td>
+                    <td>@application.Date.ToString("MMM dd, yyyy")</td>
+                    <td><strong>@(scores.GetValueOrDefault(application.Id) is decimal score ? $"{score:0.#}%" : "-")</strong></td>
+                    <td><div class="applicants-directory__row-actions">
+                      <a class="btn btnOutline" href="@Url.Action("CandidateProfile", "Employer", new { application = application.Id })">View profile</a>
+                      <a class="btn btnAccent" href="@Url.Action("AiCandidateMatching", "Employer", new { job = application.JobId })">Open role matching</a>
+                    </div></td>
+                  </tr>
+                }
+                <tr data-applicants-empty hidden="@(Model.Count > 0)"><td colspan="7">@(Model.Count == 0 ? "No applications yet." : "No applications match your filters.")</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="applicants-directory__footer">
+              <div><span class="small muted" data-applicant-count aria-live="polite">@Model.Count @(Model.Count == 1 ? "result" : "results")</span>
+              <p class="small muted" id="applicants-compare-help">Select 2 or 3 active applications for the same job.</p></div>
+              <div class="applicants-directory__selection">
+                <span class="small" data-applicants-selection aria-live="polite">0 selected</span>
+                <button type="button" class="btn btnOutline" data-applicants-clear hidden>Clear</button>
+                <button type="submit" class="btn btnAccent" data-applicants-submit disabled>Compare selected</button>
+              </div>
+            </div>
+          </div>
+        </form>
       </main>
     </div>
   </div>
@@ -276,8 +295,9 @@
   <div class="toast" data-toast hidden></div>
   @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
-  <script src="../js/employer.js"></script>
-  <script src="../js/navigation.js"></script>
+  <script src="../js/employer.js?v=applicant-cards-1"></script>
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
+  <script src="~/js/employer-applicants-compare.js" asp-append-version="true"></script>
 </body>
 
 </html>

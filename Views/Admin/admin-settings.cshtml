@@ -3,6 +3,7 @@
 <html lang="en">
 
 <head>
+    <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Settings — Admin — SpeakUp</title>
@@ -14,7 +15,9 @@
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/shell.css">
     <link rel="stylesheet" href="../css/app.css">
-    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin-platform-tabs.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
     <script>
         document.documentElement.classList.add('js');
         try {
@@ -30,53 +33,13 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
                         class="icon" aria-hidden="true">
                         <use href="#i-x" />
                     </svg></button>
             </div>
-            <nav class="side-nav" aria-label="Admin">
-                <a class="side-link" href="admin.html#overview" title="Overview"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-chart" />
-                    </svg><span class="side-label">Overview</span></a>
-                <a class="side-link" href="admin-users.html" title="Users"><svg class="icon" aria-hidden="true">
-                        <use href="#i-users" />
-                    </svg><span class="side-label">Users</span></a>
-                <a class="side-link" href="admin-interviews.html" title="Interviews"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-mic" />
-                    </svg><span class="side-label">Interviews</span></a>
-                <a class="side-link" href="admin-questions.html" title="Question bank"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-book" />
-                    </svg><span class="side-label">Question bank</span></a>
-                <a class="side-link" href="admin-options.html" title="Interview options"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-layers" />
-                    </svg><span class="side-label">Interview options</span></a>
-                <a class="side-link" href="admin-score.html" title="Scoring criteria"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-target" />
-                    </svg><span class="side-label">Scoring criteria</span></a>
-                <a class="side-link" href="admin-schedules.html" title="Schedules"><svg class="icon" aria-hidden="true">
-                        <use href="#i-calendar" />
-                    </svg><span class="side-label">Schedules</span></a>
-                <a class="side-link" href="admin-cv.html" title="CVs and job descriptions"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-file" />
-                    </svg><span class="side-label">CVs and job descriptions</span></a>
-                <a class="side-link" href="admin-content.html" title="Role pages & content"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-megaphone" />
-                    </svg><span class="side-label">Role pages & content</span></a>
-                <a class="side-link is-active" href="admin-settings.html" title="Settings"><svg class="icon" aria-hidden="true">
-                        <use href="#i-settings" />
-                    </svg><span class="side-label">Settings</span></a>
-            </nav>
+            @await Html.PartialAsync("_AdminSidebarNav", "settings")
             <div class="side-foot">
                 <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
@@ -89,10 +52,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
-                        aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand brand--mobile" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <span class="topbar__crumb">Admin · Settings</span>
                 <div class="topbar__spacer"></div>
                 <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -126,7 +86,7 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="@Url.Action("Users", "Admin")"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
                             </svg> Manage users</a>
                         <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
@@ -136,20 +96,29 @@
                 </div>
             </header>
 
-            <main class="page settings-platform" id="main">
+            <main class="page settings-platform platform-tabs-page" id="main">
+      @await Html.PartialAsync("_AdminIconSprite")
   <header class="settings-platform__hero">
     <div>
-      <h1 class="h1">Platform settings</h1>
+      <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-settings"/></svg></span>Platform settings</h1>
       <p class="lead">Manage access, interview defaults, and email delivery.</p>
     </div>
-    <nav aria-label="Settings sections">
-      <a href="#platform-access">Workspace settings</a>
-      <a href="#admin-email">Email delivery</a>
-      <a href="#admin-email-history">Email history</a>
-      <a href="admin-content.html">Page controls</a>
-      <a href="admin.html#settings">General settings</a>
-    </nav>
+    <div class="platform-tabs__links">
+      <a class="btn btnOutline" href="@Url.Action("SiteContent", "Admin")">Page controls</a>
+      <a class="btn btnOutline" href="@Url.Action("Dashboard", "Admin")#settings">General settings</a>
+    </div>
   </header>
+  <nav class="platform-tabs__nav" aria-label="Settings sections">
+      <a href="#platform-access" data-settings-tab="platform-access" id="settings-tab-platform-access"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-lock"/></svg><span>Workspace access</span></a>
+      <a href="#platform-interviews" data-settings-tab="platform-interviews" id="settings-tab-platform-interviews"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-sliders"/></svg><span>Interview &amp; appearance</span></a>
+    @if (ViewData["EmailSettings"] is EmailDeliverySettings)
+    {
+      <a href="#admin-email" data-settings-tab="admin-email" id="settings-tab-admin-email"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-mail"/></svg><span>Email delivery</span></a>
+      <a href="#admin-email-compose" data-settings-tab="admin-email-compose" id="settings-tab-admin-email-compose"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-send"/></svg><span>Send an email</span></a>
+      <a href="#admin-email-history" data-settings-tab="admin-email-history" id="settings-tab-admin-email-history"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-history"/></svg><span>Email history</span></a>
+    }
+  </nav>
+  <p class="platform-tabs__description" data-settings-description>Choose which features each workspace can access.</p>
   @await Html.PartialAsync("_PlatformSettings", Model)
   @if (ViewData["EmailSettings"] is EmailDeliverySettings emailSettings)
   {
@@ -286,7 +255,9 @@
         </svg>
 
         @await Html.PartialAsync("_AccountSession")
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
   <script src="../js/main.js"></script>
+  <script src="~/js/admin-platform-tabs.js" asp-append-version="true" defer></script>
   <script src="/js/admin-email.js" defer></script>
     </div>
 </body>

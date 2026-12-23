@@ -11,7 +11,7 @@ namespace SpeakUp.Controllers;
 public partial class JobSeekerController
 {
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("prepare-training-lesson")]
+    [HttpPost]
     public async Task<IActionResult> PrepareTrainingLesson([FromForm] int item, [FromServices] TrainingTutorService tutor,
         CancellationToken token)
     {
@@ -64,7 +64,7 @@ public partial class JobSeekerController
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("training-practice")]
+    [HttpPost]
     [RequestSizeLimit(4_300_000)]
     public async Task<IActionResult> TrainingPractice([FromForm] int item, [FromForm] string? sessionId,
         [FromForm] int round, [FromForm] string? answer, IFormFile? audio, [FromServices] TrainingTutorService tutor, CancellationToken token)

@@ -14,9 +14,10 @@ public partial class JobSeekerController
             application.Requirements + "\n\n" + application.Description;
         return combined[..Math.Min(limit, combined.Length)];
     }
-    private IActionResult ApplicationDetails(int? id)
+    [HttpGet, Authorize(Roles = "job_seeker")]
+    public IActionResult ApplicationDetails([FromQuery(Name = "application")] int? id)
     {
-        if (id is not int applicationId) return Go("my-applications");
+        if (id is not int applicationId) return Go(nameof(MyApplications));
         var application = jobs.CandidateApplicationDetails(UserId, applicationId);
         if (application is null) return NotFound();
         Response.Headers.CacheControl = "private, no-store";
@@ -27,7 +28,7 @@ public partial class JobSeekerController
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("save-application-preparation")]
+    [HttpPost]
     public async Task<IActionResult> SaveApplicationPreparation(int application, string? postingUrl, string? action,
         [FromServices] CvEmployerResearchService researchService)
     {
@@ -53,7 +54,7 @@ public partial class JobSeekerController
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("save-application-follow-up")]
+    [HttpPost]
     public IActionResult SaveApplicationFollowUp(int application, DateOnly? due, string? notes, string? action)
     {
         if (!ModelState.IsValid || application <= 0 || notes?.Length > 2000 || action is not ("save" or "complete"))
@@ -66,7 +67,7 @@ public partial class JobSeekerController
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpGet("application-resume")]
+    [HttpGet]
     public IActionResult ApplicationResume(int application)
     {
         var file = jobs.CandidateApplicationResume(UserId, application);

@@ -4,6 +4,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Overview — Admin — SpeakUp </title>
@@ -15,7 +16,9 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+  <link rel="stylesheet" href="~/css/admin-site-content.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
   <link rel="stylesheet" href="../css/admin-dashboard.css">
   <script>
     document.documentElement.classList.add('js');
@@ -30,48 +33,13 @@
   <div class="app">
     <aside class="sidebar">
       <div class="sidebar__top">
-        <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
             class="icon" aria-hidden="true">
             <use href="#i-x" />
           </svg></button>
       </div>
-      <nav class="side-nav" aria-label="Admin">
-        <a class="side-link is-active" href="admin.html#overview" title="Overview"><svg class="icon" aria-hidden="true">
-            <use href="#i-chart" />
-          </svg><span class="side-label">Overview</span></a>
-        <a class="side-link" href="admin-users.html" title="Users"><svg class="icon" aria-hidden="true">
-            <use href="#i-users" />
-          </svg><span class="side-label">Users</span></a>
-        <a class="side-link" href="admin-interviews.html" title="Interviews"><svg class="icon" aria-hidden="true">
-            <use href="#i-mic" />
-          </svg><span class="side-label">Interviews</span></a>
-        <a class="side-link" href="admin-questions.html" title="Question bank"><svg class="icon" aria-hidden="true">
-            <use href="#i-book" />
-          </svg><span class="side-label">Question bank</span></a>
-        <a class="side-link" href="admin-options.html" title="Interview options"><svg class="icon" aria-hidden="true">
-            <use href="#i-layers" />
-          </svg><span class="side-label">Interview options</span></a>
-        <a class="side-link" href="admin.html#criteria" title="Scoring criteria"><svg class="icon" aria-hidden="true">
-            <use href="#i-target" />
-          </svg><span class="side-label">Scoring criteria</span></a>
-        <a class="side-link" href="admin.html#schedules" title="Schedules"><svg class="icon" aria-hidden="true">
-            <use href="#i-calendar" />
-          </svg><span class="side-label">Schedules</span></a>
-        <a class="side-link" href="admin.html#cvs" title="CVs and job descriptions"><svg class="icon"
-            aria-hidden="true">
-            <use href="#i-file" />
-          </svg><span class="side-label">CVs and job descriptions</span></a>
-        <a class="side-link" href="admin.html#content" title="Site content"><svg class="icon" aria-hidden="true">
-            <use href="#i-megaphone" />
-          </svg><span class="side-label">Site content</span></a>
-        <a class="side-link" href="admin-content.html" title="Role page controls"><svg class="icon" aria-hidden="true"><use href="#i-users" /></svg><span class="side-label">Role page controls</span></a>
-                <a class="side-link" href="admin.html#settings" title="Settings"><svg class="icon" aria-hidden="true">
-            <use href="#i-settings" />
-          </svg><span class="side-label">Settings</span></a>
-      </nav>
+      @await Html.PartialAsync("_AdminSidebarNav", "overview")
       <div class="side-foot">
         <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
             <use href="#i-logout" />
@@ -84,10 +52,7 @@
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <span class="topbar__crumb">Admin · Overview</span>
         <div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -120,7 +85,7 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Users", "Admin")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Manage users</a>
             <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
@@ -131,19 +96,20 @@
       </header>
 
       <main class="page" id="main">
+      @await Html.PartialAsync("_AdminIconSprite")
         <div class="reports-dashboard" data-view="overview">
           @{
             var report = Model.Dashboard;
             var cards = new[] {
-              (Label:"Total interviews", Count:report.Count, Tone:"purple", Icon:"i-mic"),
-              (Label:"Completed", Count:report.Completed, Tone:"green", Icon:"i-check-circle"),
-              (Label:"Open interviews", Count:report.Open, Tone:"gold", Icon:"i-clock"),
-              (Label:"Closed without completion", Count:report.Closed, Tone:"red", Icon:"i-x")
+              (Label:"Total interviews", Count:report.Count, Tone:"purple", Icon:"admin-i-mic"),
+              (Label:"Completed", Count:report.Completed, Tone:"green", Icon:"admin-i-check-circle"),
+              (Label:"Open interviews", Count:report.Open, Tone:"gold", Icon:"admin-i-clock"),
+              (Label:"Closed without completion", Count:report.Closed, Tone:"red", Icon:"admin-i-x")
             };
             var shortcuts = new[] {
-              (Action:Model.QuickActions.First(action => action.Url == "admin-users.html"), Tone:"rose", Icon:"i-users"),
-              (Action:Model.QuickActions.First(action => action.Url == "admin-questions.html"), Tone:"purple", Icon:"i-book"),
-              (Action:Model.QuickActions.First(action => action.Url == "admin-cv.html"), Tone:"blue", Icon:"i-file")
+              (Action:Model.QuickActions.First(action => action.Url == Url.Action("Users", "Admin")), Tone:"rose", Icon:"admin-i-users"),
+              (Action:Model.QuickActions.First(action => action.Url == Url.Action("Questions", "Admin")), Tone:"purple", Icon:"admin-i-book"),
+              (Action:Model.QuickActions.First(action => action.Url == Url.Action("Cv", "Admin")), Tone:"blue", Icon:"admin-i-file")
             };
             var ranges = new[] { ("all","All dates"), ("30","Last 30 days"), ("90","Last 90 days"), ("180","Last 6 months") };
             var types = new[] { "general", "technical", "behavioral", "job_specific" };
@@ -169,11 +135,11 @@
 
           <header class="reports-heading view-in">
             <div>
-              <h1 class="h1">Overview</h1>
+              <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-overview"/></svg></span>Overview</h1>
               <p class="lead">Interview activity and workspace updates.</p>
             </div>
             <a class="reports-button reports-button--quiet" href="#report-filters">
-              <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg> Report filters
+              <svg class="icon" aria-hidden="true"><use href="#admin-i-filter" /></svg> Report filters
             </a>
           </header>
 
@@ -241,12 +207,12 @@
             <section class="reports-panel reports-feed" aria-labelledby="report-feed-title">
               <div class="reports-panel__head">
                 <div><h2 id="report-feed-title">Latest interviews</h2><p>@(hasFilters ? "From your filtered results." : "Recent interview activity.")</p></div>
-                <a class="reports-icon-link" href="admin-interviews.html" aria-label="Open interviews">↗</a>
+                <a class="reports-icon-link" href="@Url.Action("Interviews", "Admin")" aria-label="Open interviews"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-arrow-up-right"/></svg></a>
               </div>
               <ul class="reports-feed__list">
                 @foreach (var item in report.Recent)
                 {
-                  var destination = item.HasReport ? Url.Action("InterviewReport", "Admin", new { interview = item.Id }) : $"admin-interviews.html?q={Uri.EscapeDataString(item.Title)}";
+                  var destination = item.HasReport ? Url.Action("InterviewReport", "Admin", new { interview = item.Id }) : $"/Admin/Interviews?q={Uri.EscapeDataString(item.Title)}";
                   <li><a href="@destination">
                     <span class="reports-avatar" aria-hidden="true">@Initials(item.Candidate)</span>
                     <span class="reports-feed__copy"><strong>@item.Title</strong><small>@item.Candidate · @AdminText.Date(item.Created,"MMM d")</small></span>
@@ -288,7 +254,7 @@
             </section>
 
             <section class="reports-panel reports-registrations" aria-labelledby="report-registration-title">
-              <div class="reports-panel__head"><h2 id="report-registration-title">Latest registrations</h2><a class="reports-icon-link" href="admin-users.html" aria-label="Open users">↗</a></div>
+              <div class="reports-panel__head"><h2 id="report-registration-title">Latest registrations</h2><a class="reports-icon-link" href="@Url.Action("Users", "Admin")" aria-label="Open users"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-arrow-up-right"/></svg></a></div>
               <ul>
                 @foreach (var person in Model.Overview.Newest.Take(4))
                 {
@@ -310,12 +276,12 @@
             <div class="reports-panel__head">
               <h2 id="report-table-title">Interview details</h2>
               <div class="reports-actions">
-                <button class="reports-button reports-button--quiet" type="button" data-print>Print / PDF</button>
-                <a class="reports-button reports-button--quiet" href="@Link("/Admin/export-dashboard")">Export CSV</a>
+                <button class="reports-button reports-button--quiet" type="button" data-print><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-print"/></svg> Print / PDF</button>
+                <a class="reports-button reports-button--quiet" href="@Link("/Admin/ExportDashboard")">Export CSV</a>
               </div>
             </div>
 
-            <form id="report-filters" class="reports-filters" method="get" action="/Admin/admin.html" aria-label="Filter interview reports">
+            <form id="report-filters" class="reports-filters" method="get" action="@Url.Action("Dashboard", "Admin")" aria-label="Filter interview reports">
               <label class="field"><span class="field__label">Date range</span><select class="select" name="range">
                 @foreach (var option in ranges) { <option value="@option.Item1" selected="@(report.Range == option.Item1)">@option.Item2</option> }
               </select></label>
@@ -327,9 +293,9 @@
                 <option value="">All statuses</option>
                 @foreach (var status in statuses) { <option value="@status" selected="@(report.Status == status)">@AdminText.Label(status)</option> }
               </select></label>
-              <label class="field reports-search"><span class="field__label">Search</span><span class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg><input class="input" type="search" name="q" value="@report.Search" placeholder="Interview, candidate, or ID"></span></label>
-              <button class="reports-button reports-button--primary" type="submit">Apply filters</button>
-              @if (hasFilters) { <a class="reports-clear" href="/Admin/admin.html">Clear filters</a> }
+              <label class="field reports-search"><span class="field__label">Search</span><span class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#admin-i-search" /></svg><input class="input" type="search" name="q" value="@report.Search" placeholder="Interview, candidate, or ID"></span></label>
+              <button class="reports-button reports-button--primary" type="submit"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-filter"/></svg> Apply filters</button>
+              @if (hasFilters) { <a class="reports-clear" href="@Url.Action("Dashboard", "Admin")">Clear filters</a> }
             </form>
 
             <div class="reports-table-wrap"><table class="reports-table">
@@ -342,7 +308,7 @@
                     <td><span class="pill @AdminText.Style(item.Status)">@AdminText.Label(item.Status)</span></td><td class="tnum">@(item.Score?.ToString("0.##") ?? "—")</td>
                     <td>
                       @if (item.HasReport) { <a class="reports-button reports-button--quiet" href="@Url.Action("InterviewReport", "Admin", new { interview = item.Id })">View report</a> }
-                      else { <a class="reports-button reports-button--quiet" href="admin-interviews.html?q=@Uri.EscapeDataString(item.Title)">View interview</a> }
+                      else { <a class="reports-button reports-button--quiet" href="@Url.Action("Interviews", "Admin")?q=@Uri.EscapeDataString(item.Title)">View interview</a> }
                     </td></tr>
                 }
                 @if (report.Count == 0) { <tr><td colspan="7">No interviews match these filters.</td></tr> }
@@ -353,9 +319,9 @@
               @if (report.Pages > 1)
               {
                 <nav class="reports-actions" aria-label="Interview table pages">
-                  @if (report.Page > 1) { <a class="reports-button reports-button--quiet" href="@Link("/Admin/admin.html",report.Page-1)">Previous</a> }
+                  @if (report.Page > 1) { <a class="reports-button reports-button--quiet" href="@Link("/Admin/Dashboard",report.Page-1)">Previous</a> }
                   <span>Page @report.Page of @report.Pages</span>
-                  @if (report.Page < report.Pages) { <a class="reports-button reports-button--quiet" href="@Link("/Admin/admin.html",report.Page+1)">Next</a> }
+                  @if (report.Page < report.Pages) { <a class="reports-button reports-button--quiet" href="@Link("/Admin/Dashboard",report.Page+1)">Next</a> }
                 </nav>
               }
             </div>
@@ -377,7 +343,7 @@
         <div data-view="options" hidden>
           <div class="page-head view-in">
             <div class="page-head__title">
-              <h1 class="h1">Interview options</h1>
+              <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-sliders"/></svg></span>Interview options</h1>
               <p class="lead">The practice interview choices job seekers see in Interview Setup.</p>
             </div>
           </div>
@@ -391,7 +357,7 @@
                   <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
                     type="button" data-kind="interview_type" data-open="modal-option" data-title="Add interview type"><svg class="icon"
                       aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add interview type</button>
                 </div>
               </div>
@@ -412,7 +378,7 @@
   <tr data-row data-id="@item.Id" data-kind="@item.Type" data-name="@item.Name" data-description="@item.Description"
       data-sort-order="@item.SortOrder" data-code="@item.Value" data-dir="@(item.Direction ?? "ltr")" data-active="@(item.Active ? "true" : "false")">
     <td data-label="Name">@item.Name</td><td data-label="Description"><span class="clamp">@item.Description</span></td><td data-label="Order" class="num">@item.SortOrder</td><td data-label="Shown"><span class="pill @(item.Active ? "pill--ok" : "")">@(item.Active ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -426,7 +392,7 @@
                 <div class="toolbar">
                   <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
                     type="button" data-kind="level" data-open="modal-option" data-title="Add level"><svg class="icon" aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add level</button>
                 </div>
               </div>
@@ -447,7 +413,7 @@
   <tr data-row data-id="@item.Id" data-kind="@item.Type" data-name="@item.Name" data-description="@item.Description"
       data-sort-order="@item.SortOrder" data-code="@item.Value" data-dir="@(item.Direction ?? "ltr")" data-active="@(item.Active ? "true" : "false")">
     <td data-label="Name">@item.Name</td><td data-label="Description"><span class="clamp">@item.Description</span></td><td data-label="Order" class="num">@item.SortOrder</td><td data-label="Shown"><span class="pill @(item.Active ? "pill--ok" : "")">@(item.Active ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -462,7 +428,7 @@
                   <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
                     type="button" data-kind="difficulty" data-open="modal-option" data-title="Add difficulty"><svg class="icon"
                       aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add difficulty</button>
                 </div>
               </div>
@@ -483,7 +449,7 @@
   <tr data-row data-id="@item.Id" data-kind="@item.Type" data-name="@item.Name" data-description="@item.Description"
       data-sort-order="@item.SortOrder" data-code="@item.Value" data-dir="@(item.Direction ?? "ltr")" data-active="@(item.Active ? "true" : "false")">
     <td data-label="Name">@item.Name</td><td data-label="Description"><span class="clamp">@item.Description</span></td><td data-label="Order" class="num">@item.SortOrder</td><td data-label="Shown"><span class="pill @(item.Active ? "pill--ok" : "")">@(item.Active ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-option" data-edit data-title="Edit item" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -497,7 +463,7 @@
                 <div class="toolbar">
                   <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
                     type="button" data-kind="language" data-open="modal-lang" data-title="Add language"><svg class="icon" aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add language</button>
                 </div>
               </div>
@@ -521,7 +487,7 @@
       data-sort-order="@item.SortOrder" data-code="@item.Value" data-dir="@(item.Direction ?? "ltr")" data-active="@(item.Active ? "true" : "false")">
     <td data-label="Language">@item.Name</td><td data-label="Code"><code>@item.Value</code></td>
             <td data-label="Direction">@(item.Direction=="rtl" ? "RTL" : "LTR")</td><td data-label="Order" class="num">@item.SortOrder</td><td data-label="Shown"><span class="pill @(item.Active ? "pill--ok" : "")">@(item.Active ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-lang" data-edit data-title="Edit language" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-lang" data-edit data-title="Edit language" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="option" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -533,7 +499,7 @@
         <div data-view="criteria" hidden>
           <div class="page-head view-in">
             <div class="page-head__title">
-              <h1 class="h1">Scoring criteria</h1>
+              <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-target"/></svg></span>Scoring criteria</h1>
               <p class="lead">The skills the AI scores in every report.</p>
             </div>
           </div>
@@ -543,7 +509,7 @@
                 <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
                   type="button" data-open="modal-criterion" data-title="Add criterion"><svg class="icon"
                     aria-hidden="true">
-                    <use href="#i-plus" />
+                    <use href="#admin-i-plus" />
                   </svg> Add criterion</button>
               </div>
             </div>
@@ -566,7 +532,7 @@
     <td data-label="Skill">@item.Name</td><td data-label="What the AI looks for"><span class="clamp">@item.Description</span></td>
     <td data-label="Weight" class="num">@item.Weight.ToString("0.##")</td>
     <td data-label="Scored"><span class="pill @(item.Active ? "pill--ok" : "")">@(item.Active ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-criterion" data-edit data-title="Edit criterion" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="criterion" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-criterion" data-edit data-title="Edit criterion" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="criterion" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -577,7 +543,7 @@
         <div data-view="schedules" hidden>
           <div class="page-head view-in">
             <div class="page-head__title">
-              <h1 class="h1">Schedules</h1>
+              <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-calendar"/></svg></span>Schedules</h1>
               <p class="lead">Job-seeker practice interviews scheduled for later.</p>
             </div>
           </div>
@@ -586,7 +552,7 @@
               <div class="toolbar">
                 <form class="filters" role="search" novalidate>
                   <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                      <use href="#i-search" />
+                      <use href="#admin-i-search" />
                     </svg><input class="input" type="search" name="q" placeholder="Search"
                       aria-label="Search Schedules"></div><select class="select" aria-label="All statuses" data-filter="status">
                     <option value="">All statuses</option>
@@ -605,7 +571,7 @@
                 {
                   <tr data-row data-status="@item.Status"><td data-label="Session">@item.Title</td><td data-label="Participant">@item.Participant</td>
                     <td data-label="Date &amp; time">@AdminText.Date(item.Date,"MMM d · h:mm tt")</td><td data-label="Status"><span class="pill @AdminText.Style(item.Status)">@AdminText.Label(item.Status)</span></td>
-                    <td data-label="Actions"><form method="post" action="/Admin/cancel-schedule">@Html.AntiForgeryToken()
+                    <td data-label="Actions"><form method="post" action="@Url.Action("CancelSchedule", "Admin")">@Html.AntiForgeryToken()
                       <input type="hidden" name="id" value="@item.Id"><input type="hidden" name="kind" value="interview"><input type="hidden" name="overview" value="true">
                       <button class="btn btnOutline btn--sm" type="submit" disabled="@(item.Status!="scheduled")">Cancel</button>
                     </form></td>
@@ -617,7 +583,7 @@
               {
               <div class="empty">
                 <div class="empty__icon"><svg class="icon" aria-hidden="true">
-                    <use href="#i-info" />
+                    <use href="#admin-i-info" />
                   </svg></div>
                 <div class="empty__title">Nothing scheduled</div>
                 <p class="empty__text">Scheduled job-seeker practice interviews appear here.</p>
@@ -629,7 +595,7 @@
         <div data-view="cvs" hidden>
           <div class="page-head view-in">
             <div class="page-head__title">
-              <h1 class="h1">CVs and job descriptions</h1>
+              <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-file"/></svg></span>CVs and job descriptions</h1>
               <p class="lead">Uploaded CVs and the job descriptions offered in the CV analyzer.</p>
             </div>
           </div>
@@ -641,7 +607,7 @@
                 <div class="toolbar">
                   <form class="filters" role="search" novalidate>
                     <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                        <use href="#i-search" />
+                        <use href="#admin-i-search" />
                       </svg><input class="input" type="search" name="q" placeholder="Search" aria-label="Search CVs">
                     </div>
                   </form>
@@ -665,7 +631,7 @@
   <tr data-row data-id="@item.Id"><td data-label="File"><span class="clamp">@item.Title</span></td>
     <td data-label="User">@item.Owner</td><td data-label="Analyses" class="num">@counts.GetValueOrDefault(item.Id)</td>
     <td data-label="Size">—</td><td data-label="Uploaded">@AdminText.Date(item.Uploaded)</td>
-    <td data-label="Actions"><div class="actions"><a class="btn btnGhost btn--sm" href="/Admin/document?id=@item.Id">Download</a><button class="iconBtn" type="button" data-open="modal-delete" data-record="resume" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><a class="btn btnGhost btn--sm" href="@Url.Action("DownloadDocument", "Admin")?id=@item.Id"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-download"/></svg> Download</a><button class="iconBtn" type="button" data-open="modal-delete" data-record="resume" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -679,12 +645,12 @@
                 <div class="toolbar">
                   <form class="filters" role="search" novalidate>
                     <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                        <use href="#i-search" />
+                        <use href="#admin-i-search" />
                       </svg><input class="input" type="search" name="q" placeholder="Search"
                         aria-label="Search Job descriptions"></div>
                   </form><button class="btn btnAccent btn--sm" type="button" data-open="modal-jd"
                     data-title="Add job description"><svg class="icon" aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add job description</button>
                 </div>
               </div>
@@ -705,7 +671,7 @@
   <tr data-row data-id="@item.Id" data-title="@item.Title" data-body="@item.Body" data-active="@(item.Published ? "true" : "false")">
     <td data-label="Title">@item.Title</td><td data-label="Available to">Everyone</td><td data-label="Text"><span class="clamp">@item.Body</span></td>
     <td data-label="Shown"><span class="pill @(item.Published ? "pill--ok" : "")">@(item.Published ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-jd" data-edit data-title="Edit job description" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="job_description" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
+    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-jd" data-edit data-title="Edit job description" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="job_description" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div></td>
   </tr>
 }
 </tbody>
@@ -714,86 +680,80 @@
             </section>
           </div>
         </div>
-        <div data-view="content" hidden>
+        <div data-view="content" class="site-content-directory" hidden>
           <div class="page-head view-in">
             <div class="page-head__title">
-              <h1 class="h1">Site content</h1>
+              <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-content"/></svg></span>Site content</h1>
               <p class="lead">FAQ entries, announcement banners and notifications.</p>
             </div>
           </div>
-          <nav class="admin-tabs" aria-label="Site content"><a href="#content/faq">FAQ</a><a
-              href="#content/announcements">Announcements</a><a href="#content/broadcast">Send notification</a></nav>
+          <nav class="admin-tabs site-content-tabs" aria-label="Site content">
+            <a href="#content/faq"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v14H10l-6 4z"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 2h.01"/></svg> FAQ</a>
+            <a href="#content/announcements"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-megaphone"/></svg> Announcements</a>
+            <a href="#content/broadcast"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-send"/></svg> Send notification</a>
+          </nav>
           <div data-sub="faq">
-            <section class="panel view-in" aria-label="FAQ">
-              <div class="panel__head">
-                <div class="toolbar">
-                  <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
+            <section class="panel site-content-panel" aria-label="FAQ">
+              <div class="panel__head site-content-panel__head">
+                <div><h2 class="h3">Frequently asked questions</h2><p class="small muted">Manage the questions and answers shown to your users.</p></div>
+                <button class="btn btnAccent btn--sm"
                     type="button" data-open="modal-faq" data-title="Add question"><svg class="icon" aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add question</button>
-                </div>
               </div>
-              <div class="panel__body panel__body--flush table-wrap">
-                <table class="table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Question</th>
-                      <th scope="col">Answer</th>
-                      <th scope="col" class="num">Order</th>
-                      <th scope="col">Shown</th>
-                      <th scope="col"><span class="sr-only">Actions</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-@foreach (var item in Model.Content.Where(x => x.Key.StartsWith("faq:")))
-{
-  <tr data-row data-id="@item.Id" data-title="@item.Title" data-body="@item.Body" data-sort-order="@item.Order" data-active="@(item.Published ? "true" : "false")">
-    <td data-label="Question">@item.Title</td><td data-label="Answer"><span class="clamp">@item.Body</span></td>
-    <td data-label="Order" class="num">@item.Order</td>
-    <td data-label="Shown"><span class="pill @(item.Published ? "pill--ok" : "")">@(item.Published ? "Yes" : "No")</span></td>
-    <td data-label="Actions"><div class="actions"><button class="iconBtn" type="button" data-open="modal-faq" data-edit data-title="Edit question" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="faq" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></div></td>
-  </tr>
-}
-</tbody>
-                </table>
+              <div class="panel__body site-faq-list">
+                @foreach (var item in Model.Content.Where(x => x.Key.StartsWith("faq:")))
+                {
+                  <article class="site-faq-card" data-row data-id="@item.Id" data-title="@item.Title" data-body="@item.Body" data-sort-order="@item.Order" data-active="@(item.Published ? "true" : "false")">
+                    <div class="site-faq-card__question">
+                      <span class="site-faq-card__mark" aria-hidden="true">?</span>
+                      <div><h3 dir="auto">@item.Title</h3><p dir="auto">@item.Body</p></div>
+                    </div>
+                    <div class="site-faq-card__meta">
+                      <div class="site-faq-card__order"><span>Order</span><strong>@item.Order</strong></div>
+                      <span class="pill @(item.Published ? "pill--ok" : "")">@(item.Published ? "Shown" : "Hidden")</span>
+                      <div class="actions"><button class="iconBtn" type="button" data-open="modal-faq" data-edit data-title="Edit question" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="faq" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></div>
+                    </div>
+                  </article>
+                }
               </div>
+              @if (!Model.Content.Any(x => x.Key.StartsWith("faq:")))
+              { <div class="panel__body"><p class="muted">No FAQ entries yet.</p></div> }
             </section>
           </div>
           <div data-sub="announcements">
-            <section class="panel view-in" aria-label="Announcements">
-              <div class="panel__head">
-                <div class="toolbar">
-                  <form class="filters" role="search" novalidate></form><button class="btn btnAccent btn--sm"
+            <section class="panel site-content-panel" aria-label="Announcements">
+              <div class="panel__head site-content-panel__head">
+                <div><h2 class="h3">Announcements</h2><p class="muted small">Manage the banners that communicate updates to users.</p></div><button class="btn btnAccent btn--sm"
                     type="button" data-open="modal-announcement" data-title="Add announcement"><svg class="icon"
                       aria-hidden="true">
-                      <use href="#i-plus" />
+                      <use href="#admin-i-plus" />
                     </svg> Add announcement</button>
-                </div>
               </div>
-              <div class="panel__body panel__body--flush table-wrap">
+              <div class="panel__body site-announcement-body">
                 @if (Model.Content.Any(item => item.Key.StartsWith("announcement:")))
                 {
-                  <ul class="list">
+                  <ul class="list site-announcement-list">
                     @foreach (var item in Model.Content.Where(item => item.Key.StartsWith("announcement:")))
                     {
                       <li class="list__item item" data-row data-id="@item.Id" data-title="@item.Title" data-href="@item.Link" data-type="@item.DisplayType" data-active="@(item.Published ? "true" : "false")">
-                        <span class="item__main"><span class="item__title">@item.Title</span><span class="item__meta">@(item.Published ? "Shown" : "Draft")</span></span>
-                        <span class="actions"><button class="iconBtn" type="button" data-open="modal-announcement" data-edit data-title="Edit announcement" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="announcement" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button></span>
+                        <span class="site-announcement-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-megaphone"/></svg></span><span class="item__main"><span class="item__title">@item.Title</span><span class="item__meta">@item.DisplayType</span></span><span class="pill @(item.Published ? "pill--ok" : "")">@(item.Published ? "Shown" : "Draft")</span>
+                        <span class="actions"><button class="iconBtn" type="button" data-open="modal-announcement" data-edit data-title="Edit announcement" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="announcement" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button></span>
                       </li>
                     }
                   </ul>
                 }
                 else
                 {
-                <div class="empty">
+                <div class="empty site-announcement-empty">
                   <div class="empty__icon"><svg class="icon" aria-hidden="true">
-                      <use href="#i-info" />
+                      <use href="#i-megaphone" />
                     </svg></div>
                   <div class="empty__title">No announcements</div>
                   <p class="empty__text">Add a banner to tell users about maintenance, new features or events.</p>
-                  <div class="row"><button class="btn btn--primary btn--sm" type="button" data-open="modal-announcement"
+                  <div class="row"><button class="btn btnAccent btn--sm" type="button" data-open="modal-announcement"
                       data-title="Add announcement"><svg class="icon" aria-hidden="true">
-                        <use href="#i-plus" />
+                        <use href="#admin-i-plus" />
                       </svg> Add announcement</button></div>
                 </div>
                 }
@@ -801,26 +761,36 @@
             </section>
           </div>
           <div data-sub="broadcast">
-            <form class="panel view-in" method="post" action="/Admin/broadcast">@Html.AntiForgeryToken()
-              <div class="panel__head">
-                <h2 class="panel__title">Send a notification</h2>
+            <form class="panel site-content-panel site-broadcast-form" method="post" action="@Url.Action("Broadcast", "Admin")">@Html.AntiForgeryToken()
+              <div class="panel__head site-content-panel__head">
+                <div><h2 class="h3">Send a notification</h2><p class="small muted">The message appears in the notification bell for every person in the audience.</p></div>
               </div>
-              <div class="panel__body stack" style="--gap:18px;max-width:640px">
-                <p class="muted">The message appears in the notification bell for every person in the audience.</p>
+              <div class="panel__body site-broadcast-grid">
+                <div class="site-broadcast-fields">
+                  <h3>Message details</h3>
                 <div class="field"><label class="field__label" for="bc-msg">Message</label><textarea class="textarea"
                     id="bc-msg" name="message" rows="3" required maxlength="240"
-                    data-msg="Write the message people will see."></textarea></div>
+                    data-msg="Write the message people will see."></textarea><span class="small muted site-broadcast-count" data-broadcast-count>0 / 240 characters</span></div>
                 <div class="form-grid">
                   <div class="field"><label class="field__label" for="bc-href">Link<span
                         class="opt">Optional</span></label><input class="input" id="bc-href" name="href" type="text"
-                      placeholder="dashboard.html"></div>
+                      placeholder="/JobSeeker/Dashboard"></div>
                   <div class="field"><label class="field__label" for="bc-aud">Send to</label><select class="select"
                       id="bc-aud" name="audience">
                       <option value="all">Everyone</option>
                       <option value="admins">Admins only</option>
                     </select></div>
                 </div>
-                <div><button class="btn btn--primary" type="submit">Send notification</button></div>
+                <div class="site-broadcast-actions"><button class="btn btnAccent" type="submit"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-send"/></svg> Send notification</button></div>
+                </div>
+                <aside class="site-broadcast-preview" aria-label="Notification preview">
+                  <h3>Notification preview</h3><p class="small muted">What your users will see</p>
+                  <div class="site-broadcast-preview__card">
+                    <span class="site-announcement-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-send"/></svg></span>
+                    <div><strong>SpeakUp</strong><p dir="auto" data-broadcast-preview>Your message will appear here.</p><span class="small muted">Just now</span></div>
+                  </div>
+                  <div class="site-broadcast-preview__audience"><div><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-lock"/></svg> <strong data-broadcast-audience>Audience: Everyone</strong></div><p data-broadcast-audience-hint>This notification will be visible to all users after sending.</p></div>
+                </aside>
               </div>
             </form>
           </div>
@@ -828,11 +798,12 @@
         <div data-view="settings" hidden>
           <div class="page-head view-in">
             <div class="page-head__title">
-              <h1 class="h1">Settings</h1>
+              <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-settings"/></svg></span>General settings</h1>
               <p class="lead">Limits, defaults and access rules for the whole platform.</p>
             </div>
+            <a class="btn btnOutline" href="@Url.Action("Settings", "Admin")">Platform settings</a>
           </div>
-          <form class="settings view-in" method="post" action="/Admin/save-settings">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="@Model.Settings.Get("scope","general")">
+          <form class="settings view-in" method="post" action="@Url.Action("SaveSettings", "Admin")">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="@Model.Settings.Get("scope","general")">
             <section class="panel">
               <div class="panel__head">
                 <h2 class="panel__title">General</h2>
@@ -908,8 +879,8 @@
                       <option value="2" selected="@(Model.Settings.Get("difficultyId","2")=="2")">Medium</option>
                       <option value="3" selected="@(Model.Settings.Get("difficultyId","2")=="3")">Hard</option>
                     </select></div>
-                  <a class="link" href="admin-settings.html#platform-interviews">Set interview language and question count</a>
-                  <a class="link" href="admin-schedules.html#schedule-rules">Set the default session length</a>
+                  <a class="link" href="@Url.Action("Settings", "Admin")#platform-interviews">Set interview language and question count</a>
+                  <a class="link" href="@Url.Action("Schedules", "Admin")#schedule-rules">Set the default session length</a>
                 </div>
               </div>
             </section>
@@ -934,7 +905,7 @@
         <p class="muted">It will be removed. This can’t be undone.</p>
       </div>
       <div class="modal__foot"><button class="btn btnGhost" type="button" data-close>Cancel</button>
-        <form method="post" action="/Admin/remove-item" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="true"><button class="btn btn--danger" type="submit">Delete</button></form>
+        <form method="post" action="@Url.Action("RemoveItem", "Admin")" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="true"><button class="btn btn--danger" type="submit">Delete</button></form>
       </div>
     </div>
   </div>
@@ -947,7 +918,7 @@
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-option" method="post" action="/Admin/save-option">
+        <form class="form-grid" id="admin-option" method="post" action="@Url.Action("SaveOption", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"><input type="hidden" name="kind" value="interview_type"><input type="hidden" name="overview" value="true"> 
           <div class="field"><label class="field__label" for="f-name">Name</label><input class="input" id="f-name"
@@ -976,7 +947,7 @@
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-lang" method="post" action="/Admin/save-option">
+        <form class="form-grid" id="admin-lang" method="post" action="@Url.Action("SaveOption", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"><input type="hidden" name="kind" value="language"><input type="hidden" name="overview" value="true"> 
           <div class="field"><label class="field__label" for="f-name">Name</label><input class="input" id="f-name"
@@ -1014,7 +985,7 @@
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-criterion" method="post" action="/Admin/save-criterion">
+        <form class="form-grid" id="admin-criterion" method="post" action="@Url.Action("SaveCriterion", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"><input type="hidden" name="overview" value="true"> 
           <div class="field"><label class="field__label" for="f-name">Skill name</label><input class="input" id="f-name"
@@ -1042,7 +1013,7 @@
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-jd" method="post" action="/Admin/save-content">
+        <form class="form-grid" id="admin-jd" method="post" action="@Url.Action("SaveContent", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"><input type="hidden" name="kind" value="job_description"> 
           <div class="field full"><label class="field__label" for="f-title">Job title</label><input class="input"
@@ -1068,7 +1039,7 @@
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-faq" method="post" action="/Admin/save-content">
+        <form class="form-grid" id="admin-faq" method="post" action="@Url.Action("SaveContent", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"><input type="hidden" name="kind" value="faq"> 
           <div class="field full"><label class="field__label" for="f-question">Question</label><input class="input"
@@ -1097,7 +1068,7 @@
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-announcement" method="post" action="/Admin/save-content">
+        <form class="form-grid" id="admin-announcement" method="post" action="@Url.Action("SaveContent", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"><input type="hidden" name="kind" value="announcement"> 
           <div class="field full"><label class="field__label" for="f-message">Message</label><input class="input"
@@ -1250,8 +1221,10 @@
   </svg>
 
   @await Html.PartialAsync("_AccountSession")
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
   <script src="../js/main.js"></script>
-  <script src="../js/admin.js"></script>
+  <script src="../js/admin.js" asp-append-version="true"></script>
+  <script src="~/js/admin-site-content.js" asp-append-version="true"></script>
   <script src="../js/admin-dashboard.js"></script>
 </body>
 

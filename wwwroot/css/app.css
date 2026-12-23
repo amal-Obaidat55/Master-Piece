@@ -961,3 +961,19 @@ html[data-theme="dark"] :is(.steps-list .is-done .tick, .stepper__item.is-done .
   .comparison__interview + .comparison__interview { border-inline-start: 0; border-block-start: 1px solid var(--line); }
   .comparison__plan { width: 100%; }
 }
+.company-interview { min-width: 0; }
+.company-interview + .company-interview { margin-block-start: 16px; }
+.company-interview__hint { color: var(--text-2); font-size: 14px; line-height: 1.7; margin-block: 8px 16px; }
+.company-interview__topics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr)); gap: 12px; list-style: none; margin: 12px 0; padding: 0; }
+.company-interview__topics > li { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow-wrap: anywhere; }
+.company-interview__topics p { color: var(--text-2); font-size: 14px; line-height: 1.7; margin-block: 8px; }
+.company-interview__badge { display: table; margin-block: 4px 10px; padding: 5px 9px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); font-size: 12px; font-weight: 650; line-height: 1.4; }
+.company-interview__badge[data-evidence="reported"] { background: var(--brand-soft); color: var(--brand); }
+.company-interview__badge[data-evidence="recurring"] { background: var(--ok-soft); color: var(--ok); }
+.company-interview__question { padding-block: 14px; border-bottom: 1px solid var(--line); }
+.company-interview__question > strong { display: block; }
+.company-interview__question p { margin-block: 8px; color: var(--text-2); line-height: 1.7; }
+.company-interview__citation { display: inline-block; margin-inline-end: 8px; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.company-interview__search { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 12px 0; padding: 0; }
+.company-interview__search a { display: inline-flex; min-height: 40px; align-items: center; padding: 8px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--brand); font-size: 14px; font-weight: 600; text-decoration: none; }
+.company-interview__search a:hover { border-color: var(--brand); background: var(--brand-soft); }

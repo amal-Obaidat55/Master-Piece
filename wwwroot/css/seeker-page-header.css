@@ -1,0 +1,47 @@
+
+#main :is(.page-head.seeker-page-head,.coach__head.seeker-page-head--coach) {
+  gap:18px;flex-wrap:wrap;
+  --setup-head-purple:#2b0e43;
+  --setup-head-kicker:#ffd840;
+  position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;
+  background:var(--setup-head-purple);color:#fff8fc;
+  border:1px solid var(--setup-head-purple);border-radius:23px;
+  padding:clamp(20px,4vw,47px);margin-block-end:26px;
+  box-shadow:0 8px 0 -5px color-mix(in srgb,var(--text) 17%,transparent);
+}
+html:not([data-theme="dark"]) #main .page-head.seeker-page-head {
+  gap:18px;flex-wrap:wrap;
+  --setup-head-kicker:var(--accent-soft,#fff3c2);
+}
+#main .seeker-page-head::before {
+  content:"";position:absolute;z-index:-1;inset-block-start:-92px;inset-inline-end:-54px;
+  width:330px;height:330px;border:1px solid #edc1ef39;border-radius:50%;
+  box-shadow:0 0 0 27px #edc1ef19,0 0 0 55px #edc1ef13,0 0 0 83px #edc1ef0c;
+  pointer-events:none;
+}
+#main .seeker-page-head__label {
+  display:block;color:var(--setup-head-kicker);margin-block-end:10px;
+  font-size:.69rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase;line-height:1.4;
+}
+#main .seeker-page-head .h1 {
+  color:inherit;font-size:clamp(2rem,4.7vw,4rem);line-height:1;letter-spacing:-.055em;margin:0;
+}
+#main .seeker-page-head .lead {
+  color:inherit;opacity:.89;font-size:clamp(.89rem,1.45vw,1rem);margin-block:12px 0;
+}
+
+#main .seeker-page-head .page-head__title {min-inline-size:0}
+#main .seeker-page-head .h1 {overflow-wrap:anywhere}
+#main .seeker-page-head :is(.page-back,.muted) {color:inherit}
+#main .seeker-page-head .btnOutline {background:#edc1ef;color:#211231;border-color:#edc1ef}
+#main .seeker-page-head .btnOutline:hover {background:#f8dbf7}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .page-head.seeker-page-head {
+  padding-block:clamp(20px,4vw,47px);border-block-end:1px solid var(--setup-head-purple);
+}
+@media print {
+  #main .page-head.seeker-page-head {background:#fff;color:#000;border:0;padding:0;box-shadow:none}
+  #main .seeker-page-head::before,#main .seeker-page-head__label {display:none}
+}
+
+#main .training-hero.seeker-page-head::after {display:none}
+#main .coach__head.seeker-page-head--coach {margin:0;flex-wrap:nowrap}

@@ -8,12 +8,13 @@ namespace SpeakUp.Controllers;
 public partial class JobSeekerController
 {
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("research-employer")]
+    [HttpPost]
     public async Task<IActionResult> ResearchEmployer(EmployerResearchRequest request, int? cvId,
         [FromServices] CvEmployerResearchService cvResearch)
     {
         Response.Headers.CacheControl = "private, no-store";
         var arabic = SpeakUp.Localization.UiLanguage.IsArabic(request.Language ?? SpeakUp.Localization.UiLanguage.Current(HttpContext));
+        request.Language=arabic ? "ar" : "en";
         if (!ModelState.IsValid)
         {
             var field = ModelState.First(item => item.Value?.Errors.Count > 0).Key.Split('.').Last();
@@ -22,10 +23,8 @@ public partial class JobSeekerController
         if (EmployerResearchService.Validate(request) is { } error)
             return BadRequest(new { field = error.Field, message = arabic ? error.Arabic : error.English });
         var cvOnly = request.Purpose == "cv";
-        var page = cvOnly ? "/job seeker/cv-analyzer.html" : "/job seeker/interview-setup.html";
-        var reason = admin.DisabledPage(page);
-        if (reason is not null || !admin.Settings("platform").On(cvOnly ? "seeker-cv" : "seeker-practice", true))
-            return StatusCode(503, new { message = reason ?? "This feature is disabled by the administrator." });
+        var reason = WorkspaceAccess.ResearchUnavailableReason(request.Purpose, admin.DisabledPage, admin.Settings("platform"));
+        if (reason is not null) return StatusCode(503, new { message = reason });
         var research = cvOnly
             ? await cvResearch.Research(UserId, request, HttpContext.RequestAborted)
             : employerResearch.Enabled

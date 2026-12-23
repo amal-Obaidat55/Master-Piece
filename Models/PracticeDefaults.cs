@@ -6,8 +6,9 @@ public sealed class PracticeDefaults(AdminSettings general, AdminSettings platfo
     public const int MinimumQuestions = 5;
     public static bool SupportsInterviewType(string? value) => value is "general" or "technical" or "behavioral" or "job_specific";
     public static bool IsPracticeOption(AdminOption option) => option.Active &&
-        (option.Type != "interview_type" || SupportsInterviewType(option.Value));
-    public static bool IsBankCategory(AdminOption option) => option.Active && option.Type == "interview_type";
+        (option.Type != "interview_type" || SupportsInterviewType(option.Value)) &&
+        (option.Type != "language" || option.Value is "en" or "ar");
+    public static bool IsBankCategory(AdminOption option) => option.Active && option.Type == "interview_type" && SupportsInterviewType(option.Value);
 
     public static string BankCategory(AdminSettings platform, IEnumerable<AdminOption> options)
     {

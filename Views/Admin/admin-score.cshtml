@@ -7,6 +7,7 @@
 <html lang="en">
 
 <head>
+    <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Scoring criteria — Admin — SpeakUp</title>
@@ -18,7 +19,9 @@
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/shell.css">
     <link rel="stylesheet" href="../css/app.css">
-    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin-score-workspace.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
     <script>
         document.documentElement.classList.add('js');
         try {
@@ -34,53 +37,13 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
                         class="icon" aria-hidden="true">
                         <use href="#i-x" />
                     </svg></button>
             </div>
-            <nav class="side-nav" aria-label="Admin">
-                <a class="side-link" href="admin.html#overview" title="Overview"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-chart" />
-                    </svg><span class="side-label">Overview</span></a>
-                <a class="side-link" href="admin-users.html" title="Users"><svg class="icon" aria-hidden="true">
-                        <use href="#i-users" />
-                    </svg><span class="side-label">Users</span></a>
-                <a class="side-link" href="admin-interviews.html" title="Interviews"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-mic" />
-                    </svg><span class="side-label">Interviews</span></a>
-                <a class="side-link" href="admin-questions.html" title="Question bank"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-book" />
-                    </svg><span class="side-label">Question bank</span></a>
-                <a class="side-link" href="admin-options.html" title="Interview options"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-layers" />
-                    </svg><span class="side-label">Interview options</span></a>
-                <a class="side-link is-active" href="admin-score.html" title="Scoring criteria"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-target" />
-                    </svg><span class="side-label">Scoring criteria</span></a>
-                <a class="side-link" href="admin-schedules.html" title="Schedules"><svg class="icon" aria-hidden="true">
-                        <use href="#i-calendar" />
-                    </svg><span class="side-label">Schedules</span></a>
-                <a class="side-link" href="admin-cv.html" title="CVs and job descriptions"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-file" />
-                    </svg><span class="side-label">CVs and job descriptions</span></a>
-                <a class="side-link" href="admin-content.html" title="Role pages & content"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-megaphone" />
-                    </svg><span class="side-label">Role pages & content</span></a>
-                <a class="side-link" href="admin-settings.html" title="Settings"><svg class="icon" aria-hidden="true">
-                        <use href="#i-settings" />
-                    </svg><span class="side-label">Settings</span></a>
-            </nav>
+            @await Html.PartialAsync("_AdminSidebarNav", "criteria")
             <div class="side-foot">
                 <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
@@ -93,10 +56,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
-                        aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand brand--mobile" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <span class="topbar__crumb">Admin · Scoring criteria</span>
                 <div class="topbar__spacer"></div>
                 <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -130,7 +90,7 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="@Url.Action("Users", "Admin")"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
                             </svg> Manage users</a>
                         <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
@@ -140,24 +100,52 @@
                 </div>
             </header>
 
-            <main class="page" id="main">
- <div class="page-head view-in"><div class="page-head__title"><h1 class="h1">Scoring criteria</h1><p class="lead">Control how job-seeker practice interview answers and readiness are evaluated.</p></div><button class="btn btnAccent" type="button" data-open="modal-criterion" data-title="Add criterion">Add criterion</button></div>
- <section class="panel score-banner view-in"><div><span class="eyebrow">ACTIVE RUBRIC</span><h2 class="h3">SpeakUp Interview Quality · v2.1</h2><p class="muted">Applied to practice interviews and feedback reports for job seekers.</p></div><span class="pill pill--ok">Published</span></section>
- <section class="panel view-in"><div class="panel__head"><div><h2 class="h3">Evaluation dimensions</h2><p class="muted small">Set weights and guidance for job-seeker practice interviews. Current weight total: @total.ToString("0.##")%.</p></div><select class="select"><option>Job seeker interview</option></select></div><div class="panel__body panel__body--flush table-wrap"><table class="table"><thead><tr><th>Criterion</th><th>What the evaluator checks</th><th>Weight</th><th>Feedback enabled</th><th>Actions</th></tr></thead><tbody>
+            <main class="page score-workspace" id="main">
+      @await Html.PartialAsync("_AdminIconSprite")
+ <div class="page-head view-in"><div class="page-head__title"><h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-target"/></svg></span>Scoring criteria</h1><p class="lead">Control how job-seeker practice interview answers and readiness are evaluated.</p></div><button class="btn btnAccent" type="button" data-open="modal-criterion" data-title="Add criterion"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-plus"/></svg> Add criterion</button></div>
+ <section class="panel score-banner score-workspace__status view-in"><span class="score-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-target"/></svg></span><div><h2 class="h3">Interview scoring</h2><p class="muted">@(ViewData["RubricState"]) · @(ViewData["RubricDraft"] is true ? "Unpublished draft changes exist." : "No unpublished criterion changes.")</p></div><span class="pill">@(ViewData["RubricState"])</span></section>
+ <div class="score-workspace__grid"><section class="panel view-in score-workspace__table"><div class="panel__head"><div><h2 class="h3"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-target"/></svg></span>Evaluation dimensions</h2><p class="muted small">Set weights and guidance for job-seeker practice interviews.</p></div><select class="select"><option>Job seeker interview</option></select></div><div class="panel__body panel__body--flush table-wrap"><table class="table"><thead><tr><th>Criterion</th><th>What the evaluator checks</th><th>Weight</th><th>Feedback enabled</th><th>Actions</th></tr></thead><tbody>
 @foreach (var item in Model.Items)
 {
   var weight = Model.Settings.Get("weight-"+item.Id,item.Weight.ToString(System.Globalization.CultureInfo.InvariantCulture));
   var enabled = Model.Settings.On("active-"+item.Id,item.Active);
+  var criterionIcon = item.Name.ToLowerInvariant() switch
+  {
+      "communication" => "#admin-i-user",
+      "technical knowledge" => "#admin-i-file",
+      "confidence" => "#admin-i-badge",
+      "problem solving" => "#admin-i-compass",
+      "role knowledge" => "#admin-i-briefcase",
+      "examples" => "#admin-i-book",
+      _ => "#admin-i-target"
+  };
   <tr data-row data-id="@item.Id" data-name="@item.Name" data-description="@item.Description" data-weight="@weight" data-active="@(enabled ? "true" : "false")">
-    <td data-label="Criterion"><strong>@item.Name</strong></td><td data-label="What the evaluator checks">@item.Description</td>
+    <td data-label="Criterion"><div class="score-workspace__criterion"><span class="score-workspace__criterion-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" focusable="false"><use href="@criterionIcon"/></svg></span><strong>@item.Name</strong></div></td><td data-label="What the evaluator checks">@item.Description</td>
     <td data-label="Weight"><input form="admin-rubric" name="weight-@item.Id" class="input score-weight" type="number" step="0.01" value="@weight" min="0" max="100" aria-label="@item.Name weight"> %</td>
     <td data-label="Feedback enabled"><label class="switch"><input form="admin-rubric" name="active-@item.Id" type="checkbox" checked="@enabled" aria-label="Enable @item.Name feedback"><span></span></label></td>
-    <td data-label="Actions"><button class="btn btnGhost btn--sm" type="button" data-open="modal-criterion" data-edit data-title="Edit guidance">Edit guidance</button></td>
+    <td data-label="Actions"><button class="btn btnGhost btn--sm" type="button" data-open="modal-criterion" data-edit data-title="Edit guidance"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-edit"/></svg> Edit guidance</button></td>
   </tr>
 }
 </tbody></table></div></section>
- <div class="ov"><section class="panel"><div class="panel__head"><div><h2 class="h3">Score bands</h2><p class="muted small">Labels shown on the user's performance report.</p></div></div><div class="panel__body score-bands"><div><span class="pill pill--bad">Needs practice</span><label class="field__label">0–49%</label></div><div><span class="pill pill--warn">Developing</span><label class="field__label">50–69%</label></div><div><span class="pill pill--ok">Interview ready</span><label class="field__label">70–100%</label></div></div></section><section class="panel"><div class="panel__head"><div><h2 class="h3">Role application</h2><p class="muted small">Choose where this rubric is available.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" form="admin-rubric" name="applied" checked="@Model.Settings.On("applied",true)"> Job seeker practice report</label></div></section></div>
- <form id="admin-rubric" method="post" action="/Admin/rubric">@Html.AntiForgeryToken()<div class="savebar"><span class="muted small">Weights must add up to 100%</span><button class="btn btnOutline" type="submit" name="mode" value="draft">Save as draft</button><button class="btn btnAccent" type="submit" name="mode" value="publish">Publish rubric</button></div></form>
+
+ <aside class="score-workspace__side" aria-label="Scoring rules">
+  <section class="panel score-workspace__total" data-weight-summary data-valid="@(total == 100 ? "true" : "false")">
+   <div class="score-workspace__heading"><span class="score-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-target"/></svg></span><h2 class="h3">Active weight total</h2></div>
+   <strong class="score-workspace__value" data-weight-total>@total.ToString("0.##")%</strong>
+   <progress class="score-workspace__progress" data-weight-progress max="100" value="@Math.Clamp(total,0,100).ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="Active weight total"></progress>
+   <p class="small muted" data-weight-message>@(total == 100 ? "Required total before publishing is met." : "Active weights must add up to 100% to publish.")</p>
+  </section>
+  <section class="panel score-workspace__readiness"><div class="score-workspace__heading"><span class="score-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-layers"/></svg></span><div><h2 class="h3">Training score goal</h2><p>Existing job-seeker preparation journey.</p></div></div>
+   <div class="score-bands"><div><span class="pill pill--bad">Below goal</span><strong>&lt; 50%</strong></div><div><span class="pill pill--ok">Score goal met</span><strong>&ge; 50%</strong></div></div>
+   <p class="small muted">Once the required preparation steps are complete, reaching 50% allows the job seeker to choose their next step. This is the current platform rule, not an editable rubric weight or a guarantee of interview readiness.</p>
+  </section>
+  <section class="panel score-workspace__role"><div class="score-workspace__heading"><span class="score-workspace__icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-user"/></svg></span><div><h2 class="h3">Role application</h2><p>Choose where this rubric is used.</p></div></div>
+   <label class="check"><input type="checkbox" form="admin-rubric" name="applied" checked="@Model.Settings.On("applied",ViewData["RubricApplied"] is true)"> Job seeker practice report</label>
+   <p class="small muted">Enable this option and publish a rubric totaling 100% to apply the custom weights to future practice evaluations. Saving a draft does not change scoring.</p>
+   <p class="small muted">A criterion with insufficient evidence is not scored; built-in answer feedback can still appear.</p>
+  </section>
+ </aside></div>
+ <form id="admin-rubric" method="post" action="@Url.Action("Rubric", "Admin")">@Html.AntiForgeryToken()<div class="savebar score-workspace__save" data-weight-summary data-valid="@(total == 100 ? "true" : "false")"><span class="score-workspace__save-copy"><strong>Active weights: <span data-weight-total>@total.ToString("0.##")%</span></strong><span class="muted small">Active weights must add up to 100% to publish; drafts may be incomplete.</span></span><button class="btn btnOutline" type="submit" name="mode" value="draft"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-save"/></svg> Save as draft</button><button class="btn btnAccent" type="submit" name="mode" value="publish"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-send"/></svg> Publish rubric</button></div></form>
 </main>
         </div>
         <div class="modal" id="modal-delete" data-removes data-toast="Deleted." role="dialog" aria-modal="true"
@@ -173,7 +161,7 @@
         <p class="muted">It will be removed. This can’t be undone.</p>
       </div>
       <div class="modal__foot"><button class="btn btnGhost" type="button" data-close>Cancel</button>
-        <form method="post" action="/Admin/remove-item" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="false"><button class="btn btn--danger" type="submit">Delete</button></form>
+        <form method="post" action="@Url.Action("RemoveItem", "Admin")" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="false"><button class="btn btn--danger" type="submit">Delete</button></form>
       </div>
     </div>
   </div>
@@ -228,7 +216,7 @@
           </svg></button>
       </div>
       <div class="modal__body">
-        <form class="form-grid" id="admin-criterion" method="post" action="/Admin/save-criterion">
+        <form class="form-grid" id="admin-criterion" method="post" action="@Url.Action("SaveCriterion", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"><input type="hidden" name="overview" value="false"> 
           <div class="field"><label class="field__label" for="f-name">Skill name</label><input class="input" id="f-name"
@@ -374,8 +362,10 @@
         </svg>
 
         @await Html.PartialAsync("_AccountSession")
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
   <script src="../js/main.js"></script>
   <script src="../js/admin.js" asp-append-version="true"></script>
+  <script src="~/js/admin-score-workspace.js" asp-append-version="true"></script>
     </div>
 </body>
 

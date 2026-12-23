@@ -1,17 +1,56 @@
 @model EmployerAnalytics
 @{ Layout = "_EmployerLayout"; ViewData["Title"] = "Hiring insights"; }
-<div class="page-head"><div class="page-head__title"><h1 class="h1">Hiring insights</h1><p class="lead">A clear view of applications and outcomes across your jobs.</p></div><a class="btn btnOutline" href="employer-dashboard.html">Back to dashboard</a></div>
-<section class="kpis" aria-label="Hiring metrics">
-  <div class="kpi"><div class="kpi__label">Applications</div><div class="kpi__value">@Model.TotalApplicants</div><div class="kpi__hint">Across @Model.Jobs.Count jobs</div></div>
-  <div class="kpi"><div class="kpi__label">Hired</div><div class="kpi__value">@Model.Hired</div><div class="kpi__hint">@Model.ConversionRate% of applications</div></div>
-  <div class="kpi"><div class="kpi__label">Average applicants per job</div><div class="kpi__value">@Model.AverageApplicantsPerJob</div><div class="kpi__hint">All non-removed jobs</div></div>
-  <div class="kpi"><div class="kpi__label">Awaiting review</div><div class="kpi__value">@Model.New</div><div class="kpi__hint">New applications</div></div>
-</section>
-<section class="panel form-panel"><div class="panel__head"><h2 class="panel__title">Hiring pipeline</h2><a class="link" href="recruitment-pipeline.html">Open pipeline</a></div>
-  @foreach (var row in new[]{("Applied",Model.New),("Screening",Model.Screening),("Interview",Model.Interviews),("Offer",Model.Offers),("Hired",Model.Hired),("Rejected",Model.Rejected)}) { var percent=Model.TotalApplicants==0?0:100*row.Item2/Model.TotalApplicants; <div style="display:grid;grid-template-columns:120px 1fr 48px;gap:12px;align-items:center;margin:12px 0"><span>@row.Item1</span><div class="metric-bar"><span style="width:@percent%"></span></div><b>@row.Item2</b></div> }
-</section>
-<section class="panel employer-table-wrap"><div class="panel__head"><h2 class="panel__title">By job</h2></div><table class="employer-table"><thead><tr><th>Role</th><th>Status</th><th>Views</th><th>Applicants</th><th>Interview</th><th>Hired</th><th>Review</th></tr></thead><tbody>
-@foreach(var job in Model.Jobs){var percent=job.Views==0?0:Math.Min(100,100*job.Applicants/job.Views);<tr><td><a href="applicants.html?job=@job.JobId"><b>@job.Title</b></a></td><td>@job.Status</td><td>@job.Views</td><td>@job.Applicants</td><td>@job.Interviews</td><td>@job.Hired</td><td>@percent% conversion</td></tr>}
-@if(Model.Jobs.Count==0){<tr><td colspan="7">No job data yet.</td></tr>}
-</tbody></table><p class="small muted">Conversion compares applications with recorded job views. Stage counts are current totals, not historical stage transitions.</p></section>
-<section class="panel form-panel"><div class="panel__head"><div><h2 class="panel__title">AI hiring copilot</h2><p class="muted">Suggestions use aggregate workflow counts, not candidate rankings.</p></div><button class="btn btnOutline" type="button" data-ai-action="copilot">Get suggestions</button></div><div class="ai-result" data-ai-result aria-live="polite"></div></section>
+<div class="hiring-insights-compact">
+  <div class="page-head"><div class="page-head__title"><p class="employer-page-kicker">SpeakUp / Hiring analytics</p><h1 class="h1">Hiring insights</h1><p class="lead">A clear view of applications and outcomes across your jobs.</p></div><a class="btn btnOutline" href="@Url.Action("Dashboard", "Employer")">Back to dashboard</a></div>
+  <section class="panel insights-kpi-strip" aria-label="Hiring metrics">
+    <div><strong class="insights-stat-value">@Model.TotalApplicants</strong><div><div class="kpi__label">Applications</div><div class="kpi__hint">Across @Model.Jobs.Count jobs</div></div></div>
+    <div><strong class="insights-stat-value">@Model.Hired</strong><div><div class="kpi__label">Hired</div><div class="kpi__hint">@Model.ConversionRate% of applications</div></div></div>
+    <div><strong class="insights-stat-value">@Model.AverageApplicantsPerJob</strong><div><div class="kpi__label">Avg. applicants per job</div><div class="kpi__hint">All non-removed jobs</div></div></div>
+    <div><strong class="insights-stat-value">@Model.New</strong><div><div class="kpi__label">Awaiting review</div><div class="kpi__hint">New applications</div></div></div>
+  </section>
+  <section class="panel insights-compact-stage" aria-labelledby="insights-pipeline-title">
+    <div class="insights-compact-heading">
+      <div class="insights-compact-chart-title"><h2 id="insights-pipeline-title">Hiring pipeline</h2><p>Applications by current stage</p></div>
+      <a class="btn btnOutline" href="@Url.Action("RecruitmentPipeline", "Employer")">Open pipeline</a>
+    </div>
+    <ul class="insights-stage-counts">
+      @foreach (var row in new[]{("Applied",Model.New),("Screening",Model.Screening),("Interview",Model.Interviews),("Offer",Model.Offers),("Hired",Model.Hired),("Rejected",Model.Rejected)})
+      { <li class="@(row.Item2 > 0 ? "has-count" : "")"><span>@row.Item1</span><strong>@row.Item2</strong></li> }
+    </ul>
+  </section>
+  <section class="panel insights-compact-ai" aria-labelledby="insights-copilot-title">
+    <div class="insights-compact-ai-head">
+      <div class="insights-ai-title"><span class="insights-ai-mark" aria-hidden="true">✦</span><div><h2 id="insights-copilot-title">AI hiring copilot</h2><p>Suggestions use aggregate workflow counts, not candidate rankings.</p></div></div>
+      <button class="btn btnAccent" type="button" data-ai-action="copilot">Get suggestions</button>
+    </div>
+    <div class="ai-result" data-ai-result aria-live="polite"></div>
+  </section>
+  <section class="panel insights-compact-jobs" aria-labelledby="insights-jobs-title">
+    <div class="insights-jobs-heading">
+      <span class="insights-jobs-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" focusable="false"><rect x="3" y="13" width="4" height="8" rx="1.5"/><rect x="10" y="8" width="4" height="13" rx="1.5"/><rect x="17" y="3" width="4" height="18" rx="1.5"/></svg>
+      </span>
+      <div><h2 id="insights-jobs-title">By job</h2><p>See how each job post turns views into applications.</p></div>
+      <span class="insights-jobs-count">@Model.Jobs.Count @(Model.Jobs.Count == 1 ? "job post" : "job posts")</span>
+    </div>
+    <div class="insights-jobs-scroll" tabindex="0" role="region" aria-label="Job performance table">
+      <table class="employer-table" aria-describedby="insights-jobs-note">
+        <thead><tr><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Views</th><th scope="col">Applicants</th><th scope="col">Interview</th><th scope="col">Hired</th><th scope="col">Conversion</th></tr></thead>
+        <tbody>
+          @foreach (var job in Model.Jobs)
+          {
+            var percent = job.Views == 0 ? 0 : Math.Min(100, 100 * job.Applicants / job.Views);
+            <tr>
+              <td><a class="insights-job-title" href="@Url.Action("Applicants", "Employer")?job=@job.JobId">@job.Title</a></td>
+              <td><span class="insights-job-status @(string.Equals(job.Status, "open", StringComparison.OrdinalIgnoreCase) ? "is-open" : "")">@job.Status</span></td>
+              <td>@job.Views</td><td>@job.Applicants</td><td>@job.Interviews</td><td>@job.Hired</td>
+              <td><span class="insights-job-percent">@percent%</span></td>
+            </tr>
+          }
+          @if (Model.Jobs.Count == 0) { <tr><td class="insights-jobs-empty" colspan="7">No job data yet.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <p class="insights-jobs-note" id="insights-jobs-note"><span aria-hidden="true">i</span> Conversion compares applications with recorded job views. Interview and hired show current stage counts.</p>
+  </section>
+</div>

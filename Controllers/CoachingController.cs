@@ -4,13 +4,12 @@ using SpeakUp.Models;
 
 namespace SpeakUp.Controllers;
 
-[Route("Job seeker")]
 [Authorize(Roles = "job_seeker")]
 public class CoachingController(ExpertStore experts,AdminStore admin,JobSeekerStore seeker) : SiteController
 {
     private static readonly string[] Focuses = ["Portfolio feedback","Interview preparation","Career direction","Something else"];
 
-    [HttpGet("session-details.html")]
+    [HttpGet]
     public IActionResult Details(int expert,DateTimeOffset? starts)
     {
         if (!seeker.Journey(UserId).Unlocked) return TrainingRequired();
@@ -18,7 +17,7 @@ public class CoachingController(ExpertStore experts,AdminStore admin,JobSeekerSt
         return draft is null ? Calendar(expert,"Choose an available time.") : Render("session-details",draft);
     }
 
-    [HttpPost("review-coaching")]
+    [HttpPost]
     public IActionResult Review(int expert,DateTimeOffset? starts,string? focus,string? notes,string? step)
     {
         if (!seeker.Journey(UserId).Unlocked) return TrainingRequired();
@@ -33,29 +32,29 @@ public class CoachingController(ExpertStore experts,AdminStore admin,JobSeekerSt
         return Render("booking-confirmation",draft with { Focus=focus,Notes=notes?.Trim() });
     }
 
-    [HttpGet("booking-confirmation.html")]
+    [HttpGet]
     public IActionResult ConfirmPage(int expert,DateTimeOffset? starts) => RedirectToAction(nameof(Details),new { expert,starts });
 
-    [HttpPost("confirm-coaching")]
-    public IActionResult Confirm(int expert,DateTimeOffset? starts,string? focus,string? notes,decimal expectedPrice,int expectedMinutes)
+    [HttpPost]
+    public IActionResult Confirm(int expert,DateTimeOffset? starts,string? focus,string? notes,decimal expectedPrice,int expectedMinutes,string? expectedCurrency)
     {
         if (!seeker.Journey(UserId).Unlocked) return TrainingRequired();
-        if (!ModelState.IsValid || starts is null || !Valid(focus,notes)) return Calendar(expert,"Check the time and session details.");
-        var booking=experts.Book(UserId,expert,starts.Value.UtcDateTime,focus!,notes?.Trim(),expectedPrice,expectedMinutes,ExpertController.BookingDays(admin));
+        if (!ModelState.IsValid || starts is null || string.IsNullOrWhiteSpace(expectedCurrency) || !Valid(focus,notes)) return Calendar(expert,"Check the time and session details.");
+        var booking=experts.Book(UserId,expert,starts.Value.UtcDateTime,focus!,notes?.Trim(),expectedPrice,expectedMinutes,ExpertController.BookingDays(admin),expectedCurrency);
         if (booking is null) return seeker.Journey(UserId).Unlocked
             ? Calendar(expert,"The slot, duration or price changed, or it overlaps another booking.") : TrainingRequired();
         TempData["PageMessage"]="Booking request sent to the expert.";
         return RedirectToAction(nameof(Sessions));
     }
 
-    [HttpGet("my-sessions.html")]
+    [HttpGet]
     public IActionResult Sessions()
     {
         ViewData["CancellationHours"] = CancellationHours();
         return Render("my-sessions",experts.Sessions(UserId,asExpert:false));
     }
 
-    [HttpPost("cancel-coaching")]
+    [HttpPost]
     public IActionResult Cancel(int session)
     {
         var hours = CancellationHours();
@@ -66,7 +65,7 @@ public class CoachingController(ExpertStore experts,AdminStore admin,JobSeekerSt
 
     private int CancellationHours() => CvAnalysisPolicy.ReadLimit(admin.Settings("schedule"), "cancel-window", 24, 1, 168);
 
-    [HttpGet("join-session")]
+    [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult Join(int session)
     {
@@ -79,7 +78,7 @@ public class CoachingController(ExpertStore experts,AdminStore admin,JobSeekerSt
         return RedirectToAction(nameof(Sessions));
     }
 
-    [HttpGet("expert-notes.html")]
+    [HttpGet]
     public IActionResult Notes(int? session)
     {
         if (session is null) return RedirectToAction(nameof(Sessions));
@@ -89,23 +88,27 @@ public class CoachingController(ExpertStore experts,AdminStore admin,JobSeekerSt
 
     private ExpertBookingDraft? Draft(int expert,DateTimeOffset? start)
     {
-        if (start is null || experts.Find(expert) is not { Price: not null } card
-            || !experts.Slots(expert,ExpertController.BookingDays(admin)).Any(slot=>slot.StartsUtc==start.Value.UtcDateTime))
+        if (start is null || experts.Find(expert) is not { } card
+            || experts.Slots(expert,ExpertController.BookingDays(admin)).FirstOrDefault(slot=>slot.StartsUtc==start.Value.UtcDateTime) is not { } selected
+            || (selected.Price ?? card.Price) is null)
             return null;
-        return new ExpertBookingDraft(card,start.Value.UtcDateTime);
+        return new ExpertBookingDraft(card with { Price=selected.Price ?? card.Price,
+            Currency=selected.Currency ?? card.Currency,Duration=(int)(selected.EndsUtc-selected.StartsUtc).TotalMinutes },
+            start.Value.UtcDateTime,Title:selected.Title,Description:selected.Description);
     }
 
     private IActionResult Calendar(int expert,string message)
     {
         TempData["PageMessage"]=message;
-        return LocalRedirect(expert>0 ? $"/Expert/book-a-session.html?expert={expert}" : "/Expert/find-experts.html");
+        return expert > 0 ? RedirectToAction(nameof(ExpertController.BookASession), "Expert", new { expert })
+            : RedirectToAction(nameof(ExpertController.FindExperts), "Expert");
     }
 
     private IActionResult Render(string page,object model) => View($"~/Views/JobSeeker/{page}.cshtml",model);
     private IActionResult TrainingRequired()
     {
         TempData["PageMessage"] = "Finish your preparation journey before booking with an expert.";
-        return LocalRedirect("/Job%20seeker/" + seeker.Journey(UserId).NextPage);
+        return LocalRedirect(seeker.Journey(UserId).NextPage);
     }
     private static bool Valid(string? focus,string? notes)=>Focuses.Contains(focus) && (notes is null || notes.Length<=4000);
 }

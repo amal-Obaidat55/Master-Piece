@@ -1,6 +1,7 @@
 @model PracticeComparison
 @{
   var arabic = UiLanguage.Current(Context) == "ar";
+  var comparisonScore = Model.Metrics.FirstOrDefault(metric => !metric.IsPercentage);
   var culture = System.Globalization.CultureInfo.GetCultureInfo(arabic ? "ar-JO" : "en-US");
   string T(string english, string arabicText) => arabic ? arabicText : english;
   string DateLabel(DateTime date, bool shortDate = false) =>
@@ -25,30 +26,37 @@
 }
 <div class="panel comparison__summary" translate="no">
   <div class="comparison__dates">
-    @foreach (var item in dateCards)
+    @for (var dateIndex = 0; dateIndex < dateCards.Length; dateIndex++)
     {
+      var item = dateCards[dateIndex];
+      var value = dateIndex == 0 ? comparisonScore?.Previous : comparisonScore?.Latest;
       <div class="comparison__interview">
         <span class="comparison__icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg></span>
         <div>
           <span class="small muted">@item.Title</span>
+          @if (comparisonScore is not null)
+          {
+            <strong class="studio-compare-score">@(value is decimal points ? Value(points, false) : MissingValue(false, 0))</strong>
+            <span class="small muted studio-compare-label">@T(comparisonScore.Label, criteria.GetValueOrDefault(comparisonScore.Label, (comparisonScore.Label, "i-info")).Item1)</span>
+          }
           <time datetime="@item.Session.Completed.ToString("s")">@DateLabel(item.Session.Completed)</time>
         </div>
-        <a class="comparison__report pill pill--outline" href="report.html?interview=@item.Session.Id" dir="auto">@item.Session.Title</a>
+        <a class="comparison__report pill pill--outline" href="@Url.Action("Report", "JobSeeker")?interview=@item.Session.Id" dir="auto">@item.Session.Title</a>
       </div>
     }
   </div>
 
   <div class="comparison__table-wrap" role="region" aria-label="@T("Interview score comparison", "مقارنة نتائج المقابلتين")" tabindex="0">
-    <table class="comparison__table">
-      <thead>
-        <tr>
-          <th scope="col">@T("Category", "المعيار")</th>
-          <th scope="col">@previous <span class="comparison__date-detail">@DateLabel(Model.Previous.Completed, true)</span></th>
-          <th scope="col">@latest <span class="comparison__date-detail">@DateLabel(Model.Latest.Completed, true)</span></th>
-          <th scope="col">@T("Change", "التغيّر")</th>
+    <table class="comparison__table" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">@T("Category", "المعيار")</th>
+          <th scope="col" role="columnheader">@previous <span class="comparison__date-detail">@DateLabel(Model.Previous.Completed, true)</span></th>
+          <th scope="col" role="columnheader">@latest <span class="comparison__date-detail">@DateLabel(Model.Latest.Completed, true)</span></th>
+          <th scope="col" role="columnheader">@T("Change", "التغيّر")</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         @foreach (var metric in Model.Metrics)
         {
           var (label, icon) = criteria.GetValueOrDefault(metric.Label, (metric.Label, "i-info"));
@@ -56,16 +64,17 @@
           var unit = metric.IsPercentage ? T("percentage points", "نقطة مئوية") : T("points", "نقطة");
           var direction = change > 0 ? T("Up", "ارتفاع") : T("Down", "انخفاض");
           var status = change > 0 ? "pill--ok" : change < 0 ? "pill--warn" : "pill--outline";
-          <tr>
-            <th scope="row"><span class="comparison__criterion"><svg class="icon" aria-hidden="true"><use href="#@icon" /></svg>@T(metric.Label, label)</span></th>
-            @foreach (var (value, answers) in new[] { (metric.Previous, Model.PreviousStarAnswers), (metric.Latest, Model.LatestStarAnswers) })
+          <tr role="row" class="@(!metric.IsPercentage ? "studio-compare-overall" : null)">
+            <th scope="row" role="rowheader"><span class="comparison__criterion"><svg class="icon" aria-hidden="true"><use href="#@icon" /></svg>@T(metric.Label, label)</span></th>
+            @foreach (var (value, answers, caption) in new[] { (metric.Previous, Model.PreviousStarAnswers, previous), (metric.Latest, Model.LatestStarAnswers, latest) })
             {
-              <td>
+              <td role="cell">
+                <span class="studio-compare-caption" aria-hidden="true">@caption</span>
                 @if (value is decimal score) { <bdi class="tnum">@Value(score, metric.IsPercentage)</bdi> }
                 else { <span class="pill pill--outline">@MissingValue(metric.IsPercentage, answers)</span> }
               </td>
             }
-            <td>
+            <td role="cell">
               @if (change is decimal delta)
               {
                 <span class="pill @status">
@@ -85,6 +94,9 @@
     </table>
   </div>
 
+  <details class="studio-compare-method">
+    <summary>@T("How this is calculated", "كيف حُسبت النتائج؟")</summary>
+    <div class="studio-compare-settings"><span class="pill @(Model.DifferentSettings ? "pill--warn" : "pill--outline")">@(Model.DifferentSettings ? T("Different settings", "إعدادات مختلفة") : T("Same settings", "إعدادات متطابقة"))</span></div>
   <div class="comparison__notes small">
     <svg class="icon" aria-hidden="true"><use href="#i-info" /></svg>
     <div>
@@ -102,6 +114,7 @@
       { <p>@T("No earlier interview matched the type, language, level and difficulty in your last 50 reports. These settings can affect the results.", "ما في مقابلة ضمن آخر ٥٠ تقرير بتطابق النوع واللغة والمستوى والصعوبة. اختلاف الإعدادات ممكن يأثر على النتيجة.")</p> }
     </div>
   </div>
+  </details>
 </div>
 
 <section class="panel comparison__next" aria-labelledby="comparison-next">
@@ -132,7 +145,7 @@
       }
       @if (Model.HasPlan)
       {
-        <a class="btn btnAccent comparison__plan" href="ai-training-plan.html?interview=@Model.Latest.Id">@T("Open latest training plan", "افتح آخر خطة تدريب")</a>
+        <a class="btn btnAccent comparison__plan" href="@Url.Action("AiTrainingPlan", "JobSeeker")?interview=@Model.Latest.Id">@T("Open latest training plan", "افتح آخر خطة تدريب")</a>
       }
     </div>
   }

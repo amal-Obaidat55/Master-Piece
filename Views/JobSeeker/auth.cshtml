@@ -2,6 +2,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Log in or create an account — SpeakUp </title>
@@ -25,9 +26,7 @@
 <body data-shell="none">
   <div class="auth">
     <aside class="auth__side">
-      <a class="brand" href="index.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
-          <use href="#i-logo" />
-        </svg><span class="brandName">SpeakUp </span></a>
+      <a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
       <div class="auth__pitch">
         <h2 class="display auth__title">Practice until it feels easy.</h2>
         <ul class="auth__points">
@@ -48,11 +47,8 @@
 
     <main class="auth__main" id="main">
       <div class="auth__top">
-        <a class="brand auth__brand-m" href="index.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
-        <a class="link small auth__home" href="index.html">Back to home</a>
+        <a class="brand auth__brand-m" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
+        <a class="link small auth__home" href="@Url.Action("Index", "Home")">Back to home</a>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
             class="i-sun"><svg class="icon" aria-hidden="true">
               <use href="#i-sun" />
@@ -69,7 +65,7 @@
           <button type="button" role="tab" data-mode="signup" aria-selected="false">Create account</button>
         </div>
 
-        <form id="form-login" class="stack auth__form" method="post" action="/Job%20seeker/login" novalidate style="--gap:18px">
+        <form id="form-login" class="stack auth__form" method="post" action="@Url.Action("Login", "Account")" novalidate style="--gap:18px">
           @Html.AntiForgeryToken()
           <input type="hidden" name="returnUrl" value="@Context.Request.Query["ReturnUrl"]">
           <div>
@@ -102,7 +98,7 @@
               account</button></p>
         </form>
 
-        <form id="form-signup" class="stack auth__form" method="post" action="/Job%20seeker/signup" novalidate hidden style="--gap:18px">
+        <form id="form-signup" class="stack auth__form" method="post" action="@Url.Action("Signup", "Account")" novalidate hidden style="--gap:18px">
           @Html.AntiForgeryToken()
           @{ var signupRole = TempData["SignupRole"] as string; }
           <input type="hidden" name="returnUrl" value="@Context.Request.Query["ReturnUrl"]">
@@ -164,7 +160,7 @@
               data-mode="login">Log in</button></p>
         </form>
 
-        <form id="form-forgot" class="stack auth__form" method="post" action="/Job%20seeker/forgot-password" novalidate hidden style="--gap:18px">
+        <form id="form-forgot" class="stack auth__form" method="post" action="@Url.Action("ForgotPassword", "Account")" novalidate hidden style="--gap:18px">
           @Html.AntiForgeryToken()
           <div>
             <h1 class="h2 auth__h">Reset your password</h1>

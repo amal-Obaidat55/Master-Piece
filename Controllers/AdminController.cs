@@ -9,14 +9,13 @@ using SpeakUp.Models;
 
 namespace SpeakUp.Controllers;
 
-[Route("Admin")]
 [Authorize(Roles = "admin")]
 public partial class AdminController(Accounts accounts, AdminStore store, IWebHostEnvironment environment) : SiteController
 {
-    [HttpGet("")]
-    public IActionResult Index() => RedirectToAction(nameof(Page), new { page = "admin" });
+    [HttpGet]
+    public IActionResult Index() => RedirectToAction(nameof(Dashboard));
 
-    [HttpGet("admin-report.html")]
+    [HttpGet]
     public IActionResult InterviewReport(int interview)
     {
         if (interview <= 0 || store.Report(interview, owner: null) is not { } report) return NotFound();
@@ -25,7 +24,7 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
         return PageView("admin-interviews", Array.Empty<AdminInterview>());
     }
 
-    [HttpGet("interview-recording")]
+    [HttpGet]
     public IActionResult InterviewRecording(int answer, [FromServices] JobSeekerStore seeker)
     {
         if (answer <= 0 || seeker.Recording(answer, user: null) is not { } recording) return NotFound();
@@ -34,27 +33,55 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
         return File(recording.Content, recording.Type, enableRangeProcessing: true);
     }
 
-    [HttpGet("{page:regex(^[[a-z0-9-]]+$)}.html")]
-    public IActionResult Page(string page, [FromServices] SiteEmail email, bool preview = false,string? range=null,string? type=null,string? status=null,string? q=null,int p=1,int? recipient=null,
-        int emailPage = 1, string? emailOutcome = null)
+    [HttpGet]
+    public IActionResult Dashboard(string? range, string? type, string? status, string? q, int p = 1)
     {
         ViewData["Notifications"] = store.Notifications(UserId, 10);
-        return page switch
-        {
-            "admin" => Overview(page,range,type,status,q,p),
-            "admin-users" => PageView(page, accounts.List()),
-            "admin-interviews" => PageView(page, store.Interviews()),
-            "admin-options" => PageView(page, store.Options()),
-            "admin-questions" => Questions(page, preview),
-            "admin-score" => PageView(page, new AdminConfiguration<AdminCriterion>(store.Criteria(), store.Settings("rubric-draft"))),
-            "admin-schedules" => PageView(page, new AdminConfiguration<AdminSchedule>(store.Schedules(), store.Settings("schedule"))),
-            "admin-schdules" => RedirectToAction(nameof(Page), new { page = "admin-schedules" }),
-            "admin-cv" => CvSettingsPage(page),
-            "admin-content" => ContentPage(page),
-            "admin-settings" => EmailSettingsPage(email, recipient, historyPage: emailPage, historyOutcome: emailOutcome),
-            _ => NotFound()
-        };
+        return Overview("admin", range, type, status, q, p);
     }
+
+    [HttpGet]
+    public IActionResult Users() => PageView("admin-users", accounts.List());
+
+    [HttpGet]
+    public IActionResult Interviews() => PageView("admin-interviews", store.Interviews());
+
+    [HttpGet]
+    public IActionResult Options() => PageView("admin-options", store.Options());
+
+    [HttpGet]
+    public IActionResult Questions(bool preview = false) => Questions("admin-questions", preview);
+
+    [HttpGet]
+    public IActionResult Score()
+    {
+        var live = store.Criteria();
+        var applied = store.Settings("rubric").On("applied");
+        ViewData["RubricApplied"] = applied;
+        ViewData["RubricState"] = applied && live.Where(item => item.Active).Sum(item => item.Weight) == 100
+            ? "Applied" : applied ? "Invalid · standard scoring in use" : "Standard scoring in use";
+        var draftSettings = store.Settings("rubric-draft");
+        ViewData["RubricDraft"] = store.Content("config:rubric-items").Any(item => item.Key == "config:rubric-items") ||
+            draftSettings.Get("applied", applied ? "on" : "") != (applied ? "on" : "") ||
+            live.Any(item => decimal.TryParse(draftSettings.Get("weight-" + item.Id), System.Globalization.CultureInfo.InvariantCulture,
+                out var draftWeight) && draftWeight != item.Weight ||
+                draftSettings.On("active-" + item.Id, item.Active) != item.Active);
+        return PageView("admin-score", new AdminConfiguration<AdminCriterion>(store.DraftCriteria(), draftSettings));
+    }
+
+    [HttpGet]
+    public IActionResult Schedules() => PageView("admin-schedules",
+        new AdminConfiguration<AdminSchedule>(store.Schedules(), store.Settings("schedule")));
+
+    [HttpGet]
+    public IActionResult Cv() => CvSettingsPage("admin-cv");
+
+    [HttpGet]
+    public IActionResult SiteContent() => ContentPage("admin-content");
+
+    [HttpGet]
+    public IActionResult Settings([FromServices] SiteEmail email, int? recipient, int emailPage = 1, string? emailOutcome = null)
+        => EmailSettingsPage(email, recipient, historyPage: emailPage, historyOutcome: emailOutcome);
 
     private IActionResult Overview(string page,string? range,string? type,string? status,string? q,int p)
     {
@@ -70,19 +97,22 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
         var general = store.Settings("general");
         var actions = new AdminQuickAction[]
         {
-            new("Users", "admin-users.html", $"{users.Count(x => x.Active)} active · {users.Count(x => !x.Active)} suspended", "Manage users"),
-            new("Interviews", "admin-interviews.html", $"{overview.Interviews} interviews · {overview.Completed} completed", "Open interviews"),
-            new("Question bank", "admin-questions.html", $"{questions.Count(x => x.Active)} available · {questions.Count(x => !x.Active)} inactive", "Open question bank"),
-            new("Interview options", "admin-options.html", $"{options.Count(x => x.Active && x.Type != "duration")} active choices across types, levels, difficulties and languages", "Edit options"),
-            new("Scoring criteria", "admin-score.html", $"{criteria.Count(x => x.Active)} active criteria · {criteria.Where(x => x.Active).Sum(x => x.Weight):0.##}% total weight", "Review rubric"),
-            new("Schedules & sessions", "admin-schedules.html", $"{schedules.Count(x => x.Date >= DateTime.UtcNow && x.Status is "scheduled" or "booked" or "confirmed")} upcoming sessions", "Open schedule"),
-            new("CVs & job descriptions", "admin-cv.html", $"{documents.Count(x => x.Status == "Pending")} pending · {documents.Count(x => x.Status == "Flagged")} flagged", "Review queue"),
-            new("Site content", "admin.html#content/faq", $"{content.Count(x => x.Published && x.Key.StartsWith("faq:"))} published FAQs · {content.Count(x => x.Published && x.Key.StartsWith("announcement:"))} active announcements", "Manage content"),
-            new("Role page controls", "admin-content.html", $"{content.Count(x => x.Published && x.Key.StartsWith("access:"))} workspace pages disabled", "Manage page access"),
-            new("Platform settings", "admin-settings.html", $"Registration {(general.On("registrationOpen",true) ? "open" : "closed")} · maintenance {(general.On("maintenanceMode") ? "on" : "off")}", "Open settings")
+            new("Users", Url.Action(nameof(Users))!, $"{users.Count(x => x.Active)} active · {users.Count(x => !x.Active)} suspended", "Manage users"),
+            new("Interviews", Url.Action(nameof(Interviews))!, $"{overview.Interviews} interviews · {overview.Completed} completed", "Open interviews"),
+            new("Question bank", Url.Action(nameof(Questions))!, $"{questions.Count(x => x.Active)} available · {questions.Count(x => !x.Active)} inactive", "Open question bank"),
+            new("Interview options", Url.Action(nameof(Options))!, $"{options.Count(x => x.Active && x.Type != "duration")} active choices across types, levels, difficulties and languages", "Edit options"),
+            new("Scoring criteria", Url.Action(nameof(Score))!,
+                $"{criteria.Count(x => x.Active)} live criteria · {criteria.Where(x => x.Active).Sum(x => x.Weight):0.##}% total · " +
+                (store.Settings("rubric").On("applied") && criteria.Where(x => x.Active).Sum(x => x.Weight) == 100
+                    ? "applied" : "standard scoring in use"), "Review rubric"),
+            new("Schedules & sessions", Url.Action(nameof(Schedules))!, $"{schedules.Count(x => x.Date >= DateTime.UtcNow && x.Status is "scheduled" or "booked" or "confirmed")} upcoming sessions", "Open schedule"),
+            new("CVs & job descriptions", Url.Action(nameof(Cv))!, $"{documents.Count(x => x.Status == "Pending")} pending · {documents.Count(x => x.Status == "Flagged")} flagged", "Review queue"),
+            new("Site content", Url.Action(nameof(Dashboard))! + "#content/faq", $"{content.Count(x => x.Published && x.Key.StartsWith("faq:"))} published FAQs · {content.Count(x => x.Published && x.Key.StartsWith("announcement:"))} active announcements", "Manage content"),
+            new("Role page controls", Url.Action(nameof(SiteContent))!, $"{content.Count(x => x.Published && x.Key.StartsWith("access:"))} workspace pages disabled", "Manage page access"),
+            new("Platform settings", Url.Action(nameof(Settings))!, $"Registration {(general.On("registrationOpen",true) ? "open" : "closed")} · maintenance {(general.On("maintenanceMode") ? "on" : "off")}", "Open settings")
         };
         return PageView(page, new AdminHome(overview, options, criteria, schedules, documents, content, general, actions,
-            Dashboard(range,type,status,q,p)));
+            DashboardData(range,type,status,q,p)));
     }
 
     private static readonly string[] DashboardTypes = ["general","technical","behavioral","job_specific"];
@@ -99,7 +129,7 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
                 || item.Candidate.Contains(search,StringComparison.OrdinalIgnoreCase) || item.Id.ToString()==search)).ToList();
     }
 
-    private AdminDashboard Dashboard(string? range,string? type,string? status,string? search,int p)
+    private AdminDashboard DashboardData(string? range,string? type,string? status,string? search,int p)
     {
         var interviews=DashboardInterviews(range,type,status,search);
         const int perPage=7;
@@ -132,7 +162,7 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
             grouped[index].Count(),grouped[index].Count(item => item.Status == "completed"))).ToArray();
     }
 
-    [HttpGet("export-dashboard")]
+    [HttpGet]
     public IActionResult ExportDashboard(string? range,string? type,string? status,string? q)
     {
         var csv=new StringBuilder("Interview ID,Title,Candidate,Type,Status,Score,Created\r\n");
@@ -182,7 +212,7 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
     }
 
     [Authorize(Roles = "admin")]
-    [HttpPost("save-user")]
+    [HttpPost]
     public IActionResult SaveUser(int id, string? name, string? email, string? role, string? status, string? password)
     {
         name = name?.Trim();
@@ -208,7 +238,7 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
     }
 
     [Authorize(Roles = "admin")]
-    [HttpPost("change-user-status")]
+    [HttpPost]
     public IActionResult ChangeStatus(int id, bool active)
     {
         if (id == UserId) return Users("You can’t change your own account status here.");
@@ -216,7 +246,7 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
     }
 
     [Authorize(Roles = "admin")]
-    [HttpPost("delete-user")]
+    [HttpPost]
     public IActionResult Delete(int id)
     {
         if (id == UserId) return Users("You can’t delete your own account here.");
@@ -233,6 +263,6 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
     private IActionResult Users(string message)
     {
         TempData["PageMessage"] = message;
-        return RedirectToAction(nameof(Page), new { page = "admin-users" });
+        return RedirectToAction(nameof(Users));
     }
 }

@@ -11,7 +11,7 @@ public record CandidateApplication(int Id, int JobId, string Title, string Compa
 {
     public bool IsClosed => Status is "hired" or "rejected" or "withdrawn";
     public string Url => Link(Id);
-    public static string Link(int id) => $"/Job%20seeker/application-details.html?application={id}";
+    public static string Link(int id) => $"/JobSeeker/ApplicationDetails?application={id}";
 }
 
 public sealed record CandidateApplicationView(CandidateApplication Application, IReadOnlyList<HiringInterview> Interviews,

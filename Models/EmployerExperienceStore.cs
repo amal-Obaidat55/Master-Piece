@@ -86,7 +86,7 @@ public sealed class EmployerExperienceStore(Database database)
               VALUES(@application,@sender,@subject,@body);
             INSERT dbo.Notifications(UserId,Title,Message,TargetUrl)
               VALUES(@candidate,@subject,@body,
-                CONCAT('/Job%20seeker/application-details.html?application=',@application,'#employer-message'));
+                CONCAT('/JobSeeker/ApplicationDetails?application=',@application,'#employer-message'));
             COMMIT; SELECT 1;
             """,("@owner",owner),("@sender",sender),("@application",application),
             ("@subject",subject.Trim()),("@body",body.Trim()));

@@ -4,6 +4,7 @@
 <html lang="en">
 
 <head>
+    <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CVs &amp; job descriptions — Admin — SpeakUp</title>
@@ -15,7 +16,9 @@
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/shell.css">
     <link rel="stylesheet" href="../css/app.css">
-    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin-cv-directory.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
     <script>
         document.documentElement.classList.add('js');
         try {
@@ -31,53 +34,13 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
                         class="icon" aria-hidden="true">
                         <use href="#i-x" />
                     </svg></button>
             </div>
-            <nav class="side-nav" aria-label="Admin">
-                <a class="side-link" href="admin.html#overview" title="Overview"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-chart" />
-                    </svg><span class="side-label">Overview</span></a>
-                <a class="side-link" href="admin-users.html" title="Users"><svg class="icon" aria-hidden="true">
-                        <use href="#i-users" />
-                    </svg><span class="side-label">Users</span></a>
-                <a class="side-link" href="admin-interviews.html" title="Interviews"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-mic" />
-                    </svg><span class="side-label">Interviews</span></a>
-                <a class="side-link" href="admin-questions.html" title="Question bank"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-book" />
-                    </svg><span class="side-label">Question bank</span></a>
-                <a class="side-link" href="admin-options.html" title="Interview options"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-layers" />
-                    </svg><span class="side-label">Interview options</span></a>
-                <a class="side-link" href="admin-score.html" title="Scoring criteria"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-target" />
-                    </svg><span class="side-label">Scoring criteria</span></a>
-                <a class="side-link" href="admin-schedules.html" title="Schedules"><svg class="icon" aria-hidden="true">
-                        <use href="#i-calendar" />
-                    </svg><span class="side-label">Schedules</span></a>
-                <a class="side-link is-active" href="admin-cv.html" title="CVs and job descriptions"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-file" />
-                    </svg><span class="side-label">CVs and job descriptions</span></a>
-                <a class="side-link" href="admin-content.html" title="Role pages & content"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-megaphone" />
-                    </svg><span class="side-label">Role pages & content</span></a>
-                <a class="side-link" href="admin-settings.html" title="Settings"><svg class="icon" aria-hidden="true">
-                        <use href="#i-settings" />
-                    </svg><span class="side-label">Settings</span></a>
-            </nav>
+            @await Html.PartialAsync("_AdminSidebarNav", "cvs")
             <div class="side-foot">
                 <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
@@ -90,10 +53,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
-                        aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand brand--mobile" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <span class="topbar__crumb">Admin · CVs & job descriptions</span>
                 <div class="topbar__spacer"></div>
                 <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -127,7 +87,7 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="@Url.Action("Users", "Admin")"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
                             </svg> Manage users</a>
                         <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
@@ -137,32 +97,34 @@
                 </div>
             </header>
 
-            <main class="page" id="main">
- <div class="page-head view-in"><div class="page-head__title"><h1 class="h1">CVs & job descriptions</h1><p class="lead">Review uploaded documents and manage the analysis workflow.</p></div><a class="btn btnOutline" href="/Admin/export-review">Export review queue</a></div>
- <div class="kpis kpis--6"><article class="kpi"><div class="kpi__top"><span class="kpi__label">Documents reviewed</span><span class="kpi__icon">✓</span></div><div class="kpi__value">@Model.Items.Count(item => item.Status=="Reviewed")</div><div class="kpi__hint">Across all roles</div></article><article class="kpi"><div class="kpi__top"><span class="kpi__label">Needs review</span><span class="kpi__icon">!</span></div><div class="kpi__value">@Model.Items.Count(item => item.Status=="Pending")</div><div class="kpi__hint">Awaiting admin review</div></article><article class="kpi"><div class="kpi__top"><span class="kpi__label">Analysis template</span><span class="kpi__icon">✧</span></div><div class="kpi__value">v2.4</div><div class="kpi__hint">Currently selected</div></article></div>
- <section class="panel view-in"><div class="panel__head"><div><h2 class="h3">Document review queue</h2><p class="muted small">Review status for CVs and job descriptions.</p></div><div class="toolbar"><form class="filters" role="search"><div class="input-wrap"><input class="input" type="search" placeholder="Search documents" aria-label="Search documents"></div></form><select class="select" data-filter="kind"><option value="">All document types</option><option>CV</option><option>Job description</option></select><select class="select" data-filter="status"><option value="">All statuses</option><option>Pending</option><option>Reviewed</option><option>Flagged</option></select></div></div>
+            <main class="page cv-directory" id="main">
+      @await Html.PartialAsync("_AdminIconSprite")
+ <div class="page-head view-in"><div class="page-head__title"><h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-file"/></svg></span>CVs & job descriptions</h1><p class="lead">Review uploaded documents and manage the analysis workflow.</p></div><a class="btn btnOutline" href="@Url.Action("ExportReview", "Admin")"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-download"/></svg> Export review queue</a></div>
+ <div class="kpis kpis--6 cv-directory__stats"><article class="kpi"><div class="kpi__top"><span class="kpi__label">Documents reviewed</span><span class="kpi__icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-check-circle"/></svg></span></div><div class="kpi__value">@Model.Items.Count(item => item.Status=="Reviewed")</div><div class="kpi__hint">Across all roles</div></article><article class="kpi"><div class="kpi__top"><span class="kpi__label">Needs review</span><span class="kpi__icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-clock"/></svg></span></div><div class="kpi__value">@Model.Items.Count(item => item.Status=="Pending")</div><div class="kpi__hint">Awaiting admin review</div></article><article class="kpi"><div class="kpi__top"><span class="kpi__label">Analysis template</span><span class="kpi__icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-spark"/></svg></span></div><div class="kpi__value">v2.4</div><div class="kpi__hint">Currently selected</div></article></div>
+ <section class="panel view-in cv-directory__panel"><div class="panel__head"><div><h2 class="h3"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-inbox"/></svg></span>Document review queue</h2><p class="muted small">Review status for CVs and job descriptions.</p></div><div class="toolbar"><form class="filters" role="search"><div class="input-wrap"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-search"/></svg><input class="input" type="search" placeholder="Search documents" aria-label="Search documents"></div></form><select class="select" data-filter="kind"><option value="">All document types</option><option>CV</option><option>Job description</option></select><select class="select" data-filter="status"><option value="">All statuses</option><option>Pending</option><option>Reviewed</option><option>Flagged</option></select></div></div>
  <div class="panel__body panel__body--flush table-wrap"><table class="table"><thead><tr><th>Document</th><th>Owner</th><th>Type</th><th>Uploaded</th><th>Review status</th><th>Actions</th></tr></thead><tbody>
 @foreach (var item in Model.Items)
 {
   <tr data-row data-kind="@item.Type" data-status="@item.Status" data-detail-title="@item.Title" data-detail="@item.Text">
-    <td data-label="Document"><strong>@item.Title</strong></td><td data-label="Owner">@item.Owner</td>
+    <td data-label="Document"><div class="cv-directory__document"><span class="cv-directory__doc-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" focusable="false"><use href="@(item.Type == "CV" ? "#admin-i-file" : "#admin-i-briefcase")"/></svg></span><strong>@item.Title</strong></div></td><td data-label="Owner">@item.Owner</td>
     <td data-label="Type">@item.Type</td><td data-label="Uploaded">@AdminText.Date(item.Uploaded)</td>
     <td data-label="Review status"><span class="pill @AdminText.Style(item.Status)">@item.Status</span></td>
-    <td data-label="Actions"><div class="actions"><button class="btn btnGhost btn--sm" type="button" data-open="modal-admin-details" data-admin-detail>Preview</button>
-      <form method="post" action="/Admin/review-document">@Html.AntiForgeryToken()
+    <td data-label="Actions"><div class="actions"><button class="btn btnGhost btn--sm" type="button" data-open="modal-admin-details" data-admin-detail><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-eye"/></svg> Preview</button>
+      <form method="post" action="@Url.Action("ReviewDocument", "Admin")">@Html.AntiForgeryToken()
         <input type="hidden" name="id" value="@item.Id"><input type="hidden" name="kind" value="@item.Kind">
         <button class="btn btnOutline btn--sm" type="submit" name="status" value="@(item.Status=="Flagged" ? "Reviewed" : "Flagged")">@(item.Status=="Flagged" ? "Mark reviewed" : "Flag")</button>
-        @if (item.Status=="Pending") { <button class="btn btnGhost btn--sm" type="submit" name="status" value="Reviewed">Mark reviewed</button> }
+        @if (item.Status=="Pending") { <button class="btn btnGhost btn--sm" type="submit" name="status" value="Reviewed"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-check-circle"/></svg> Mark reviewed</button> }
       </form></div></td>
   </tr>
 }
-</tbody></table></div></section>
- <form method="post" action="/Admin/save-settings">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="cv"><div class="ov"><section class="panel"><div class="panel__head"><div><h2 class="h3">CV analysis template</h2><p class="muted small">Default feedback sections included in job seeker analysis.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" name="cv-skills" checked="@Model.Settings.On("cv-skills",true)"> Skills and experience match</label><label class="check"><input type="checkbox" name="cv-ats" checked="@Model.Settings.On("cv-ats",true)"> ATS readability and structure</label><label class="check"><input type="checkbox" name="cv-keywords" checked="@Model.Settings.On("cv-keywords",true)"> Missing keywords from job description</label><label class="check"><input type="checkbox" name="cv-suggestions" checked="@Model.Settings.On("cv-suggestions",true)"> Actionable improvement suggestions</label><div class="field"><label class="field__label" for="cv-tone">Feedback tone</label><select class="select" id="cv-tone" name="cv-tone"><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Supportive and specific")">Supportive and specific</option><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Concise and direct")">Concise and direct</option><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Detailed coaching")">Detailed coaching</option></select></div></div></section><section class="panel"><div class="panel__head"><div><h2 class="h3">Document handling</h2><p class="muted small">Platform defaults for uploaded files.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" name="allow-pdf" checked="@Model.Settings.On("allow-pdf",true)"> Allow PDF uploads</label><label class="check"><input type="checkbox" name="allow-docx" checked="@Model.Settings.On("allow-docx",true)"> Allow DOCX uploads</label><label class="check"><input type="checkbox" name="require-review" checked="@Model.Settings.On("require-review",false)"> Require admin review before analysis</label><div class="field"><label class="field__label" for="file-limit">Maximum file size</label><select class="select" id="file-limit" name="file-limit">
+</tbody></table></div>
+ <div class="cv-directory__footer" data-cv-pagination hidden><span class="muted small" data-cv-count aria-live="polite"></span><nav class="cv-directory__pager" aria-label="Document pages"><button class="btn btnOutline btn--sm" type="button" data-cv-prev>Previous</button><span data-cv-pages></span><button class="btn btnOutline btn--sm" type="button" data-cv-next>Next</button></nav></div></section>
+ <form method="post" action="@Url.Action("SaveSettings", "Admin")">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="cv"><div class="ov cv-directory__settings"><section class="panel"><div class="panel__head"><div><h2 class="h3"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-spark"/></svg></span>CV analysis template</h2><p class="muted small">Default feedback sections included in job seeker analysis.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" name="cv-skills" checked="@Model.Settings.On("cv-skills",true)"> Skills and experience match</label><label class="check"><input type="checkbox" name="cv-ats" checked="@Model.Settings.On("cv-ats",true)"> ATS readability and structure</label><label class="check"><input type="checkbox" name="cv-keywords" checked="@Model.Settings.On("cv-keywords",true)"> Missing keywords from job description</label><label class="check"><input type="checkbox" name="cv-suggestions" checked="@Model.Settings.On("cv-suggestions",true)"> Actionable improvement suggestions</label><div class="field"><label class="field__label" for="cv-tone">Feedback tone</label><select class="select" id="cv-tone" name="cv-tone"><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Supportive and specific")">Supportive and specific</option><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Concise and direct")">Concise and direct</option><option selected="@(Model.Settings.Get("cv-tone","Supportive and specific") == "Detailed coaching")">Detailed coaching</option></select></div></div></section><section class="panel"><div class="panel__head"><div><h2 class="h3"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-lock"/></svg></span>Document handling</h2><p class="muted small">Platform defaults for uploaded files.</p></div></div><div class="panel__body"><label class="check"><input type="checkbox" name="allow-pdf" checked="@Model.Settings.On("allow-pdf",true)"> Allow PDF uploads</label><label class="check"><input type="checkbox" name="allow-docx" checked="@Model.Settings.On("allow-docx",true)"> Allow DOCX uploads</label><label class="check"><input type="checkbox" name="require-review" checked="@Model.Settings.On("require-review",false)"> Require admin review before analysis</label><div class="field"><label class="field__label" for="file-limit">Maximum file size</label><select class="select" id="file-limit" name="file-limit">
   @foreach (var size in new[] { 10, 20, 50, cvPolicy.ReviewFileLimit }.Distinct().Order())
   { <option value="@size" selected="@(size == cvPolicy.ReviewFileLimit)">@size MB</option> }
 </select>
 <span class="field__hint">Job seekers can currently upload files up to @cvPolicy.MaxMegabytes MB. The lower of this setting and the general upload limit applies.</span></div></div></section></div>
- <div class="savebar"><span class="muted small">Review settings</span><button class="btn btnAccent" type="submit">Save review settings</button></div></form>
+ <div class="savebar"><span class="muted small">Review settings</span><button class="btn btnAccent" type="submit"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-save"/></svg> Save review settings</button></div></form>
 </main>
         </div>
       @await Html.PartialAsync("_AdminDetails")
@@ -293,8 +255,10 @@
         </svg>
 
         @await Html.PartialAsync("_AccountSession")
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
   <script src="../js/main.js"></script>
   <script src="../js/admin.js" asp-append-version="true"></script>
+  <script src="~/js/admin-cv-directory.js" asp-append-version="true"></script>
     </div>
 </body>
 

@@ -78,7 +78,7 @@ public partial class EmployerStore
         END;
         INSERT dbo.CompanyTeamMembers (UserId, CompanyId, Role) VALUES (@member, @company, @role);
         INSERT dbo.Notifications (UserId, Title, Message, TargetUrl)
-        SELECT @member, 'Hiring team invitation', CONCAT(Name, ' invited you to join its hiring team.'), '/Employer/employer-settings.html'
+        SELECT @member, 'Hiring team invitation', CONCAT(Name, ' invited you to join its hiring team.'), '/Employer/Settings'
         FROM dbo.Companies WHERE CompanyId = @company;
         COMMIT;
         SELECT 1;

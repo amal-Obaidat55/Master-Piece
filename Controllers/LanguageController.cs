@@ -5,7 +5,7 @@ namespace SpeakUp.Controllers;
 
 public sealed class LanguageController : Controller
 {
-    [HttpGet("language")]
+    [HttpGet]
     public IActionResult Change(string language, string? returnUrl)
     {
         if (language is not ("ar" or "en")) return BadRequest();

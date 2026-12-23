@@ -4,6 +4,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Interview room — SpeakUp </title>
@@ -28,9 +29,7 @@
   <div class="rm" id="rm">
 
     <header class="rm__bar">
-      <a class="brand" href="dashboard.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
-          <use href="#i-logo" />
-        </svg><span class="brandName">SpeakUp </span></a>
+      <a class="brand" href="@Url.Action("Dashboard", "JobSeeker")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
       <div class="rm__title truncate">@Model.Interview.Title</div>
       <div class="rm__bar-end">
         <div class="rm__clock" id="rm-clock" hidden title="Time left in this interview"><svg class="icon"
@@ -42,7 +41,7 @@
     </header>
 
     <main class="rm__main" id="main">
-      <form id="finish-form" method="post" action="/Job%20seeker/finish-practice" enctype="multipart/form-data" hidden
+      <form id="finish-form" method="post" action="@Url.Action("FinishPractice", "JobSeeker")" enctype="multipart/form-data" hidden
             data-duration="@Model.Settings.DurationMin" data-seconds="@Model.Interview.Seconds" data-position="@Model.Position"
             data-question-speech="@Url.Action("QuestionSpeech")" data-transcribe="@Url.Action("TranscribePracticeAnswer")"
             data-interview-language="@Model.Settings.LanguageId"

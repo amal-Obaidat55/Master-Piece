@@ -118,11 +118,15 @@ public static class LearningResources
     public static LearningTopic? ForTask(TrainingItem item)
         => ForTaskTopics(item).FirstOrDefault();
 
+    public static bool IsLanguageTraining(TrainingItem item) => item.Category == "Language practice" || item.VideoTopic == "language-en" ||
+        Regex.IsMatch(item.Title, @"\bterminology\b|مصطلحات", RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(100)) &&
+        Regex.IsMatch(item.Description ?? "", @"\b(?:rewrite|wording|phrases|unclear|vague)\b|صياغة|غامض", RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(100));
+
     public static LearningTopic[] ForTaskTopics(TrainingItem item)
     {
         if (item.RelatedTasks is { Count: > 0 })
             return item.RelatedTasks.SelectMany(ForTaskTopics).DistinctBy(topic => topic.Url.Length > 0 ? topic.Url : topic.Id).ToArray();
-        if (item.Category == "Language practice" && item.VideoTopic == "language-en") return [ById("language-en")!];
+        if (IsLanguageTraining(item)) return [ById("language-en")!];
         if (item.Category == "Speaking practice" && item.VideoTopic == "delivery") return [ById("delivery")!];
         var text = $"{item.Title} {item.Description?.Split('\n', 2)[0]}";
         var matched = Topics.Where(topic => Regex.IsMatch(text, topic.Match, RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(100))).ToArray();
@@ -140,7 +144,7 @@ public static class LearningResources
     public static bool IsInterviewTraining(TrainingItem item)
     {
         // Technical words inside a language/delivery exercise do not turn it into a coding assessment.
-        if (item.Category == "Language practice" && item.VideoTopic == "language-en" ||
+        if (IsLanguageTraining(item) ||
             item.Category == "Speaking practice" && item.VideoTopic == "delivery") return true;
         var topics = ForTaskTopics(item);
         return topics.Length > 0 ? topics.All(topic => topic.InterviewSkill) :

@@ -1,0 +1,94 @@
+/* Users directory — approved compact table (C). Scoped to this page. */
+.users-directory .page-head { margin-block-end: 0; }
+.users-directory .page-head .h1 { font-size: clamp(32px, 3.4vw, 44px); line-height: 1.12; }
+.users-directory__panel { border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: 0 9px 26px rgba(43,14,67,.08); overflow: hidden; }
+.users-directory__panel .panel__head { padding: 18px 22px; border-block-end: 1px solid var(--line); }
+.users-directory__panel .toolbar { gap: 12px; }
+.users-directory__panel .toolbar .filters { display:flex; flex-wrap:wrap; gap: 12px; align-items:center; min-width:0; }
+.users-directory__panel .filters .input-wrap { flex: 1 1 270px; max-width: 440px; }
+.users-directory__panel .filters .select { flex: 0 1 162px; border-radius: 14px; min-height: 42px; }
+.users-directory__panel .filters .input { border-radius: 14px; min-height: 42px; }
+.users-directory__panel .table-wrap { padding: 10px 13px 0; }
+.users-directory__panel .table { border-collapse: separate; border-spacing: 0 2px; width: 100%; }
+.users-directory__panel .table th { background: #2b0e43; color: #fff; font-size: 13px; font-weight: 650; padding: 15px 16px; border: 0; white-space: normal; }
+.users-directory__panel .table th:first-child { border-start-start-radius: 11px; border-end-start-radius: 11px; }
+.users-directory__panel .table th:last-child { border-start-end-radius: 11px; border-end-end-radius: 11px; }
+.users-directory__panel .table td { padding: 16px; vertical-align: middle; border-block-end: 1px solid var(--line); font-size: 14px; background: var(--surface); }
+.users-directory__panel .table tbody tr:nth-child(even) td { background: color-mix(in srgb,var(--surface-2) 48%,var(--surface)); }
+.users-directory__panel .table tbody tr:hover td { background: color-mix(in srgb,var(--brand-soft) 55%,var(--surface)); }
+.users-directory__panel .table tbody tr:last-child td { border-block-end: 0; }
+.users-directory__panel .table tbody tr td:first-child { border-start-start-radius: 11px; border-end-start-radius: 11px; }
+.users-directory__panel .table tbody tr td:last-child { border-start-end-radius: 11px; border-end-end-radius: 11px; }
+.users-directory__panel .table th.num, .users-directory__panel .table td.num { text-align:center; }
+.users-directory__panel .table td.num { font-weight: 700; font-size: 17px; }
+.users-directory__panel .table td[data-label="Joined"] { white-space: nowrap; }
+.users-directory__panel .item { gap: 10px; align-items:center; min-width:0; }
+.users-directory__panel .item__main { min-width:0; }
+.users-directory__panel .item__title { font-size: 15px; font-weight: 700; display:block; }
+.users-directory__panel .item__meta { font-size: 12px; color: var(--text-3); overflow-wrap:anywhere; }
+.users-directory__avatar { width: 42px; height: 42px; min-width: 42px; border-radius: 13px; font-size: 14px; font-weight: 700; background: var(--brand-soft); color:var(--brand); }
+.users-directory__panel tr[data-role="employer"] .users-directory__avatar { background:var(--hl); color:#2b0e43; }
+.users-directory__status { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
+.users-directory__confirmation { display:inline-flex; align-items:center; gap:4px; font-size:11px; line-height:1.2; }
+.users-directory__confirmation .icon { color:var(--ok); width:13px!important; height:13px!important; }
+.users-directory__panel .table .actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:nowrap; }
+.users-directory__panel .actions form { margin:0; }
+.users-directory__panel .actions :is(.btn,.iconBtn) { border: 1px solid var(--line); border-radius: 999px; background:var(--surface); color:var(--text); box-shadow:none; min-height:34px; transition:background .18s ease,border-color .18s ease,color .18s ease; }
+.users-directory__panel .actions :is(.btn,.iconBtn):hover { background:var(--brand-soft); color:var(--brand); border-color:var(--brand); }
+.users-directory__panel .actions .users-directory__status-action { padding: 6px 10px; font-weight:650; gap:5px; font-size:12px; }
+.users-directory__panel .actions .users-directory__icon, .users-directory__panel .actions .iconBtn { display:inline-flex; align-items:center; justify-content:center; width:34px; min-width:34px; height:34px; padding:0; }
+.users-directory__panel .actions .iconBtn[aria-label="Delete"] { color:var(--bad); }
+.users-directory__footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 24px 20px; }
+.users-directory__footer[hidden] { display:none!important; }
+.users-directory__pager, .users-directory__pager [data-users-pages] { display:flex; align-items:center; gap:6px; }
+.users-directory__pager .btn { box-shadow:none; }
+.users-directory__pager .users-directory__page { background:transparent; border:0; color:var(--text-2); border-radius:9px; min-width:32px; min-height:32px; font-weight:650; cursor:pointer; }
+.users-directory__pager .users-directory__page[aria-current="page"] { background:var(--brand-soft); color:var(--brand); }
+.users-directory__panel tr[data-users-page-hidden], .users-directory__panel tr[hidden] { display:none!important; }
+@media (min-width:769px) { .users-directory__panel .table { min-width: 870px; } }
+@media (min-width:769px) and (max-width:1100px) { .users-directory__panel .table td,.users-directory__panel .table th { padding-inline:10px; } }
+@media(max-width:768px) {
+ .users-directory__panel .panel__head { padding:14px; }
+ .users-directory__panel .table-wrap { padding:8px; }
+ .users-directory__panel .table { min-width:0; }
+ .users-directory__panel .table tbody tr { padding:10px 14px; border:1px solid var(--line); border-radius:14px; margin-block:8px; background:var(--surface); }
+ .users-directory__panel .table td { padding:8px 0; border:0; background:transparent!important; }
+ .users-directory__panel .table td[data-label="Name"]::before { display:none; }
+ .users-directory__panel .table td[data-label="Name"] { text-align:start; }
+ .users-directory__panel .table td.num { text-align:end; }
+ .users-directory__status { align-items:flex-end; }
+ .users-directory__panel .table .actions { flex-wrap:wrap; }
+ .users-directory__footer { flex-wrap:wrap; padding:12px 15px; }
+}
+
+/* User statistics: compact, live counts from the directory's existing model. */
+.users-directory__summary { display:grid; gap:13px; min-width:0; }
+.users-directory__metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.users-directory__metric { display:flex; align-items:flex-start; gap:11px; border:1px solid var(--line); border-radius:18px; padding:14px 14px 13px; background:var(--surface); min-width:0; box-shadow:0 7px 20px rgba(43,14,67,.07); }
+.users-directory__metric>div { display:grid; gap:3px; min-width:0; }
+.users-directory__metric-label { color:var(--text-2); font-weight:650; font-size:14px; line-height:1.3; }
+.users-directory__metric-value { color:var(--text); font-family:var(--font-display); font-size:31px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
+.users-directory__metric-hint { color:var(--text-3); font-size:12px; }
+.users-directory__metric-icon { display:grid; place-items:center; width:36px; height:36px; flex:0 0 36px; background:var(--brand-soft); color:var(--brand); border-radius:11px; }
+.users-directory__metric-icon svg { width:19px; height:19px; }
+.users-directory__metric.metric-active .users-directory__metric-icon { background:var(--ok-soft); color:var(--ok); }
+.users-directory__metric.metric-suspended .users-directory__metric-icon { background:var(--bad-soft); color:var(--bad); }
+.users-directory__metric.metric-pending .users-directory__metric-icon { background:var(--warn-soft); color:var(--warn); }
+.users-directory__roles { display:grid; grid-template-columns:auto repeat(4,minmax(0,1fr)); gap:12px; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:15px; padding:10px 13px; box-shadow:0 5px 16px rgba(43,14,67,.05); }
+.users-directory__roles-title { color:var(--text-2); font-size:13px; margin-inline-end:5px; }
+.users-directory__role { display:flex; gap:7px; align-items:center; min-width:0; border-radius:9px; padding:8px 10px; background:color-mix(in srgb,var(--brand-soft) 33%,var(--surface)); color:var(--text-2); font-size:13px; }
+.users-directory__role svg { color:var(--brand); width:17px; height:17px; flex:none; }
+.users-directory__role strong { margin-inline-start:auto; color:var(--text); font-size:17px; font-variant-numeric:tabular-nums; }
+@media(max-width:1050px) {
+ .users-directory__metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .users-directory__roles { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .users-directory__roles-title { grid-column:1/-1; }
+}
+@media(max-width:560px) {
+ .users-directory__metrics,.users-directory__roles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+ .users-directory__metric { padding:10px; gap:7px; }
+ .users-directory__metric-icon { width:30px; height:30px; flex-basis:30px; }
+ .users-directory__metric-label { font-size:12px; }
+ .users-directory__metric-value { font-size:25px; }
+ .users-directory__role { padding:6px 8px; font-size:12px; }
+}

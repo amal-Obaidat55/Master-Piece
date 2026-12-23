@@ -92,6 +92,14 @@ SpeakUp AI provides a modern and user-friendly interface with:
 
 4. Open [SpeakUp](http://localhost:5050). In the sign-up form, choose Job seeker, Employer, or Expert to open the corresponding workspace.
 
+The site uses MVC routes in the form `/{controller}/{action}`. Both `/` and `/Home/Index` open the home page. Sign in at `/Account/Login`. The workspace dashboards are `/JobSeeker/Dashboard`, `/Employer/Dashboard`, `/Expert/Dashboard` and `/Admin/Dashboard`. Known legacy page links redirect to the corresponding actions and keep their query parameters.
+
+Run `Sql/PublishedSessionsSetup.sql` after `Sql/ExpertSetup.sql` when installing or upgrading the expert workspace. Experts can publish individual appointments with a title, description, date, duration and price at `/Expert/ManageSessions`. Published appointments appear in the existing booking calendar. Each appointment accepts one candidate. Booked appointments retain their details and cannot be edited or deleted.
+
+Company interview research searches public company-and-role interview reports, including indexed LinkedIn posts. It fetches report pages and checks quoted evidence before labeling questions as reported. Multiple distinct report pages are required for the multiple-sources label. Search snippets and job ads cannot establish that an employer asked a question. If reports are unavailable, results are explicitly labeled as suggested practice.
+
+For Google result retrieval through [Serper](https://serper.dev/), set `Search:SerperApiKey` in local configuration or the `SERPER_API_KEY` environment variable. The key stays server-side. Only the company, job title and interview search terms are sent to the search provider. Public Google HTML and Bing RSS are attempted when the API is unavailable, and may be blocked or return insufficient results. Direct Google and LinkedIn searches remain available in the brief. Existing saved research is refreshed when the user runs company research again.
+
 The sample SQL accounts have placeholder password hashes. To enable a sample account, set its password locally. The command prompts for the password.
 
 ```powershell
@@ -165,7 +173,7 @@ Interview generation and review use the selected job context, optional CV text, 
 
 ### Admin workspace
 
-Sign in as an admin and open `/Admin/admin.html`. The existing admin screens read and update the SQL records for users, interviews, question bank and preview, interview options, scoring, schedules, the CV review queue, site content, access controls and platform settings.
+Sign in as an admin and open `/Admin/Dashboard`. The existing admin screens read and update the SQL records for users, interviews, question bank and preview, interview options, scoring, schedules, the CV review queue, site content, access controls and platform settings.
 
 The dashboard has interview filters, status and type charts, a paged details table, CSV export, and Quick Actions with summaries across the admin workspace.
 

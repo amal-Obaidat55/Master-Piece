@@ -46,7 +46,7 @@ public sealed class PlatformLanguageTagHelper(IFileVersionProvider assets, Admin
             AppendScript("/js/page-loading.js");
         }
         else if (!UiLanguage.FollowingInterview(ViewContext.HttpContext) &&
-                 request.Path.Value?.EndsWith("/interview-room.html", StringComparison.OrdinalIgnoreCase) != true)
+                 request.Path.Value?.EndsWith("/JobSeeker/InterviewRoom", StringComparison.OrdinalIgnoreCase) != true)
         {
             var preference = UiLanguage.Preference(ViewContext.HttpContext);
             var target = preference == "ar" ? "en" : "ar";
@@ -55,7 +55,7 @@ public sealed class PlatformLanguageTagHelper(IFileVersionProvider assets, Admin
             toggle.Attributes["lang"] = target;
             toggle.Attributes["hreflang"] = target;
             toggle.Attributes["translate"] = "no";
-            toggle.Attributes["href"] = QueryHelpers.AddQueryString(request.PathBase + "/language",
+            toggle.Attributes["href"] = QueryHelpers.AddQueryString(request.PathBase + "/Language/Change",
                 new Dictionary<string, string?> { ["language"] = target, ["returnUrl"] = request.PathBase + request.Path + request.QueryString });
             toggle.InnerHtml.Append(target == "ar" ? "العربية" : "English");
             output.PreContent.AppendHtml(toggle);

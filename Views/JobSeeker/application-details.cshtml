@@ -9,17 +9,17 @@
   var culture = System.Globalization.CultureInfo.GetCultureInfo(UiLanguage.Current(Context) == "ar" ? "ar-JO" : "en-US");
   string LocalTime(DateTime utc) => EmployerText.Local(utc, "Asia/Amman").ToString("d MMM yyyy · h:mm tt", culture);
   var nextAction = (Label: "Follow up on your application", Url: "#follow-up");
-  if (application.IsClosed) nextAction = ("Find more jobs", "find-jobs.html");
+  if (application.IsClosed) nextAction = ("Find more jobs", "/JobSeeker/FindJobs");
   else if (next?.Status == "pending") nextAction = ("Respond to the invitation", $"#hiring-interview-{next.Id}");
-  else if (next is not null) nextAction = ("Practice for this job", $"interview-setup.html?application={application.Id}");
+  else if (next is not null) nextAction = ("Practice for this job", $"/JobSeeker/InterviewSetup?application={application.Id}");
   else if (application.Status == "offer") nextAction = ("Review your next steps", "#follow-up");
-  var practiceUrl = $"interview-setup.html?application={application.Id}";
+  var practiceUrl = $"/JobSeeker/InterviewSetup?application={application.Id}";
   var statusColor = application.Status switch { "hired" or "offer" => "pill--ok", "rejected" or "withdrawn" => "pill--outline", _ => "pill--brand" };
 }
 
-<a class="link small application-back" href="my-applications.html">Back to My Applications</a>
-<header class="page-head">
-  <div class="page-head__title">
+<a class="link small application-back" href="@Url.Action("MyApplications", "JobSeeker")">Back to My Applications</a>
+<header class="page-head seeker-page-head">
+  <div class="page-head__title"><span class="seeker-page-head__label">SpeakUp / Applications</span>
     <p class="small muted" dir="auto" translate="no">@application.Company</p>
     <h1 class="h1" dir="auto" translate="no">@application.Title</h1>
     <div class="row">
@@ -67,7 +67,7 @@
         { <strong dir="auto" translate="no">@name</strong> }
         @if (application.HasResumeFile)
         {
-          <a class="link" href="application-resume?application=@application.Id" download>Download submitted CV</a>
+          <a class="link" href="@Url.Action("ApplicationResume", "JobSeeker")?application=@application.Id" download>Download submitted CV</a>
         }
         else { <p class="small muted">The submitted file is unavailable.</p> }
       </div>
@@ -76,7 +76,7 @@
     <section class="panel" id="application-preparation" aria-labelledby="application-preparation-title">
       <div class="panel__head"><h2 class="panel__title" id="application-preparation-title">Application preparation</h2></div>
       <div class="panel__body stack">
-        <form method="post" action="save-application-preparation" class="stack">
+        <form method="post" action="@Url.Action("SaveApplicationPreparation", "JobSeeker")" class="stack">
           @Html.AntiForgeryToken()
           <input type="hidden" name="application" value="@application.Id">
           <div class="field"><label for="application-posting-link" class="field__label">LinkedIn job or post URL</label>
@@ -94,9 +94,9 @@
         }
         @if (Model.CvAnalysis is { } analysis)
         {
-          <a class="link" href="cv-analyzer.html?analysis=@analysis.Id&amp;application=@application.Id">@(application.ResumeId is int resume && analysis.ResumeId == resume ? "Open submitted CV analysis" : "Open latest CV analysis for this job")@(analysis.Score is decimal score ? $" · {score:0.#}% match" : "")</a>
+          <a class="link" href="@Url.Action("CvAnalyzer", "JobSeeker")?analysis=@analysis.Id&amp;application=@application.Id">@(application.ResumeId is int resume && analysis.ResumeId == resume ? "Open submitted CV analysis" : "Open latest CV analysis for this job")@(analysis.Score is decimal score ? $" · {score:0.#}% match" : "")</a>
         }
-        else { <a class="link" href="cv-analyzer.html?application=@application.Id">Analyze a CV for this job</a> }
+        else { <a class="link" href="@Url.Action("CvAnalyzer", "JobSeeker")?application=@application.Id">Analyze a CV for this job</a> }
         @if (Model.Practice.Count > 0)
         {
           <div><h3 class="h3">Practice for this application</h3>
@@ -104,8 +104,8 @@
             @foreach (var practice in Model.Practice)
             {
               <li><strong dir="auto">@practice.Title</strong> · @AdminText.Label(practice.Status)
-                @if (practice.HasReport) { <a class="link" href="report.html?interview=@practice.Id">View report</a> }
-                else if (practice.CanOpen) { <a class="link" href="interview-room.html?interview=@practice.Id">Open practice</a> }
+                @if (practice.HasReport) { <a class="link" href="@Url.Action("Report", "JobSeeker")?interview=@practice.Id">View report</a> }
+                else if (practice.CanOpen) { <a class="link" href="@Url.Action("InterviewRoom", "JobSeeker")?interview=@practice.Id">Open practice</a> }
               </li>
             }
             </ul>
@@ -131,7 +131,7 @@
             @if (!string.IsNullOrWhiteSpace(interview.Message)) { <p class="small application-details__text" dir="auto" translate="no">@interview.Message</p> }
             @if (canRespond)
             {
-              <form class="row" method="post" action="respond-hiring-interview">
+              <form class="row" method="post" action="@Url.Action("RespondHiringInterview", "JobSeeker")">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="application" value="@application.Id">
                 <input type="hidden" name="interview" value="@interview.Id">
@@ -147,7 +147,7 @@
 
     <section class="panel" id="follow-up" aria-labelledby="application-follow-up-title">
       <div class="panel__head"><h2 class="panel__title" id="application-follow-up-title">Follow-up and private notes</h2></div>
-      <form class="panel__body stack" style="--gap:14px" method="post" action="save-application-follow-up">
+      <form class="panel__body stack" style="--gap:14px" method="post" action="@Url.Action("SaveApplicationFollowUp", "JobSeeker")">
         @Html.AntiForgeryToken()
         <input type="hidden" name="application" value="@application.Id">
         @if (!application.IsClosed)

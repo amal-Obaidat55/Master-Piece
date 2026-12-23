@@ -42,7 +42,7 @@
     updateJoinButton();
   });
 
-  if (!sqlJobs && document.querySelector('.detail-layout .detail-main') && location.pathname.endsWith('job-details.html')) {
+  if (!sqlJobs && document.querySelector('.detail-layout .detail-main') && location.pathname.endsWith('/JobSeeker/JobDetails')) {
     const main = document.querySelector('.detail-main');
     const history = read('hr_job_history').filter(x => x.id !== detailId);
     history.unshift({ id: detailId, viewed: new Date().toISOString() });
@@ -90,22 +90,22 @@
     return `<article class="job-card">
        <div class="company-logo">${j.company[0]}</div>
        <div class="job-card-main">
-       <a href="job-details.html?job=${id}">
+       <a href="/JobSeeker/JobDetails?job=${id}">
        <h3>${j.title}</h3>
        </a>
        <p class="muted">${j.company} · ${j.location}</p>
        <span class="badge">${j.match} match</span>
        </div>
        <div class="job-card-side">
-       <a class="btn btnOutline" href="job-details.html?job=${id}">View job</a>
+       <a class="btn btnOutline" href="/JobSeeker/JobDetails?job=${id}">View job</a>
        ${action === 'save' ? `<button class="iconBtn is-saved" data-job-save="${id}" aria-label="Remove saved job">★</button>` : `<small class="muted">Viewed ${action}</small>`}
        </div>
        </article>`;
   };
   const savedList = !sqlJobs && document.querySelector('[data-saved-list]');
-  if (savedList) { const ids = read('hr_saved_jobs'); savedList.innerHTML = ids.length ? ids.map(id => jobCard(id, 'save')).join('') : '<div class="panel empty-state"><span class="empty-state__icon"><svg class="icon"><use href="#i-file" /></svg></span><h2>No saved jobs yet</h2><p>Save a role from Find Jobs to keep it here.</p><a class="btn btnAccent" href="find-jobs.html">Find jobs</a></div>'; }
+  if (savedList) { const ids = read('hr_saved_jobs'); savedList.innerHTML = ids.length ? ids.map(id => jobCard(id, 'save')).join('') : '<div class="panel empty-state"><span class="empty-state__icon"><svg class="icon"><use href="#i-file" /></svg></span><h2>No saved jobs yet</h2><p>Save a role from Find Jobs to keep it here.</p><a class="btn btnAccent" href="/JobSeeker/FindJobs">Find jobs</a></div>'; }
   const historyList = document.querySelector('[data-job-history]');
-  if (historyList) { const entries = read('hr_job_history'); historyList.innerHTML = entries.length ? entries.map(x => jobCard(x.id, formatDate(new Date(x.viewed)))).join('') : '<div class="panel empty-state"><span class="empty-state__icon"><svg class="icon"><use href="#i-clock" /></svg></span><h2>No viewed jobs yet</h2><p>Open a role from Find Jobs and it’ll be saved here.</p><a class="btn btnAccent" href="find-jobs.html">Browse jobs</a></div>'; }
+  if (historyList) { const entries = read('hr_job_history'); historyList.innerHTML = entries.length ? entries.map(x => jobCard(x.id, formatDate(new Date(x.viewed)))).join('') : '<div class="panel empty-state"><span class="empty-state__icon"><svg class="icon"><use href="#i-clock" /></svg></span><h2>No viewed jobs yet</h2><p>Open a role from Find Jobs and it’ll be saved here.</p><a class="btn btnAccent" href="/JobSeeker/FindJobs">Browse jobs</a></div>'; }
 
   const applicationHistory = !sqlJobs && document.querySelector('[data-application-history]');
   if (applicationHistory) {
@@ -118,7 +118,7 @@
         const label = state === 'accepted' ? 'Interview invitation' : state === 'rejected' ? 'Not selected' : 'Under review';
         const next = state === 'accepted' ? 'The employer would like to meet you.' : state === 'rejected' ? 'This application is closed.' : 'Waiting for an update from the employer.';
         const applied = app.applied ? formatDate(new Date(app.applied)) : 'Date not available';
-        return `<article class="application-history-card"><div class="company-logo">${role.company[0]}</div><div class="application-history-card__main"><div class="application-history-card__top"><div><h3>${role.title}</h3><p class="muted">${role.company}</p></div><span class="application-state application-state--${state}">${label}</span></div><div class="application-history-card__foot"><span>Applied ${applied}</span><span>${next}</span></div></div><a class="btn btnOutline btn--sm" href="job-details.html?job=${encodeURIComponent(app.id || '')}">View role</a></article>`;
+        return `<article class="application-history-card"><div class="company-logo">${role.company[0]}</div><div class="application-history-card__main"><div class="application-history-card__top"><div><h3>${role.title}</h3><p class="muted">${role.company}</p></div><span class="application-state application-state--${state}">${label}</span></div><div class="application-history-card__foot"><span>Applied ${applied}</span><span>${next}</span></div></div><a class="btn btnOutline btn--sm" href="/JobSeeker/JobDetails?job=${encodeURIComponent(app.id || '')}">View role</a></article>`;
       }).join('');
     }
   }
@@ -144,9 +144,9 @@
     if (b.hasAttribute('data-apply')) {
       const applications = read('hr_applications');
       if (!applications.some(x => x.id === detailId)) applications.unshift({ id: detailId, applied: new Date().toISOString(), status: 'In review' });
-      write('hr_applications', applications); toast('Application submitted'); setTimeout(() => location.href = 'my-applications.html', 500); return;
+      write('hr_applications', applications); toast('Application submitted'); setTimeout(() => location.href = '/JobSeeker/MyApplications', 500); return;
     }
-    if (b.hasAttribute('data-clear-history')) { write('hr_job_history', []); if (historyList) historyList.innerHTML = '<div class="panel empty-state"><h2>No viewed jobs yet</h2><p>Open a role from Find Jobs and it’ll be saved here.</p><a class="btn btnAccent" href="find-jobs.html">Browse jobs</a></div>'; }
+    if (b.hasAttribute('data-clear-history')) { write('hr_job_history', []); if (historyList) historyList.innerHTML = '<div class="panel empty-state"><h2>No viewed jobs yet</h2><p>Open a role from Find Jobs and it’ll be saved here.</p><a class="btn btnAccent" href="/JobSeeker/FindJobs">Browse jobs</a></div>'; }
     if (b.hasAttribute('data-dismiss')) b.closest('[data-notification]')?.remove();
     if (b.hasAttribute('data-mark-read')) {
       document.querySelectorAll('[data-notification]').forEach(n => {

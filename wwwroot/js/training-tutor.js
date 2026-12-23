@@ -24,6 +24,7 @@
   let request;
   let activeTask;
   let session;
+  let activeFeedback;
   let copy;
   let completed = false;
   let busy = false;
@@ -37,7 +38,7 @@
     });
   const labels = {
     en: {
-      title: 'Your AI training coach', preparing: 'Analysing your goals and preparing a practical lesson…', assessing: 'Reviewing your answer against the skill criteria…',
+      title: 'Your AI training coach', preparing: 'Preparing a short lesson and practice for this topic…', assessing: 'Reviewing your answer against the skill criteria…',
       checking: 'Reviewing…', checkLabel: 'Review my answer', reviewEstimateNote: 'Time is approximate. Your recording stays available while we transcribe and check it.',
       reviewLonger: elapsed => `Elapsed: ${elapsed}s · Your answer is still being processed. This is taking longer than estimated.`,
       reviewFailures: { transcription: 'We could not recognise clear speech in this recording. Your recording is still here: play it back or record again.', 'recording-format': 'This recording could not be read. Please record again.', verification: 'The assessment did not pass its accuracy check. Your answer and recording are still here; try again.', 'model-unavailable': 'The AI review service did not respond. Your answer and recording are still here; try again.', timeout: 'The review reached its time limit. Your answer and recording are still here; try again.', busy: 'This answer is already being reviewed. Wait a moment and try again.', 'answer-length': 'The answer is too long. Keep the recording under two minutes and text under 6,000 characters.' },
@@ -58,7 +59,7 @@
       voiceMetrics: voice => `Measured recording: ${voice.wordsPerMinute ?? '—'} words/minute; longest pause ${voice.longestPauseSeconds ?? '—'}s.`, transcript: 'Your recorded answer'
     },
     ar: {
-      title: 'مدرّبك الذكي', preparing: 'جاري تحليل أهدافك وتجهيز شرح وتدريب عملي…', assessing: 'جاري مراجعة إجابتك حسب معايير المهارة…',
+      title: 'مدرّبك الذكي', preparing: 'جاري تجهيز شرح مختصر وتدريب عملي لهذا الموضوع…', assessing: 'جاري مراجعة إجابتك حسب معايير المهارة…',
       checking: 'جارٍ المراجعة…', checkLabel: 'راجع إجابتي', reviewEstimateNote: 'الوقت تقريبي. يبقى تسجيلك متاحًا أثناء تفريغه والتحقق من التقييم.',
       reviewLonger: elapsed => `الوقت المنقضي: ${elapsed} ثانية · ما زلنا نعالج إجابتك؛ تجاوز الوقت التقدير الأولي.`,
       reviewFailures: { transcription: 'تعذّر التعرّف على كلام واضح في التسجيل. تسجيلك ما زال هنا؛ استمع إليه أو سجّل مجددًا.', 'recording-format': 'تعذّرت قراءة التسجيل. سجّل إجابتك مجددًا.', verification: 'لم يجتز التقييم مراجعة الدقة. إجابتك وتسجيلك ما زالا هنا؛ حاول مجددًا.', 'model-unavailable': 'لم تستجب خدمة مراجعة الإجابة. إجابتك وتسجيلك ما زالا هنا؛ حاول مجددًا.', timeout: 'بلغت المراجعة الحد الزمني. إجابتك وتسجيلك ما زالا هنا؛ حاول مجددًا.', busy: 'هذه الإجابة قيد المراجعة حاليًا. انتظر قليلًا ثم حاول مجددًا.', 'answer-length': 'الإجابة طويلة جدًا. اجعل التسجيل أقل من دقيقتين والنص أقل من ٦٠٠٠ حرف.' },
@@ -177,7 +178,18 @@
     reviewStatus.dataset.state = error ? 'error' : 'working';
   }
   function renderFeedback(value) {
+    activeFeedback = value;
     feedback.replaceChildren();
+    next.textContent = dialog.lang === 'ar' ? 'تدرّب على سؤال المتابعة' : 'Practise the follow-up';
+    if (value.needsClarification) {
+      feedback.append(paragraph(value.summary), paragraph(value.followUp));
+      feedback.hidden = false;
+      completed = false;
+      quiz.hidden = true;
+      next.hidden = false;
+      next.textContent = dialog.lang === 'ar' ? 'وضّح إجابتك' : 'Clarify your answer';
+      return;
+    }
     feedback.append(paragraph(copy.assessed(value.score)), paragraph(value.summary));
     if (value.voice) {
       if (value.voice.wordsPerMinute !== null) feedback.append(paragraph(copy.voiceMetrics(value.voice)));
@@ -256,9 +268,10 @@
       dialog.scrollTop = 0;
     } catch (error) {
       if (error.name !== 'AbortError') {
-        status.textContent = copy.failures[error.message] ?? copy.error;
-        timing.textContent = copy.stopped(Math.floor((performance.now() - started) / 1000));
+        preparation.hidden = true;
+        status.textContent = (copy.failures[error.message] ?? copy.error) + ' ' + copy.stopped(Math.floor((performance.now() - started) / 1000));
         retry.hidden = false;
+        status.scrollIntoView({ block: 'nearest' });
       }
     } finally { stopProgress(); busy = false; }
   }
@@ -269,7 +282,9 @@
     copy = labels[language] ?? labels.en;
     dialog.lang = language;
     dialog.dir = language === 'ar' ? 'rtl' : 'ltr';
-    dialog.querySelector('#training-tutor-title').textContent = copy.title;
+    const card = button.closest('.training-day');
+    dialog.querySelector('#training-tutor-title').textContent = card.querySelector('[data-training-title]').textContent;
+    dialog.querySelector('[data-tutor-outline]').textContent = card.querySelector('[data-training-outline]').textContent;
     form.elements.namedItem('item').value = activeTask.elements.namedItem('item').value;
     form.elements.sessionId.value = '';
     form.elements.round.value = '';
@@ -328,9 +343,9 @@
   next.addEventListener('click', () => {
     stopQuizPrefetch(); showReviewStatus('');
     feedback.hidden = next.hidden = true;
-    form.elements.answer.value = '';
+    form.elements.answer.value = activeFeedback?.needsClarification ? activeFeedback.answer : '';
     recorder.reset();
-    question.textContent = session.question;
+    question.textContent = activeFeedback?.needsClarification ? activeFeedback.followUp : session.question;
     practice.hidden = check.hidden = false;
     form.elements.answer.focus();
   });

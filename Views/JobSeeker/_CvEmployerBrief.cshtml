@@ -47,15 +47,7 @@
       </ul>
     </section>
 
-    <section class="cv-company__card cv-company__wide" data-company-questions hidden="@(brief?.Questions.Length is not > 0)">
-      <h4>@T("Likely interview questions", "أسئلة مقابلة متوقعة")</h4>
-      <ol class="cv-company__questions" data-company-list>
-        @foreach (var question in brief?.Questions ?? [])
-        {
-          <li><strong dir="auto">@question.Question</strong><p dir="auto">@question.Rationale</p></li>
-        }
-      </ol>
-    </section>
+    @await Html.PartialAsync("_ResearchQuestions", brief)
 
     <section class="cv-company__card cv-company__wide" data-company-sources hidden="@(brief?.Sources.Length is not > 0)">
       <h4>@T("Sources", "المصادر")</h4>

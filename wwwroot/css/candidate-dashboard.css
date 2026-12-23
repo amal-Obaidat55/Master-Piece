@@ -1,0 +1,1229 @@
+
+/* Candidate dashboard styles. */
+#main.candidate-dashboard {display:flex;flex-direction:column;gap:0}
+#main.candidate-dashboard > .page-head {order:0;padding-block-end:19px;border-block-end:1px solid var(--line);margin-block-end:22px}
+#main.candidate-dashboard > .journey-card {order:2}
+#main.candidate-dashboard > .today-card {order:3}
+#main.candidate-dashboard > .kpis {order:1}
+#main.candidate-dashboard > .dash {order:4}
+#main.candidate-dashboard > .comparison {order:5}
+#main.candidate-dashboard :is(.panel,.comparison__summary,.comparison__next,.kpi) {border-radius:14px;box-shadow:none}
+#main.candidate-dashboard > .journey-card {
+  border:1.5px solid var(--text);
+  box-shadow:3px 4px 0 color-mix(in srgb,var(--text) 78%,transparent);
+  margin-inline-end:4px;margin-block-end:23px;
+}
+:root[data-theme="dark"] #main.candidate-dashboard > .journey-card {box-shadow:3px 4px 0 var(--line);border-color:var(--line)}
+#main.candidate-dashboard .journey-card > .panel__body {display:flex; flex-direction:column;gap:14px}
+#main.candidate-dashboard .journey-card__next {
+  order:-1;margin:0;padding:4px 0 15px;border:0;border-block-end:1px solid var(--line);
+  background:transparent;box-shadow:none;border-radius:0;gap:16px;
+}
+#main.candidate-dashboard .journey-card__next > div {flex:1 1 auto;min-width:0}
+#main.candidate-dashboard .journey-card__next strong {font-size:clamp(1.08rem,1.8vw,1.45rem);line-height:1.25}
+#main.candidate-dashboard .journey-card__steps {margin:0;gap:8px}
+#main.candidate-dashboard .journey-card__step {padding:10px 12px;border-radius:10px;align-items:flex-start}
+#main.candidate-dashboard .journey-card__step[data-step="current"] {border-color:var(--brand)}
+#main.candidate-dashboard .today-card__action {padding:12px;border-radius:10px;box-shadow:none}
+#main.candidate-dashboard .kpis {margin-block-end:20px;gap:12px}
+#main.candidate-dashboard .kpi {min-height:108px;background:var(--surface,transparent);border:1px solid var(--line);color:var(--text);isolation:isolate}
+#main.candidate-dashboard .kpi:nth-child(2) {background:var(--brand-soft);border-color:color-mix(in srgb,var(--brand) 28%,var(--line))}
+#main.candidate-dashboard .kpi::after {content:none}
+#main.candidate-dashboard .kpi :is(.kpi__value,.kpi__label,.kpi__value small) {color:var(--text)}
+#main.candidate-dashboard .kpi:first-child .kpi__icon {background:var(--brand-soft);color:var(--brand)}
+#main.candidate-dashboard .dash {gap:16px}
+#main.candidate-dashboard .dash__side {gap:14px}
+#main.candidate-dashboard .panel__head {border-block-end:1px solid var(--line)}
+#main.candidate-dashboard .dash__recent .list__item {border-radius:0}
+#main.candidate-dashboard .dash__side .empty {text-align:start}
+#main.candidate-dashboard .comparison__summary {border:1px solid var(--line)}
+#main.candidate-dashboard .comparison__dates {gap:8px}
+#main.candidate-dashboard .comparison__interview {border:1px solid var(--line);border-radius:10px;min-width:0}
+#main.candidate-dashboard .comparison__interview + .comparison__interview {background:var(--brand-soft)}
+#main.candidate-dashboard .comparison__next {border:1px solid var(--line)}
+@media (max-width:640px){
+  #main.candidate-dashboard > .journey-card {margin-inline-end:3px}
+  #main.candidate-dashboard .journey-card__next {flex-wrap:wrap}
+  #main.candidate-dashboard .kpi {min-width:0;min-height:88px}
+}
+
+/* Distinct two-column getting-started area on the wide dashboard. */
+@media (min-width: 980px) {
+  #main.candidate-dashboard {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:18px;align-items:start}
+  #main.candidate-dashboard > :is(.page-head,.kpis,.dash,.comparison) {grid-column:1/-1;min-width:0}
+  #main.candidate-dashboard > .journey-card {grid-column:1;margin-inline-end:3px}
+  #main.candidate-dashboard > .today-card {grid-column:2}
+  #main.candidate-dashboard:not(:has(>.today-card)) > .journey-card {grid-column:1/-1}
+  #main.candidate-dashboard:not(:has(>.journey-card)) > .today-card {grid-column:1/-1}
+  #main.candidate-dashboard .journey-card__steps {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main.candidate-dashboard .today-card__list {grid-template-columns:minmax(0,1fr);gap:8px}
+}
+
+/* Editorial dashboard refinement */
+#main.candidate-dashboard {
+  --studio-edge:color-mix(in srgb,var(--brand) 15%,var(--line));
+  --studio-wash:color-mix(in srgb,var(--brand-soft) 56%,var(--surface));
+  --studio-accent:#eec5e8;
+}
+#main.candidate-dashboard > .journey-card {
+  background:var(--surface);
+  border-color:var(--ink);
+  box-shadow:4px 5px 0 var(--ink);
+  border-radius:17px;
+  position:relative;
+  overflow:hidden;
+  min-width:0;
+}
+#main.candidate-dashboard > .journey-card > .panel__head {
+  background:var(--studio-wash);padding:15px 20px;
+  border-color:var(--studio-edge);
+}
+#main.candidate-dashboard > .journey-card > .panel__head .panel__title {
+  display:flex;align-items:center;gap:10px
+}
+#main.candidate-dashboard > .journey-card > .panel__head .panel__title::before {
+  content:"";display:inline-block;width:9px;height:9px;flex:none;
+  background:var(--studio-accent);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink);border-radius:50%
+}
+#main.candidate-dashboard .journey-card__next {
+  border:0;background:var(--studio-wash);border-radius:11px;padding:14px 15px;
+  min-width:0;
+}
+#main.candidate-dashboard .journey-card__next p + p {margin-top:5px}
+#main.candidate-dashboard .journey-card__steps {
+  padding:0;grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#main.candidate-dashboard .journey-card__step {
+  background:var(--surface);border-color:var(--studio-edge);
+  border-radius:10px;min-width:0;overflow-wrap:anywhere;
+}
+#main.candidate-dashboard .journey-card__step[data-step="current"] {
+  background:var(--brand-soft);border-color:var(--brand);
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--brand) 65%,transparent)
+}
+[dir="rtl"] #main.candidate-dashboard .journey-card__step[data-step="current"] {
+  box-shadow:inset -3px 0 0 color-mix(in srgb,var(--brand) 65%,transparent)
+}
+#main.candidate-dashboard > .today-card {
+  border-color:var(--studio-edge);border-radius:17px;
+}
+#main.candidate-dashboard .today-card .panel__head {padding:15px 18px}
+#main.candidate-dashboard .today-card .panel__body {padding-block:6px 10px}
+#main.candidate-dashboard .today-card__list {gap:0}
+#main.candidate-dashboard .today-card__list > li + li {border-block-start:1px solid var(--studio-edge)}
+#main.candidate-dashboard .today-card__action {border:0;border-radius:7px;padding:11px 5px;min-height:50px;background:transparent}
+#main.candidate-dashboard .today-card__action:hover,
+#main.candidate-dashboard .today-card__action:focus-visible {background:var(--studio-wash)}
+#main.candidate-dashboard .today-card__action .pill {max-width:100%;width:auto;white-space:normal}
+#main.candidate-dashboard .kpis {
+  border:1px solid var(--studio-edge);border-radius:15px;gap:0;
+  background:var(--surface);overflow:hidden;
+}
+#main.candidate-dashboard .kpis > .kpi {
+  border:0;border-radius:0;min-height:105px;padding:14px 16px;
+  background:transparent;box-shadow:none;transform:none;
+}
+#main.candidate-dashboard .kpis > .kpi + .kpi {border-inline-start:1px solid var(--studio-edge)}
+#main.candidate-dashboard .kpis > .kpi:nth-child(2) {background:var(--studio-wash)}
+#main.candidate-dashboard .kpi__value {margin-block-start:7px}
+#main.candidate-dashboard .dash__trend {border-color:var(--studio-edge)}
+#main.candidate-dashboard .dash__trend > .panel__head {background:var(--studio-wash)}
+#main.candidate-dashboard .dash__skills .meter + .meter {border-block-start:1px solid var(--studio-edge);padding-block-start:12px}
+#main.candidate-dashboard .comparison__dates {padding:10px;gap:10px;background:var(--studio-wash);border-radius:12px}
+#main.candidate-dashboard .comparison__interview {
+  background:var(--surface);border:1px solid var(--studio-edge);padding:12px 13px;
+}
+#main.candidate-dashboard .comparison__interview + .comparison__interview {
+  background:var(--surface);border-color:color-mix(in srgb,var(--brand) 35%,var(--line));
+}
+#main.candidate-dashboard .comparison__table thead {background:var(--studio-wash)}
+#main.candidate-dashboard .comparison__table tbody tr:nth-child(even) {
+  background:color-mix(in srgb,var(--studio-wash) 40%,transparent);
+}
+:root[data-theme="dark"] #main.candidate-dashboard > .journey-card {border-color:var(--line);box-shadow:4px 5px 0 var(--line)}
+@media(max-width:640px) {
+  #main.candidate-dashboard .kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main.candidate-dashboard .kpis > .kpi {min-height:84px;padding:10px 12px}
+  #main.candidate-dashboard .kpis > .kpi:nth-child(3) {border-inline-start:0}
+  #main.candidate-dashboard .kpis > .kpi:nth-child(n+3) {border-block-start:1px solid var(--studio-edge)}
+  #main.candidate-dashboard .journey-card__next {padding:11px}
+}
+@media(max-width:360px) {
+  #main.candidate-dashboard .journey-card__steps {grid-template-columns:minmax(0,1fr)}
+}
+
+/* Side-by-side lower dashboard cards */
+#main.candidate-dashboard { container: studio-dashboard / inline-size; }
+#main.candidate-dashboard .comparison > :is(.comparison__summary,.comparison__next),
+#main.candidate-dashboard .dash__side > .panel {min-width:0;}
+@container studio-dashboard (min-width: 1000px) {
+  #main.candidate-dashboard .dash__recent {grid-column:1 / 7}
+  #main.candidate-dashboard .dash__side {
+    grid-column:7 / -1;display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:stretch;
+  }
+  #main.candidate-dashboard .dash__side > .panel {align-self:stretch}
+  #main.candidate-dashboard .dash__side .panel__head {gap:7px;padding-inline:14px;flex-wrap:wrap}
+  #main.candidate-dashboard .dash__side .panel__body {min-width:0;padding-inline:14px}
+  #main.candidate-dashboard .dash__side .panel__body--flush {padding-inline:0}
+  #main.candidate-dashboard .dash__side .empty {padding:12px 14px 14px}
+  #main.candidate-dashboard .dash__side .row--nowrap {flex-wrap:wrap;gap:10px}
+  #main.candidate-dashboard .dash__side .empty .btn {white-space:normal;text-align:center}
+
+  #main.candidate-dashboard .comparison:has(>.comparison__summary):has(>.comparison__next) {
+    grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start;
+  }
+  #main.candidate-dashboard .comparison:has(>.comparison__summary):has(>.comparison__next) > .comparison__title {grid-column:1 / -1}
+  #main.candidate-dashboard .comparison__next {align-content:start}
+  #main.candidate-dashboard .comparison__next-actions {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:9px;
+  }
+  #main.candidate-dashboard .comparison__plan {justify-self:start;margin-inline-start:0}
+  #main.candidate-dashboard .comparison__table :is(th,td) {padding-inline:8px}
+}
+
+/* Compact card rhythm */
+#main.candidate-dashboard {
+  --studio-quiet:color-mix(in srgb,var(--brand-soft) 34%,var(--surface));
+}
+#main.candidate-dashboard > .page-head {padding-block-end:12px;margin-block-end:15px}
+#main.candidate-dashboard > :is(.journey-card,.today-card,.kpis) {margin-block-end:15px}
+#main.candidate-dashboard .panel__head {padding-block:10px;gap:8px;min-height:0}
+#main.candidate-dashboard .panel__body:not(.panel__body--flush) {padding-block:11px}
+#main.candidate-dashboard :is(.journey-card,.today-card) > .panel__head {padding-block:10px}
+#main.candidate-dashboard .journey-card > .panel__body {gap:8px}
+#main.candidate-dashboard .journey-card__next {padding:9px 12px;gap:10px}
+#main.candidate-dashboard .journey-card__next strong {font-size:clamp(1.05rem,1.6vw,1.30rem)}
+#main.candidate-dashboard .journey-card__next p + p {margin-block-start:3px}
+#main.candidate-dashboard .journey-card__steps {
+  counter-reset:studio-step;gap:6px;
+}
+#main.candidate-dashboard .journey-card__step {
+  counter-increment:studio-step;display:grid;grid-template-columns:auto minmax(0,1fr);
+  gap:6px;padding:6px 8px;align-items:center;border-radius:8px;
+}
+#main.candidate-dashboard .journey-card__step::before {
+  content:counter(studio-step,decimal-leading-zero);
+  font-size:.68rem;font-weight:750;color:var(--text-2);
+  display:grid;place-items:center;min-width:1.55rem;min-height:1.55rem;
+  border-radius:6px;background:var(--studio-quiet);
+  font-variant-numeric:tabular-nums;
+}
+#main.candidate-dashboard .journey-card__step[data-step="current"]::before {background:var(--surface);color:var(--brand)}
+#main.candidate-dashboard .journey-card__step:has(.journey-card__check)::before {content:none}
+#main.candidate-dashboard .journey-card__check {
+  display:grid;place-items:center;min-width:1.55rem;min-height:1.55rem;
+  border-radius:6px;background:var(--ok-soft,var(--studio-quiet));
+}
+#main.candidate-dashboard .journey-card__step strong {font-size:.83rem;line-height:1.25}
+#main.candidate-dashboard .journey-card__step .small {line-height:1.35}
+#main.candidate-dashboard .preparation-choices {margin:3px 0;gap:7px}
+#main.candidate-dashboard .preparation-choices__option {padding:8px 10px;gap:3px;border-radius:8px}
+#main.candidate-dashboard .today-card__action {padding:7px 4px;min-height:44px;gap:7px}
+#main.candidate-dashboard .today-card__icon {width:28px;height:28px;border-radius:7px}
+#main.candidate-dashboard .dash {gap:12px}
+#main.candidate-dashboard .dash__side {gap:10px}
+#main.candidate-dashboard .dash__recent .list__item {
+  padding-block:7px;gap:8px;min-height:0;
+}
+#main.candidate-dashboard .dash__side > .panel {border-color:var(--studio-edge)}
+#main.candidate-dashboard .dash__side > .panel > .panel__head {background:var(--studio-quiet)}
+#main.candidate-dashboard .dash__side .empty {padding-block:10px;gap:6px}
+#main.candidate-dashboard .dash__side .empty__icon {margin-block-end:4px}
+#main.candidate-dashboard .dash__side .empty__text {margin-block:4px}
+#main.candidate-dashboard .comparison {gap:9px;margin-block-start:14px}
+#main.candidate-dashboard .comparison__summary,
+#main.candidate-dashboard .comparison__next {gap:9px;padding:12px;min-width:0}
+#main.candidate-dashboard .comparison__dates {gap:6px;padding:6px}
+#main.candidate-dashboard .comparison__interview {padding:8px 9px}
+#main.candidate-dashboard .comparison__next .comparison__task {padding:7px 9px;border-radius:8px}
+#main.candidate-dashboard .comparison__table :is(th,td) {padding-block:7px}
+@container studio-dashboard (min-width: 1080px) {
+  #main.candidate-dashboard .kpis > .kpi {
+    min-height:76px;padding:9px 12px;display:grid;
+    grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;
+    column-gap:7px;row-gap:1px;
+  }
+  #main.candidate-dashboard .kpi__top {display:contents;}
+  #main.candidate-dashboard .kpi__label {grid-area:1/1;white-space:normal;line-height:1.25}
+  #main.candidate-dashboard .kpi__icon {grid-area:1/2/3/3;width:31px;height:31px;align-self:center;}
+  #main.candidate-dashboard .kpi__value {grid-area:2/1;margin:0;font-size:clamp(1.25rem,2vw,1.75rem);line-height:1.18}
+  #main.candidate-dashboard .kpis > .kpi > p {grid-column:1/-1;margin:0}
+}
+@media (max-width: 360px) {
+  #main.candidate-dashboard .journey-card__steps {grid-template-columns:minmax(0,1fr)}
+}
+
+/* Card 01: preparation journey */
+#main.candidate-dashboard > .journey-card {
+  --journey-outline:color-mix(in srgb,var(--brand) 24%,var(--line));
+  border:1px solid var(--journey-outline);
+  border-radius:16px;
+  box-shadow:0 2px 0 color-mix(in srgb,var(--brand) 9%,transparent);
+}
+#main.candidate-dashboard > .journey-card > .panel__head {
+  background:var(--surface);border-block-end:1px solid var(--journey-outline);
+  padding:12px 15px;
+}
+#main.candidate-dashboard > .journey-card > .panel__head .panel__title::before {
+  width:8px;height:8px;box-shadow:none;border:0;background:var(--brand);
+}
+#main.candidate-dashboard .journey-card .journey-card__next {
+  background:var(--studio-wash);border:1px solid var(--journey-outline);
+  border-radius:10px;padding:10px 12px;
+}
+#main.candidate-dashboard .journey-card .journey-card__step {
+  min-height:40px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface);box-shadow:none;
+}
+#main.candidate-dashboard .journey-card .journey-card__step[data-step="done"] {
+  background:var(--studio-quiet);
+}
+#main.candidate-dashboard .journey-card .journey-card__step[data-step="current"] {
+  background:var(--studio-wash);border-color:var(--brand);box-shadow:none;
+}
+#main.candidate-dashboard .journey-card .journey-card__step[data-step="upcoming"]::before {
+  background:transparent;border:1px solid var(--line);
+}
+:root[data-theme="dark"] #main.candidate-dashboard > .journey-card {
+  border-color:var(--journey-outline);
+  box-shadow:0 2px 0 color-mix(in srgb,var(--brand) 18%,transparent);
+}
+
+/* All cards: shared border system with content-specific accents */
+#main.candidate-dashboard {
+  --card-outline:color-mix(in srgb,var(--brand) 17%,var(--line));
+  --card-hairline:color-mix(in srgb,var(--brand) 10%,var(--line));
+  --card-tint:color-mix(in srgb,var(--brand-soft) 56%,var(--surface));
+  --card-radius:14px;
+}
+#main.candidate-dashboard > :is(.journey-card,.today-card,.kpis),
+#main.candidate-dashboard .dash > .panel,
+#main.candidate-dashboard .dash__side > .panel,
+#main.candidate-dashboard .comparison > .panel {
+  border:1px solid var(--card-outline);border-radius:var(--card-radius);
+  box-shadow:0 2px 0 color-mix(in srgb,var(--text) 5%,transparent);
+}
+#main.candidate-dashboard .journey-card {--card-outline:color-mix(in srgb,var(--brand) 32%,var(--line))}
+#main.candidate-dashboard :is(.journey-card,.today-card,.dash__trend,.dash__skills,.dash__recent,.dash__side>.panel) > .panel__head {
+  background:var(--surface);border-block-end:1px solid var(--card-hairline);
+  border-start-start-radius:var(--card-radius);border-start-end-radius:var(--card-radius);
+  gap:8px;padding-block:11px;
+}
+#main.candidate-dashboard .today-card > .panel__head {
+  background:var(--studio-quiet);
+}
+#main.candidate-dashboard .today-card__action .today-card__icon {background:var(--card-tint);color:var(--brand)}
+#main.candidate-dashboard .today-card__list > li + li {border-block-start-color:var(--card-hairline)}
+#main.candidate-dashboard .kpis > .kpi + .kpi {border-inline-start-color:var(--card-hairline)}
+#main.candidate-dashboard .kpis > .kpi:nth-child(2) {background:var(--studio-quiet)}
+#main.candidate-dashboard .kpi__icon {border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+#main.candidate-dashboard .dash__trend .seg {border:1px solid var(--card-hairline);background:var(--studio-quiet)}
+#main.candidate-dashboard .dash__trend .seg a.is-on,
+#main.candidate-dashboard .dash__trend .seg button.is-on {background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--card-outline)}
+#main.candidate-dashboard .dash__skills .meter + .meter {border-block-start-color:var(--card-hairline)}
+#main.candidate-dashboard .dash__skills .bar {border:1px solid var(--card-hairline)}
+#main.candidate-dashboard .dash__recent .list > li + li {border-block-start:1px solid var(--card-hairline)}
+#main.candidate-dashboard .dash__recent .list__item:hover {background:var(--studio-quiet)}
+#main.candidate-dashboard .dash__recent .item__badge {border:1px solid var(--card-outline);border-radius:8px}
+#main.candidate-dashboard .dash__side > .panel[aria-labelledby="t-up"] .empty__icon {
+  background:var(--studio-quiet);color:var(--brand);border:1px solid var(--card-outline);border-radius:10px;
+}
+#main.candidate-dashboard .dash__side > .panel[aria-labelledby="t-cv"] > .panel__head {
+  background:color-mix(in srgb,var(--accent-soft) 29%,var(--surface));
+}
+#main.candidate-dashboard .comparison__dates {
+  background:var(--studio-quiet);border:1px solid var(--card-hairline);border-radius:10px;
+}
+#main.candidate-dashboard .comparison__interview {border-color:var(--card-hairline)}
+#main.candidate-dashboard .comparison__interview + .comparison__interview {
+  background:var(--surface);border-color:var(--card-outline);
+  border-inline-start:2px solid var(--brand)
+}
+#main.candidate-dashboard .comparison__table-wrap {border-color:var(--card-hairline);border-radius:9px}
+#main.candidate-dashboard .comparison__table thead {background:var(--card-tint)}
+#main.candidate-dashboard .comparison__table :is(tbody th,tbody td) {border-block-start-color:var(--card-hairline)}
+#main.candidate-dashboard .comparison__next {background:var(--studio-quiet)}
+#main.candidate-dashboard .comparison__next-heading {border-block-end:1px solid var(--card-hairline);padding-block-end:9px}
+#main.candidate-dashboard .comparison__task {border-color:var(--card-outline);background:var(--surface)}
+@media(max-width:640px) {
+  #main.candidate-dashboard .kpis > .kpi:nth-child(n+3) {border-block-start-color:var(--card-hairline)}
+}
+
+/* Aligned interview row */
+#main.candidate-dashboard .dash__recent .panel__head {
+  background:var(--studio-quiet);
+}
+#main.candidate-dashboard .dash__recent .panel__body--flush {
+  padding:6px 10px 9px;
+}
+#main.candidate-dashboard .dash__recent .list {gap:4px}
+#main.candidate-dashboard .dash__recent .list > li {flex:0 0 auto;min-width:0}
+#main.candidate-dashboard .dash__recent .list > li + li {border-block-start:0}
+#main.candidate-dashboard .dash__recent a.list__item {
+  display:grid;grid-template-columns:31px minmax(0,1fr) auto;
+  align-items:center;gap:9px;min-height:44px;padding:6px 8px;
+  border:1px solid transparent;border-radius:8px;
+  background:var(--surface);
+}
+#main.candidate-dashboard .dash__recent li:nth-child(even) > a.list__item {
+  background:var(--studio-quiet);border-color:var(--card-hairline);
+}
+#main.candidate-dashboard .dash__recent li > a.list__item:is(:hover,:focus-visible) {
+  background:var(--card-tint);border-color:var(--card-outline);
+}
+#main.candidate-dashboard .dash__recent .item__badge {
+  display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--card-tint);
+}
+#main.candidate-dashboard .dash__recent .item__badge .icon {width:15px;height:15px}
+#main.candidate-dashboard .dash__recent .item__main {min-width:0}
+#main.candidate-dashboard .dash__recent .item__title {font-weight:750;font-size:.87rem;line-height:1.27}
+#main.candidate-dashboard .dash__recent .item__meta {line-height:1.27;margin-block-start:3px}
+#main.candidate-dashboard .dash__recent .item__end {justify-self:end;margin-inline-start:0}
+@container studio-dashboard (min-width:1000px) {
+  #main.candidate-dashboard .dash__recent,
+  #main.candidate-dashboard .dash__side {align-self:stretch}
+  #main.candidate-dashboard .dash__side {
+    align-content:stretch;align-items:stretch;grid-template-rows:minmax(min-content,1fr)
+  }
+  #main.candidate-dashboard .dash__side > .panel {align-self:stretch}
+  #main.candidate-dashboard :is(.dash__recent,.dash__side > .panel) > .panel__head {
+    min-height:52px;box-sizing:border-box;padding-block:8px;
+  }
+}
+
+/* Recent interviews: option B, lavender on interaction */
+#main.candidate-dashboard .dash__recent .list {gap:6px}
+#main.candidate-dashboard .dash__recent .list > li > a.list__item,
+#main.candidate-dashboard .dash__recent .list > li:nth-child(even) > a.list__item {
+  background:var(--surface);
+  border:1px solid var(--card-hairline);
+  border-radius:10px;
+  transition:background-color .16s ease,border-color .16s ease;
+}
+#main.candidate-dashboard .dash__recent .list > li > a.list__item .item__badge {
+  background:var(--surface-2);color:var(--brand);
+  border-color:var(--card-hairline);
+}
+@media(hover:hover) {
+  #main.candidate-dashboard .dash__recent .list > li > a.list__item:hover,
+  #main.candidate-dashboard .dash__recent .list > li:nth-child(even) > a.list__item:hover {
+    background:var(--brand-soft);border-color:var(--brand);
+  }
+}
+#main.candidate-dashboard .dash__recent .list > li > a.list__item:focus-visible,
+#main.candidate-dashboard .dash__recent .list > li:nth-child(even) > a.list__item:focus-visible {
+  background:var(--brand-soft);border-color:var(--brand);
+  outline:2px solid var(--brand);outline-offset:1px;
+}
+@media(prefers-reduced-motion:reduce) {
+  #main.candidate-dashboard .dash__recent .list > li > a.list__item,
+  #main.candidate-dashboard .dash__recent .list > li:nth-child(even) > a.list__item {transition:none}
+}
+
+/* Comparison option B: metric tiles and a numbered practice plan */
+#main.candidate-dashboard .comparison__summary:has(.studio-compare-settings) .comparison__dates {
+  padding:0;gap:9px;background:transparent;border:0
+}
+#main.candidate-dashboard .comparison__summary:has(.studio-compare-settings) .comparison__interview {
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;justify-content:start;
+  gap:6px 9px;padding:11px;background:var(--studio-quiet);border:1px solid var(--card-hairline)
+}
+#main.candidate-dashboard .comparison__summary:has(.studio-compare-settings) .comparison__interview + .comparison__interview {
+  background:var(--brand-soft);border-color:var(--card-outline)
+}
+#main.candidate-dashboard .studio-compare-score {
+  display:block;color:var(--text);font-family:var(--font-display);font-weight:750;
+  font-size:clamp(1.08rem,1.8vw,1.55rem);line-height:1.2;margin-block:4px;overflow-wrap:anywhere
+}
+#main.candidate-dashboard .studio-compare-label {display:block;margin-block-end:4px}
+#main.candidate-dashboard .comparison__summary:has(.studio-compare-settings) .comparison__report {
+  grid-column:1/-1;margin-inline-start:0;justify-self:start;max-width:100%
+}
+#main.candidate-dashboard .studio-compare-settings {justify-self:end}
+#main.candidate-dashboard .comparison__summary:has(.studio-compare-settings) .comparison__table-wrap {
+  border:0;border-radius:0;overflow:visible
+}
+#main.candidate-dashboard .comparison__table[role="table"] {
+  position:relative;display:block;min-width:0;text-align:start
+}
+#main.candidate-dashboard .comparison__table[role="table"] thead {
+  position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#main.candidate-dashboard .comparison__table[role="table"] tbody {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
+}
+#main.candidate-dashboard .comparison__table[role="table"] tbody tr {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;align-content:start;
+  padding:9px 11px;border:1px solid var(--card-outline);border-radius:9px;background:var(--studio-quiet);min-width:0;
+}
+#main.candidate-dashboard .comparison__table[role="table"] tbody tr.studio-compare-overall {grid-column:1/-1}
+#main.candidate-dashboard .comparison__table[role="table"] tbody :is(td,th) {
+  padding:3px 0;border:0;min-width:0;overflow-wrap:anywhere
+}
+#main.candidate-dashboard .comparison__table[role="table"] tbody th,
+#main.candidate-dashboard .comparison__table[role="table"] tbody td:last-child {grid-column:1/-1}
+#main.candidate-dashboard .comparison__table[role="table"] tbody td .pill {max-width:100%;white-space:normal}
+#main.candidate-dashboard .comparison__table[role="table"] tbody td .tnum {font-weight:750;color:var(--brand)}
+#main.candidate-dashboard .studio-compare-caption {display:block;font-size:.72rem;color:var(--text-2);margin-block-end:2px}
+#main.candidate-dashboard .studio-compare-method {background:var(--studio-quiet);border-radius:8px;padding:6px 10px}
+#main.candidate-dashboard .studio-compare-method > summary {cursor:pointer;color:var(--brand);font-size:.85rem;padding:4px 0}
+#main.candidate-dashboard .studio-compare-method > .comparison__notes {margin-block-start:5px}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) > .comparison__next {
+  display:flex;flex-direction:column;background:var(--surface);
+}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) .comparison__next-heading > div {min-width:0;flex:1}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) .comparison__tips {
+  background:var(--brand-soft);padding:10px 11px;border-radius:9px;margin-block:7px 0
+}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) .comparison__tips:has(li+li) {padding-inline-start:1.55rem}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) .comparison__next-actions {
+  display:flex;flex-direction:column;align-items:stretch;flex:1 0 auto;
+  counter-reset:studio-task;gap:8px;
+}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) .comparison__task {
+  counter-increment:studio-task;align-items:center;background:var(--studio-quiet)
+}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) .comparison__task .comparison__icon {
+  position:relative;display:grid;place-items:center
+}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) .comparison__task .comparison__icon svg {visibility:hidden}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) .comparison__task .comparison__icon::after {
+  content:counter(studio-task,decimal-leading-zero);position:absolute;inset:0;
+  display:grid;place-items:center;color:var(--ink);background:var(--accent-soft);border-radius:inherit;
+  font-weight:750;font-size:.75rem;
+}
+:root[data-theme="dark"] #main.candidate-dashboard .comparison .comparison__task .comparison__icon::after {color:var(--text)}
+#main.candidate-dashboard .comparison:has(.studio-compare-settings) .comparison__plan {
+  align-self:flex-start;margin-block-start:auto;margin-inline-start:0
+}
+@container studio-dashboard (min-width:1000px) {
+  #main.candidate-dashboard .comparison:has(.studio-compare-settings):has(>.comparison__next) {
+    align-items:stretch
+  }
+}
+@media(max-width:420px) {
+  #main.candidate-dashboard .comparison__table[role="table"] tbody {grid-template-columns:minmax(0,1fr)}
+}
+
+/* Section spacing: separate rows without changing card heights. */
+#main.candidate-dashboard {
+  --studio-section-gap:clamp(19px,2.2vw,24px);
+  --studio-card-gap:clamp(14px,1.55vw,18px);
+  row-gap:var(--studio-section-gap);
+  column-gap:var(--studio-card-gap);
+}
+#main.candidate-dashboard > :is(.page-head,.kpis,.journey-card,.today-card) {
+  margin-block-end:0;
+}
+#main.candidate-dashboard > .journey-card {margin-inline-end:0}
+#main.candidate-dashboard > .comparison {margin-block-start:0;row-gap:var(--studio-card-gap)}
+#main.candidate-dashboard .dash {row-gap:var(--studio-section-gap);column-gap:var(--studio-card-gap)}
+#main.candidate-dashboard .dash__side {gap:var(--studio-card-gap)}
+@media(min-width:980px) {
+  #main.candidate-dashboard > :is(.journey-card,.today-card) {align-self:stretch}
+}
+@container studio-dashboard (min-width:1000px) {
+  #main.candidate-dashboard .comparison:has(>.comparison__summary):has(>.comparison__next) {
+    row-gap:14px;column-gap:var(--studio-card-gap);
+  }
+}
+
+/* The comparison pair stays aligned, with breathing room inside both cards. */
+#main.candidate-dashboard #practice-comparison > :is(.comparison__summary,.comparison__next) {
+  padding:clamp(14px,1.5vw,20px);gap:14px;min-inline-size:0;
+}
+#main.candidate-dashboard #practice-comparison .comparison__dates,
+#main.candidate-dashboard #practice-comparison .comparison__table[role="table"] tbody,
+#main.candidate-dashboard #practice-comparison .comparison__next-actions {gap:12px}
+#main.candidate-dashboard #practice-comparison .comparison__report {min-width:0}
+@container studio-dashboard (min-width:700px) {
+  #main.candidate-dashboard #practice-comparison:has(>.comparison__summary):has(>.comparison__next) {
+    grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);
+    row-gap:14px;column-gap:clamp(16px,1.7vw,20px);align-items:stretch;
+  }
+  #main.candidate-dashboard #practice-comparison > .comparison__title {grid-column:1/-1}
+}
+#main.candidate-dashboard #practice-comparison > .comparison__summary {align-content:start}
+#main.candidate-dashboard #practice-comparison .comparison__next-actions {
+  display:flex;flex-direction:column;justify-content:flex-start;
+}
+#main.candidate-dashboard #practice-comparison .comparison__task {flex:0 0 auto;min-block-size:0}
+#main.candidate-dashboard #practice-comparison .comparison__next-heading {flex:0 0 auto}
+
+/* Compact comparison cards and metric tiles. */
+#main.candidate-dashboard #practice-comparison > .comparison__title {
+  font-size:clamp(1.27rem,2.2vw,1.7rem);line-height:1.17;gap:9px;margin:0;
+}
+#main.candidate-dashboard #practice-comparison > :is(.comparison__summary,.comparison__next) {
+  padding:12px;gap:9px;
+}
+#main.candidate-dashboard #practice-comparison .comparison__icon {
+  width:26px;height:26px;border-radius:7px;
+}
+#main.candidate-dashboard #practice-comparison .comparison__icon .icon {
+  width:15px;height:15px;
+}
+#main.candidate-dashboard #practice-comparison .comparison__dates,
+#main.candidate-dashboard #practice-comparison .comparison__table[role="table"] tbody,
+#main.candidate-dashboard #practice-comparison .comparison__next-actions {gap:8px}
+#main.candidate-dashboard #practice-comparison .comparison__interview {
+  padding:8px;gap:4px 6px;align-content:start;
+}
+#main.candidate-dashboard #practice-comparison .comparison__interview > div {
+  display:grid;gap:2px;min-width:0;line-height:1.16;
+}
+#main.candidate-dashboard #practice-comparison .studio-compare-score {
+  font-size:1.05rem;line-height:1.15;margin:0;
+}
+#main.candidate-dashboard #practice-comparison :is(.studio-compare-label,.comparison__interview time) {
+  font-size:.75rem;line-height:1.18;margin:0;
+}
+#main.candidate-dashboard #practice-comparison .comparison__report {
+  padding:3px 7px;font-size:.72rem;line-height:1.18;min-height:0;
+}
+#main.candidate-dashboard #practice-comparison .comparison__table[role="table"] tbody tr {
+  padding:7px 8px;row-gap:3px;border-radius:8px;
+}
+#main.candidate-dashboard #practice-comparison .comparison__table[role="table"] tbody :is(th,td) {
+  padding:0;font-size:.79rem;line-height:1.22;
+}
+#main.candidate-dashboard #practice-comparison .comparison__criterion {gap:5px}
+#main.candidate-dashboard #practice-comparison .comparison__criterion .icon {
+  width:14px;height:14px;
+}
+#main.candidate-dashboard #practice-comparison .studio-compare-caption {font-size:.67rem;margin-block-end:1px}
+#main.candidate-dashboard #practice-comparison .comparison__table[role="table"] tbody .pill {
+  font-size:.67rem;line-height:1.15;padding:2px 6px;min-height:0;
+}
+#main.candidate-dashboard #practice-comparison .studio-compare-method {
+  padding:2px 8px;
+}
+#main.candidate-dashboard #practice-comparison .comparison__next-heading {
+  gap:7px;padding-block-end:7px;
+}
+#main.candidate-dashboard #practice-comparison .comparison__next-heading .panel__title {font-size:.9rem}
+#main.candidate-dashboard #practice-comparison .comparison__tips {
+  margin-block-start:4px;padding:7px 8px;font-size:.79rem;line-height:1.35;
+}
+#main.candidate-dashboard #practice-comparison .comparison__task {
+  gap:7px;padding:6px 8px;font-size:.79rem;line-height:1.27;
+}
+#main.candidate-dashboard #practice-comparison .comparison__task .small {font-size:.7rem}
+#main.candidate-dashboard #practice-comparison .comparison__plan {
+  padding:7px 11px;font-size:.78rem;line-height:1.25;min-height:34px;
+}
+@container studio-dashboard (min-width:700px) {
+  #main.candidate-dashboard #practice-comparison .comparison__table[role="table"] .studio-compare-overall {
+    grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr)) auto;align-items:center;
+  }
+  #main.candidate-dashboard #practice-comparison .comparison__table[role="table"] .studio-compare-overall > :is(th,td:last-child) {
+    grid-column:auto;
+  }
+}
+
+/* Studio Grid composition. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] {
+  --grid-edge:color-mix(in srgb,var(--brand) 12%,var(--line));
+  --grid-tint:color-mix(in srgb,var(--brand-soft) 52%,var(--surface));
+  --grid-ivory:color-mix(in srgb,var(--accent-soft) 24%,var(--surface));
+  --grid-gap:clamp(13px,1.5vw,20px);
+  row-gap:var(--grid-gap);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .studio-grid {
+  order:6;grid-column:1/-1;display:grid;min-width:0;gap:var(--grid-gap);
+  grid-template-columns:minmax(0,1fr);align-items:start;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] :is(.studio-grid__main,.studio-grid__rail,.studio-grid__pair) {
+  display:grid;min-width:0;gap:var(--grid-gap);grid-template-columns:minmax(0,1fr);align-content:start;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__eyebrow {
+  margin:0 0 -5px;font:700 .72rem/1.3 var(--font-body,inherit);
+  font-size:.72rem;font-weight:700;line-height:1.3;letter-spacing:.025em;
+  text-transform:uppercase;color:var(--brand);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .panel {
+  min-width:0;border:1px solid var(--grid-edge);border-radius:13px;box-shadow:none;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .panel__head {
+  min-height:0;min-width:0;padding:9px 12px;background:var(--surface);
+  border-block-end:1px solid var(--grid-edge);gap:7px;flex-wrap:wrap;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid :is(.panel__title,.comparison__title) {
+  font-family:var(--font-display);font-size:clamp(.94rem,1.25vw,1.08rem);
+  display:flex;align-items:center;gap:8px;line-height:1.22;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__glyph,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid :is(.comparison__title,.comparison__next-heading) > .comparison__icon {
+  display:grid;place-items:center;flex:none;inline-size:28px;block-size:28px;
+  border-radius:8px;color:var(--brand);background:var(--grid-tint);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__glyph .icon,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid :is(.comparison__title,.comparison__next-heading) > .comparison__icon .icon {
+  width:16px;height:16px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .panel__body:not(.panel__body--flush) {padding:10px 12px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .seg {border-radius:8px;background:var(--grid-tint)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .seg a {white-space:nowrap;font-size:.73rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [data-chart] {min-width:0;padding-inline:4px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .chart__area {fill:var(--grid-tint)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter-list {gap:7px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter + .meter {padding-block-start:7px;border-color:var(--grid-edge)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter__top {font-size:.79rem;gap:8px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter__top > :last-child {text-align:end;color:var(--brand)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter__description {font-size:.72rem;line-height:1.35;margin:4px 0 0}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .bar {block-size:5px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .bar__fill {background:var(--brand)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__steps {display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step {min-height:29px;padding:3px 5px;border-color:transparent}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step[data-step="current"] {background:var(--grid-tint);border-color:var(--grid-edge)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step[data-step="current"]::before {background:var(--accent-soft);color:var(--text)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step > :last-child {
+  display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step strong {font-size:.77rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step .small {font-size:.69rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__next {
+  order:0;padding:7px 8px;gap:6px;flex-wrap:wrap;background:var(--grid-tint);border-radius:8px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__next strong {font-size:.8rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__next .btn {padding:5px 9px;min-height:30px;font-size:.73rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__action {min-height:38px;padding:5px;gap:6px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__action strong {font-size:.78rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__action .small {font-size:.72rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__action .pill {padding:2px 6px;font-size:.66rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__list > :first-child {background:var(--grid-tint);border-radius:7px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__next {
+  display:flex;flex-direction:column;gap:10px;padding:10px 12px;background:var(--grid-ivory);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__next-heading {
+  gap:8px;padding-bottom:8px;border-color:var(--grid-edge);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__next-heading > div {min-width:0}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__tips {
+  padding:0;margin:4px 0 0;font-size:.78rem;line-height:1.35;color:var(--text-2);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__tips:has(li+li) {padding-inline-start:1em}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__next-actions {
+  flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;counter-reset:studio-rail-task;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task {
+  flex:0 0 auto;padding:5px 8px;gap:7px;border-color:var(--grid-edge);border-radius:7px;
+  background:var(--grid-tint);font-size:.77rem;counter-increment:studio-rail-task;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task .comparison__icon {position:relative;width:23px;height:23px;border-radius:6px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task .comparison__icon svg {visibility:hidden}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task .comparison__icon::after {
+  position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;
+  content:counter(studio-rail-task,decimal-leading-zero);font-size:.65rem;font-weight:700;
+  background:var(--accent-soft);color:var(--text);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__plan {align-self:flex-start;margin:4px 0 0;padding:5px 10px;min-height:32px;font-size:.75rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list__item {min-height:35px;padding-block:4px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__meta {font-size:.69rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__badge {width:26px;height:26px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison {
+  align-content:start;gap:0;padding:0;border:1px solid var(--grid-edge);border-radius:13px;
+  background:var(--surface);margin:0;min-width:0;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison > .comparison__title {
+  padding:9px 12px;border-block-end:1px solid var(--grid-edge);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison > .panel {border:0}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__dates {gap:6px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__interview {grid-template-columns:minmax(0,1fr)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__interview > .comparison__icon {display:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-compare-settings {justify-self:start}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-up"] .empty {padding:10px 12px;text-align:start;display:block}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-up"] .empty__icon {display:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-up"] .empty__text {margin:4px 0 7px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-up"] .row {justify-content:flex-start}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-cv"] {background:var(--grid-ivory)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-cv"] .panel__head {background:transparent}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-cv"] .ring {width:43px;height:43px;flex:none}
+@container studio-dashboard (min-width:720px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] > .studio-grid {grid-template-columns:minmax(0,2.35fr) minmax(245px,1fr)}
+}
+@container studio-dashboard (min-width:950px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-grid__pair {grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__table[role="table"] tbody {
+   grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+ }
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) {
+   grid-template-columns:1fr;padding:5px 4px;column-gap:3px;
+ }
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) > * {
+   grid-column:1;overflow-wrap:anywhere;
+ }
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) th .icon {display:none}
+}
+@container studio-dashboard (max-width:360px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__dates {grid-template-columns:minmax(0,1fr)}
+}
+
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__eyebrow {font-family:inherit;white-space:nowrap;max-inline-size:none;justify-self:start}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis {margin:0}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis > .kpi {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+  align-content:start;align-items:start;gap:4px 5px;min-height:0;padding:9px 11px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .kpi__top {display:contents}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .kpi__label {
+  grid-area:1/1;font-size:.74rem;white-space:normal;line-height:1.2;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .kpi__icon {grid-area:1/2/3/3;width:28px;height:28px;align-self:center}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .kpi__icon .icon {width:16px;height:16px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .kpi__value {
+  grid-area:2/1;margin:0;font-size:clamp(1.18rem,2vw,1.64rem);line-height:1.16;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .kpi__value small {font-size:.68rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .kpis > .kpi > p {grid-column:1/-1;margin:0;font-size:.67rem;line-height:1.25}
+@container studio-dashboard (min-width:720px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-grid__pair {grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-grid__pair .comparison__title {font-size:.91rem}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__table[role="table"] .studio-compare-overall {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__table[role="table"] .studio-compare-overall > :is(th,td:last-child) {grid-column:1/-1}
+}
+
+/* Remove legacy 12-column spans after the original cards are moved. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid :is(.dash__trend,.dash__skills,.dash__recent) {
+  grid-column:auto;grid-row:auto;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] #practice-comparison > .comparison__title {
+  font-size:.96rem;line-height:1.22;letter-spacing:normal;max-inline-size:none;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card {margin:0}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__title {
+  overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;
+  line-height:1.2;max-inline-size:none;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__badge {align-self:start}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__end .pill {
+  padding:2px 5px;font-size:.62rem;
+}
+
+/* Studio Grid reference details: desktop composition, not oversized legacy cards. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] {
+  --grid-gap:clamp(12px,1.15vw,18px);
+  --grid-edge:color-mix(in srgb,var(--brand) 12%,var(--line));
+  --grid-ivory:color-mix(in srgb,var(--accent-soft) 25%,var(--surface));
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .page-head {
+  padding-block:5px 0;border-block-end:0;align-items:center;gap:12px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .page-head .h1 {
+  font-size:clamp(1.45rem,3vw,2.55rem);line-height:1.08;letter-spacing:-.015em;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .page-head .lead {font-size:clamp(.73rem,1.1vw,.9rem);margin-block-start:6px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .page-head .btn {min-height:34px;padding:6px 10px;font-size:.77rem}
+body[data-audience="candidate"] #main.candidate-dashboard[data-dashboard-layout="studio"] .dash__trend::after {content:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .dash__trend .chart__grid {stroke:var(--grid-edge);stroke-dasharray:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .dash__trend .chart__line {stroke-width:2}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .dash__trend .chart__dot {stroke-width:2}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .seg a {padding:5px 8px;min-height:26px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .panel__head {padding-block:7px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__icon {display:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__action {min-height:34px;padding:4px 5px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__copy {min-inline-size:0;overflow-wrap:anywhere}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__details {font-size:.71rem;border-block-start:1px solid var(--grid-edge);padding-block-start:4px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__detail-label {color:var(--brand);cursor:pointer;padding:4px 0}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step {
+  min-height:25px;position:relative;gap:6px;box-shadow:none;padding-block:2px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step[data-studio-step]::before {
+  content:attr(data-studio-step);display:grid;place-items:center;min-width:18px;min-height:18px;
+  background:var(--grid-tint);border:0;border-radius:5px;color:var(--brand);font-size:.62rem;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step[data-step="current"]::before {background:var(--accent-soft);color:var(--text)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__check {display:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card > .panel__body {gap:6px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter__top {gap:5px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter__top > :last-child {flex:none;font-size:.7rem;max-inline-size:47%}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter-list {margin-block-end:5px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__badge {
+  display:grid;place-items:center;width:21px;height:21px;font-size:.53rem;font-weight:700;
+  background:var(--grid-tint);border-color:transparent;border-radius:5px;color:var(--brand);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list__item {
+  grid-template-columns:21px minmax(0,1fr) auto;gap:5px;border-color:transparent;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li:nth-child(odd) > a.list__item:not(:hover):not(:focus-visible) {background:var(--studio-quiet)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__title {font-size:.74rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__meta {font-size:.64rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-grid__score {background:var(--grid-tint);color:var(--brand)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] #practice-comparison > .comparison__title {padding-block:7px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] #practice-comparison > .comparison__summary {padding:8px;gap:6px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__interview {padding:6px;gap:3px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__interview :is(.small,time) {font-size:.64rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__interview .studio-compare-score {font-size:.86rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__report {font-size:.65rem;padding:2px 4px;border:0;color:var(--brand)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody tr[hidden] {display:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) {
+  grid-template-columns:max-content minmax(0,1fr);padding:4px 5px;gap:1px 4px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody :is(th,td) {font-size:.67rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__criterion .icon {display:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) > :nth-child(2) {grid-column:1}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) > :nth-child(3) {grid-column:2}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) > :nth-child(2)::after {
+  content:'\2192';color:var(--text-2);margin-inline-start:3px;
+}
+[dir="rtl"] #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) > :nth-child(2)::after {content:'\2190'}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) > :is(th,td:last-child) {grid-column:1/-1}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) .studio-compare-caption,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody tr.studio-grid__unchanged > :last-child {
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-compare-method {background:transparent;padding:0 3px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-compare-method > summary {font-size:.72rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__overall {display:flex;gap:5px 12px;flex-wrap:wrap;padding:6px;font-size:.72rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-up"] .empty .btn {
+  background:transparent;border:0;box-shadow:none;color:var(--brand);padding:0;min-height:25px;
+  text-align:start;font-size:.75rem;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-cv"] .ring {width:38px;height:38px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-cv"] .ring .ring__label {font-size:.82rem}
+@container studio-dashboard (min-width:950px) {
+  #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__dates {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__interview > div {grid-template-columns:minmax(0,1fr) auto;align-items:baseline}
+  #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__interview > div > .small:first-child {grid-column:1/-1}
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-cv"] .row--nowrap {
+  display:flex;flex-wrap:nowrap;align-items:center;gap:10px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-cv"] .stack {min-width:0}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-cv"] .stack strong {font-size:.83rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) {
+  grid-template-columns:max-content minmax(0,1fr);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__table[role="table"] tbody tr:not(.studio-compare-overall) > :nth-child(3) {
+  grid-column:2;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__interview > div {grid-template-columns:minmax(0,1fr)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__interview .studio-compare-label {
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__report {padding-inline:0}
+
+/* Reference interiors: flat white panels, compact rows, aligned date and action. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .panel {
+  background:var(--surface);backdrop-filter:none;overflow:hidden;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid :is(.comparison__next,[aria-labelledby="t-cv"]) {background:var(--grid-ivory)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__next-heading {border-block-end:0;padding-bottom:0}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__next-actions {gap:3px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task {
+  border:0;background:transparent;padding:4px 2px;border-radius:5px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task .comparison__icon::after {background:var(--grid-tint);color:var(--brand)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__tips {max-inline-size:54ch}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__report-meta {
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;min-inline-size:0;grid-column:1/-1;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .studio-grid__report-meta > time {
+  font-family:inherit;color:var(--text-2);font-size:.65rem;font-weight:500;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-grid__report-meta time::after {content:' \00b7';margin-inline-start:3px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-grid__cv-link {
+  order:-1;font-size:.8rem;color:var(--text);font-weight:750;justify-self:start;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-up"] .empty__text {
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .panel__head,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison > .comparison__title {min-height:45px}
+@container studio-dashboard (min-width:1050px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__main > .dash__trend {min-height:220px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__pair:not(.studio-grid__review) > .panel {min-height:180px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__review > * {min-height:197px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail > .today-card {min-height:175px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail > .comparison__next {min-height:182px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail > [aria-labelledby="t-up"] {min-height:104px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail > [aria-labelledby="t-cv"] {min-height:116px}
+}
+/* Exact light-mode swatches of the selected reference board, dashboard only. */
+:root:not([data-theme="dark"]) body[data-audience="candidate"]:has(#main.candidate-dashboard[data-dashboard-layout="studio"]) .app-main {
+  background:linear-gradient(#eef1fb,#f3f3f9);
+}
+:root:not([data-theme="dark"]) #main.candidate-dashboard[data-dashboard-layout="studio"] {
+  --surface:#fdfcff;
+  --text:#10142c;
+  --text-2:#625772;
+  --brand:#6826b8;
+  --brand-soft:#ebe5fa;
+  --studio-quiet:#f5effb;
+  --studio-wash:#f0e9fa;
+  --grid-edge:#dcd4e8;
+  --grid-tint:#f0e9fa;
+  --grid-ivory:#fffaf0;
+}
+:root:not([data-theme="dark"]) #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__trend :is(.chart__line,.chart__dot) {stroke:#7831d3}
+:root:not([data-theme="dark"]) #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__trend .chart__area {fill:#f2e9fc}
+:root:not([data-theme="dark"]) #main.candidate-dashboard[data-dashboard-layout="studio"] .comparison__interview {background:#f5f0fa;border:0}
+:root:not([data-theme="dark"]) #main.candidate-dashboard[data-dashboard-layout="studio"] .comparison__interview + .comparison__interview {background:#eee5fa}
+:root:not([data-theme="dark"]) #main.candidate-dashboard[data-dashboard-layout="studio"] :is(.today-card__action,.dash__recent) .pill--warn {
+  background:#f8eac2;color:#735300;border-color:transparent;
+}
+
+/* Reference pass: chart fill, inline skill bars, and flat activity rows. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__main,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail {min-width:0}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__trend .chart__area {
+  fill:var(--studio-wash);opacity:1;fill-opacity:1;animation:none;
+}
+:root:not([data-theme="dark"]) #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__trend .chart__area {fill:#f2e9fc}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__trend .chart__dot {r:3}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__trend .chart__tick {font-size:10px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid > * > .studio-grid__eyebrow {margin-block-end:-3px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step[data-step="done"] {background:transparent}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step[data-step="current"] {border-color:transparent}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__steps {position:relative}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__steps::before {
+  content:"";position:absolute;inset-block:10px;inset-inline-start:14px;border-inline-start:1px solid var(--grid-edge);pointer-events:none;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list {gap:3px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li > a.list__item {
+  min-height:30px;padding:4px 5px;border:0;border-radius:6px;box-shadow:none;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li:nth-child(odd) > a.list__item:not(:hover):not(:focus-visible) {background:transparent}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li:nth-child(even) > a.list__item:not(:hover):not(:focus-visible) {background:transparent}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__summary .comparison__interview > .studio-grid__report-meta {
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 4px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__interview .studio-grid__report-meta .comparison__report {
+  margin:0;padding:0;line-height:1.2;font-weight:650;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .comparison__table[role="table"] tr:not(.studio-compare-overall) {
+  grid-template-columns:max-content minmax(0,1fr);justify-content:start;column-gap:3px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task .small {font-size:.65rem;color:var(--text-2)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task > div {min-width:0}
+@container studio-dashboard (min-width:1050px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid {align-items:stretch}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail {grid-template-rows:auto auto auto auto minmax(116px,1fr)}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__skills .meter:has(.bar) {
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(56px,24%) auto;
+   gap:5px;align-items:center;
+ }
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__skills .meter:has(.bar) .meter__top {display:contents}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__skills .meter:has(.bar) .meter__top > :first-child {
+   grid-column:1;grid-row:1;min-width:0;
+ }
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__skills .meter:has(.bar) .meter__top > :last-child {
+   grid-column:3;grid-row:1;max-inline-size:none;
+ }
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__skills .meter:has(.bar) .bar {
+   grid-column:2;grid-row:1;margin:0;
+ }
+}
+
+/* Recent interviews: keep lavender for the hovered row only. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li > a.list__item:not(:hover) {
+  background:transparent;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li > a.list__item:not(:hover) :is(.item__badge,.studio-grid__score) {
+  background:var(--surface-2);color:var(--text-2);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li > a.list__item:hover {
+  background:var(--brand-soft);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li > a.list__item:focus-visible:not(:hover) {
+  outline:2px solid var(--text);outline-offset:1px;
+}
+
+/* Completed journey steps use green number badges only. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step[data-studio-step][data-step="done"]::before {
+  color:#0b6d4c;background:var(--ok-soft);
+}
+:root[data-theme="dark"] #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step[data-studio-step][data-step="done"]::before {
+  color:var(--ok);
+}
+
+/* Readability pass for Studio Grid: larger type for the things people use. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__sr {
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .panel__title,
+#main.candidate-dashboard[data-dashboard-layout="studio"] #practice-comparison > .comparison__title {
+  font-size:clamp(1rem,1.32vw,1.2rem);line-height:1.22;overflow-wrap:normal;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .page-head .h1 {
+  font-size:clamp(1.65rem,3.2vw,2.7rem);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .page-head .lead {font-size:clamp(.88rem,1.16vw,1rem)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .page-head .btn {font-size:.85rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis .kpi__label {font-size:.82rem;line-height:1.22}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis .kpi__value {font-size:clamp(1.36rem,2.2vw,1.95rem)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis .kpi__value small {font-size:.78rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .kpi > p,
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis .kpi > p {font-size:.73rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter__top,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step strong,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__action strong,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__title {
+  font-size:clamp(.84rem,1.03vw,.94rem);line-height:1.28;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .meter__top > :last-child,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step .small,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__action .small,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__meta,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__task .small,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison .studio-grid__report-meta time,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__report {
+  font-size:.75rem;line-height:1.27;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__tips,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-grid__cv-link,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__plan {font-size:.85rem;line-height:1.34}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__interview .studio-compare-score {font-size:1rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__interview .small:first-child {font-size:.75rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__table[role="table"] tbody :is(th,td) {font-size:.75rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__details,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-compare-method > summary {font-size:.77rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__action .pill,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__end .pill {font-size:.69rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid :is(.panel__head .link,[aria-labelledby="t-up"] .empty .btn) {font-size:.8rem}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__copy > strong {overflow-wrap:anywhere}
+@container studio-dashboard (max-width:400px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis .kpi__value {font-size:1.23rem}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__dates {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Keep the larger titles readable within a narrow interview card. */
+@container studio-dashboard (min-width:720px) and (max-width:950px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li > a.list__item.item {
+   display:grid;grid-template-columns:21px minmax(0,1fr) auto;gap:2px 5px;align-items:center;
+ }
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__main {display:contents}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__badge {grid-area:1/1/3/2}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__title {grid-area:1/2/2/4}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__meta {grid-area:2/2;min-width:0}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .item__end {grid-area:2/3;margin:0}
+}
+
+/* Roomier Studio Grid cards without changing the type scale. */
+body[data-audience="candidate"] #main.candidate-dashboard[data-dashboard-layout="studio"] {
+  max-width:1540px;padding-inline:clamp(14px,2.8vw,46px);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis > .kpi {
+  min-height:83px;padding:12px 14px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .panel__head {
+  padding:11px clamp(11px,1.1vw,17px);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .panel__body:not(.panel__body--flush) {
+  padding:12px clamp(11px,1.1vw,17px);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .comparison__next {
+  padding:14px clamp(12px,1.1vw,17px);gap:12px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison > .comparison__title {
+  padding:11px clamp(11px,1.1vw,17px);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison > .comparison__summary {
+  padding:11px clamp(9px,1vw,15px);gap:8px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .dash__recent .list > li > a.list__item.item {
+  padding-block:6px;min-height:36px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .today-card__action {min-height:39px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .journey-card__step {min-height:29px}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid [aria-labelledby="t-up"] .empty {
+  padding:12px clamp(11px,1.1vw,17px);
+}
+@container studio-dashboard (min-width:720px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] > .studio-grid {
+   grid-template-columns:minmax(0,2.24fr) minmax(252px,1fr);
+ }
+}
+@container studio-dashboard (min-width:1050px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__main > .dash__trend {min-height:236px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__pair:not(.studio-grid__review) > .panel {min-height:198px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__review > * {min-height:216px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail > .today-card {min-height:186px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail > .comparison__next {min-height:190px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail > [aria-labelledby="t-up"] {min-height:114px}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail > [aria-labelledby="t-cv"] {min-height:126px}
+}
+@container studio-dashboard (max-width:400px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis > .kpi {min-height:72px;padding:9px}
+}
+
+/* Editorial right rail + four individual Practice Studio statistics cards. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(8px,1vw,14px);border:0;padding:0;border-radius:0;
+  background:none;box-shadow:none;overflow:visible;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis > .kpi {
+  margin:0;border:1px solid var(--grid-edge);border-radius:13px;
+  background:var(--surface);box-shadow:none;min-width:0;
+  min-height:90px;align-content:center;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis > .kpi:nth-child(2) {background:var(--brand-soft)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis .kpi__icon {background:var(--grid-tint);color:var(--brand)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis > .kpi:nth-child(2) .kpi__icon {background:var(--accent-soft);color:var(--text)}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__rail {
+  grid-template-rows:auto auto;align-content:start;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards {
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;
+  min-width:0;gap:11px;border-radius:16px;
+  padding:clamp(9px,1vw,14px);
+  background:color-mix(in srgb,var(--brand-soft) 62%,var(--surface));
+  box-shadow:0 10px 24px -10px color-mix(in srgb,var(--text) 22%,transparent),0 2px 5px color-mix(in srgb,var(--brand) 9%,transparent);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards > .today-card {
+  background:none;border:0;box-shadow:none;border-bottom:1px solid var(--grid-edge);
+  border-radius:0;padding-bottom:6px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards .today-card .panel__head {
+  border:0;background:none;padding:7px 6px 3px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards .today-card .panel__body {
+  padding:3px 6px 5px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards .today-card .studio-grid__glyph {display:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards .today-card__list > :first-child:not(:hover) {background:transparent}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards > .comparison__next {
+  background:var(--grid-ivory);padding:13px 11px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards .comparison__next-heading > .comparison__icon {display:none}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__next-kicker {
+  display:block;margin-block-end:5px;
+  font-size:.69rem;line-height:1.15;font-weight:750;color:var(--brand);text-transform:uppercase;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards .comparison__next-heading .panel__title {
+  margin:0 0 5px;font-size:clamp(1rem,1.4vw,1.27rem);line-height:1.17;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards .comparison__task .comparison__icon {
+  width:24px;height:22px;background:transparent;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards .comparison__task .comparison__icon::after {
+  background:transparent;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards :is([aria-labelledby="t-up"],[aria-labelledby="t-cv"]) .panel__head {
+  border-block-end:0;padding-block-end:1px;
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid__day-cards :is([aria-labelledby="t-up"],[aria-labelledby="t-cv"]) .studio-grid__glyph {display:none}
+@container studio-dashboard (max-width:600px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis > .kpi {min-height:72px;padding:8px 10px}
+}
+@container studio-dashboard (max-width:310px) {
+ #main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis > .kpi .kpi__icon {width:22px;height:22px}
+}
+
+/* Shared soft elevation for Studio Grid cards. */
+#main.candidate-dashboard[data-dashboard-layout="studio"] {
+  --studio-card-shadow:0 7px 16px -9px color-mix(in srgb,var(--text) 24%,transparent),
+    0 2px 4px color-mix(in srgb,var(--brand) 7%,transparent);
+}
+#main.candidate-dashboard[data-dashboard-layout="studio"] > .kpis > .kpi,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid :is(.studio-grid__main,.studio-grid__pair) > .panel,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid #practice-comparison,
+#main.candidate-dashboard[data-dashboard-layout="studio"] .studio-grid .studio-grid__day-cards > .panel:not(.today-card) {
+  box-shadow:var(--studio-card-shadow);
+}

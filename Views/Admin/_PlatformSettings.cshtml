@@ -13,26 +13,36 @@
     ("expert-bookings", "Expert", "Booking management", "Manage availability and respond to sessions.")
   };
 }
-<form id="platform-access" class="settings-platform__form" method="post" action="@Url.Action("SaveSettings", "Admin")">
+<form id="platform-settings-form" class="settings-platform__form" method="post" action="@Url.Action("SaveSettings", "Admin")">
   @Html.AntiForgeryToken()
   <input type="hidden" name="scope" value="platform">
   <div class="settings-platform__grid">
-    <section class="panel settings-platform__access" aria-labelledby="platform-access-title">
-      <div class="panel__head"><h2 class="h3" id="platform-access-title">Workspace access</h2></div>
-      <div class="panel__body">
-        @foreach (var item in access)
+    <section class="panel settings-platform__access" id="platform-access" data-settings-pane="platform-access" aria-labelledby="platform-access-title">
+      <div class="panel__head"><h2 class="h3" id="platform-access-title"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-lock"/></svg></span>Workspace access</h2><p class="small muted">Enable or disable key features by role.</p></div>
+      <div class="panel__body platform-access-groups">
+        @foreach (var roleGroup in access.GroupBy(item => item.Role))
         {
-          <label class="settings-platform__toggle">
-            <span><span class="small muted">@item.Role</span><strong>@item.Title</strong><span class="small muted">@item.Description</span></span>
-            <span class="switch"><input type="checkbox" name="@item.Key" checked="@Model.On(item.Key, true)" aria-label="@item.Title"><span></span></span>
-          </label>
+          <div class="platform-access-role @(roleGroup.Key == "Job seeker" ? "platform-access-role--wide" : "")">
+            <h3 class="platform-access-role__title">@roleGroup.Key</h3>
+            <div class="platform-access-role__items">
+              @foreach (var item in roleGroup)
+              {
+                <label class="settings-platform__toggle">
+                  <span><strong>@item.Title</strong><span class="small muted">@item.Description</span></span>
+                  <span class="switch"><input type="checkbox" name="@item.Key" checked="@Model.On(item.Key, true)" aria-label="@item.Title"><span></span></span>
+                </label>
+              }
+            </div>
+          </div>
         }
       </div>
     </section>
-    <div class="settings-platform__stack">
-      <section class="panel" id="platform-interviews" aria-labelledby="platform-interviews-title">
-        <div class="panel__head"><h2 class="h3" id="platform-interviews-title">Interview defaults</h2></div>
-        <div class="panel__body stack" style="--gap:16px">
+    <section class="panel platform-defaults" id="platform-interviews" data-settings-pane="platform-interviews" aria-labelledby="platform-defaults-title">
+      <div class="panel__head"><h2 class="h3" id="platform-defaults-title"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-sliders"/></svg></span>Interview &amp; appearance</h2><p class="small muted">Set the defaults used across your platform.</p></div>
+      <div class="panel__body settings-platform__stack">
+      <section class="platform-subcard" aria-labelledby="platform-interviews-title">
+        <div class="panel__head"><h2 class="h3" id="platform-interviews-title"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-sliders"/></svg></span>Interview defaults</h2></div>
+        <div class="panel__body platform-interview-fields">
           <div class="field">
             <label class="field__label" for="default-language">Interview language</label>
             <select class="select" id="default-language" name="default-language">
@@ -57,12 +67,12 @@
               @foreach (var option in categories)
               { <option value="@option.Value" selected="@(category == option.Value)">@option.Name</option> }
             </select>
-            <span class="field__hint">Prioritizes this category when the AI falls back to the saved question bank. Manage categories in <a class="link" href="/Admin/admin-options.html#options/interviewTypes">Interview options</a>.</span>
+            <span class="field__hint">Prioritizes this category when the AI falls back to the saved question bank. Manage categories in <a class="link" href="@Url.Action("Options", "Admin")#options/interviewTypes">Interview options</a>.</span>
           </div>
         </div>
       </section>
-      <section class="panel" aria-labelledby="platform-display-title">
-        <div class="panel__head"><h2 class="h3" id="platform-display-title">Appearance and support</h2></div>
+      <section class="platform-subcard" aria-labelledby="platform-display-title">
+        <div class="panel__head"><h2 class="h3" id="platform-display-title"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-palette"/></svg></span>Appearance and support</h2></div>
         <div class="panel__body stack" style="--gap:16px">
           <div class="field">
             <label class="field__label" for="default-theme">Default appearance</label>
@@ -78,9 +88,10 @@
           </div>
         </div>
       </section>
-    </div>
+      </div>
+    </section>
   </div>
-  <div class="settings-platform__save"><button class="btn btnAccent" type="submit">Save platform settings</button></div>
+  <div class="settings-platform__save"><span class="small muted">Changes apply after saving.</span><button class="btn btnAccent" type="submit"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-save"/></svg> Save platform settings</button></div>
 </form>
 <details class="panel settings-platform__review">
   <summary class="panel__head"><strong>Settings to review</strong></summary>

@@ -32,6 +32,10 @@ public sealed class OpenAiClient(HttpClient http, IConfiguration configuration, 
                     A short link redirect alone is not evidence that the posting content was accessible.
                     Keywords must be role-relevant skills/tools supported by sources, never employer brand names as mandatory skills.
                     Questions are predicted practice questions with rationale; don't claim they were asked unless a cited source says so.
+                    Also search for public candidate interview experiences for this exact company and role, including public
+                    LinkedIn posts and interview debriefs. Include relevant interview-report URLs and descriptive titles among sources.
+                    Ask questions an interviewer would put to the applicant directly, never job-ad comprehension questions about
+                    required experience, expected tools, or what duties the candidate will perform.
                     Give source URLs and titles for factual claims; include [n] references matching sources in overview and tips.
                     Never invent company facts, salaries, hiring processes or testimonials. State unknowns in limitations.
                     Do not include personal CV data. Maximum 8 keywords, 6 questions, 6 tips and 8 sources.

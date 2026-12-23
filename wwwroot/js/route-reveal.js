@@ -3,7 +3,7 @@
   const storageKey = 'speakup-route-reveal';
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (document.body.dataset.shell === 'none' && /\/auth\.html$/i.test(location.pathname)) {
+  if (document.body.dataset.shell === 'none' && /\/Account\/Login\/?$/i.test(location.pathname)) {
     try {
       const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
       sessionStorage.removeItem(storageKey);
@@ -33,7 +33,7 @@
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     const target = new URL(link.href, location.href);
-    if (target.origin !== location.origin || target.pathname !== new URL('auth.html', location.href).pathname) return;
+    if (target.origin !== location.origin || target.pathname !== new URL('/Account/Login', location.href).pathname) return;
     event.preventDefault();
     if (navigating) return;
     navigating = true;

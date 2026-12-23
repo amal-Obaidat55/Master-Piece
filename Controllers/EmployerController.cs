@@ -10,7 +10,6 @@ using SpeakUp.Models;
 namespace SpeakUp.Controllers;
 
 [Authorize(Roles = "employer")]
-[Route("Employer")]
 public class EmployerController(JobStore jobs, Profiles profiles, AdminStore admin, EmployerStore employer,
     EmployerExperienceStore experience, EmployerAiService employerAi) : SiteController
 {
@@ -18,40 +17,65 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
     private EmployerAccess Access => access ??= employer.Access(UserId);
     private int Owner => Access.OwnerId;
 
-    [HttpGet("")]
-    [HttpGet("dashboard.html")]
-    public IActionResult Index() => EmployerPage("employer-dashboard");
+    [HttpGet]
+    public IActionResult Index() => RedirectToAction(nameof(Dashboard));
 
-    [AllowAnonymous]
-    [HttpGet("index.html")]
-    public IActionResult Home() => LocalRedirect("/");
-
-    [HttpGet("profile.html")]
-    public IActionResult ProfilePage() => EmployerPage("company-profile");
-
-    [HttpGet("{page:regex(^[[a-z0-9-]]+$)}.html")]
-    public IActionResult Page(string page, int? job, int? application, string? interviewer, string? view, DateOnly? date, int[]? compare)
+    public override void OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
     {
-        if (!ModelState.IsValid) return BadRequest();
-        ViewData["Access"] = Access;
-        return page switch
+        if (HttpMethods.IsGet(Request.Method) && context.RouteData.Values["action"] is not (nameof(Index) or nameof(Resume)))
         {
-            "employer-dashboard" => Dashboard(page),
-            "hiring-insights" => PageView(page, experience.Analytics(Owner)),
-            "employer-messages" => Messages(page),
-            "job-preview" => JobPreview(page, job),
-            "manage-jobs" => PageView(page, jobs.EmployerJobs(Owner)),
-            "create-edit-job" => Edit(page, job),
-            "applicants" or "recruitment-pipeline" or "ai-candidate-matching" => Applications(page, job, compare),
-            "candidate-profile" => Candidate(page, application),
-            "interview-management" => Interviews(page, job, application, interviewer, view, date),
-            "interview-calendar" => Interviews(page, job, application, interviewer, view, date),
-            "company-profile" => PageView(page, profiles.Company(Owner)),
-            "employer-settings" => Settings(page),
-            "employer-notifications" => PageView(page, admin.Notifications(UserId, int.MaxValue)),
-            _ => NotFound()
-        };
+            if (!ModelState.IsValid) { context.Result = BadRequest(); return; }
+            ViewData["Access"] = Access;
+        }
+        base.OnActionExecuting(context);
     }
+
+    [HttpGet]
+    public IActionResult Dashboard() => Dashboard("employer-dashboard");
+
+    [HttpGet]
+    public IActionResult HiringInsights() => PageView("hiring-insights", experience.Analytics(Owner));
+
+    [HttpGet]
+    public IActionResult Messages() => Messages("employer-messages");
+
+    [HttpGet]
+    public IActionResult JobPreview(int? job) => JobPreview("job-preview", job);
+
+    [HttpGet]
+    public IActionResult ManageJobs() => PageView("manage-jobs", jobs.EmployerJobs(Owner));
+
+    [HttpGet]
+    public IActionResult CreateEditJob(int? job) => Edit("create-edit-job", job);
+
+    [HttpGet]
+    public IActionResult Applicants(int? job) => Applications("applicants", job);
+
+    [HttpGet]
+    public IActionResult RecruitmentPipeline(int? job) => Applications("recruitment-pipeline", job);
+
+    [HttpGet]
+    public IActionResult AiCandidateMatching(int? job, int[]? compare) => Applications("ai-candidate-matching", job, compare);
+
+    [HttpGet]
+    public IActionResult CandidateProfile(int? application) => Candidate("candidate-profile", application);
+
+    [HttpGet]
+    public IActionResult InterviewManagement(int? job, int? application, string? interviewer, string? view, DateOnly? date)
+        => Interviews("interview-management", job, application, interviewer, view, date);
+
+    [HttpGet]
+    public IActionResult InterviewCalendar(int? job, int? application, string? interviewer, string? view, DateOnly? date)
+        => Interviews("interview-calendar", job, application, interviewer, view, date);
+
+    [HttpGet]
+    public IActionResult CompanyProfile() => PageView("company-profile", profiles.Company(Owner));
+
+    [HttpGet]
+    public IActionResult Settings() => Settings("employer-settings");
+
+    [HttpGet]
+    public IActionResult Notifications() => PageView("employer-notifications", admin.Notifications(UserId, int.MaxValue));
 
     private IActionResult Messages(string page)
     {
@@ -110,7 +134,7 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
 
     private IActionResult Candidate(string page, int? application)
     {
-        if (application is null) return EmployerPage("applicants");
+        if (application is null) return EmployerPage(nameof(Applicants));
         var details = employer.Candidates(Owner, application: application).SingleOrDefault();
         ViewData["Scorecard"] = details is null ? null : experience.Scorecard(Owner, UserId, application.Value);
         ViewData["ScorecardReviews"] = details is null ? new List<HiringScorecardReview>() : experience.Reviews(Owner, application.Value);
@@ -136,19 +160,23 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
         return PageView(page, allInterviews);
     }
 
-    [HttpPost("ai-job")]
-    public async Task<IActionResult> AiJob(Job job, CancellationToken token)
+    [HttpPost]
+    public async Task<IActionResult> AiJob([FromForm] JobImprovementInput input, CancellationToken token)
     {
         if (!Access.ManageJobs) return Forbid();
-        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(job.Title)) return BadRequest();
-        var result = await employerAi.ImproveJob(job, token);
-        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+        Response.Headers.CacheControl = "private, no-store";
+        if (!ModelState.IsValid) return BadRequest(new { error = "Enter a job title and keep each field within its length limit." });
+        var job = input.ToJob();
+        if (!EmployerAiService.HasJobDetails(job)) return BadRequest(new { error = "Add a job title and a few concrete responsibilities or requirements (at least 40 characters). AI will improve those details." });
+        var result = await employerAi.ImproveJobSections(job, token);
+        return result is null ? StatusCode(503, new { error = employerAi.JobFailure })
             : Json(new { result = result.Value.Output, model = result.Value.Model });
     }
 
-    [HttpPost("ai-candidate")]
+    [HttpPost]
     public async Task<IActionResult> AiCandidate(int application, CancellationToken token)
     {
+        Response.Headers.CacheControl = "private, no-store";
         var candidate = employer.Candidates(Owner, application: application).SingleOrDefault();
         if (candidate is null) return NotFound();
         var job = jobs.EmployerJob(Owner, candidate.JobId)!;
@@ -157,7 +185,7 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
             : Json(new { result = result.Value.Output, model = result.Value.Model });
     }
 
-    [HttpPost("ai-interview")]
+    [HttpPost]
     public async Task<IActionResult> AiInterview(int job, int? application, CancellationToken token)
     {
         var listing = jobs.EmployerJob(Owner, job);
@@ -173,7 +201,7 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
             : Json(new { result = result.Value.Output, model = result.Value.Model });
     }
 
-    [HttpPost("ai-message")]
+    [HttpPost]
     public async Task<IActionResult> AiMessage(int application, string? intent, CancellationToken token)
     {
         var allowed = new[] { "Interview invitation", "Follow-up", "Application update", "Decline" };
@@ -183,35 +211,39 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
         var job = jobs.EmployerJob(Owner, candidate.JobId)!;
         var result = await employerAi.Message(job, candidate, intent, employer.Settings(UserId).Language, token);
         return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
-            : Json(new { result = result.Value.Output, model = result.Value.Model });
+            : Json(new { result = result.Value.Output });
     }
 
-    [HttpPost("ai-copilot")]
+    [HttpPost]
     public async Task<IActionResult> AiCopilot(CancellationToken token)
     {
-        var result = await employerAi.Copilot(experience.Analytics(Owner), token);
+        var analytics = experience.Analytics(Owner);
+        var result = await employerAi.Copilot(analytics, token);
         return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
-            : Json(new { result = result.Value.Output, model = result.Value.Model });
+            : Json(new { result = result.Value.Output, model = result.Value.Model,
+                metrics = new { analytics.TotalApplicants, analytics.Interviews, analytics.Offers, analytics.ConversionRate } });
     }
 
-    [HttpPost("save-scorecard")]
+    [HttpPost]
     public IActionResult SaveScorecard(int application, HiringScorecardInput score)
     {
         if (!ModelState.IsValid || score.Skills is null || score.Experience is null || score.Communication is null || score.RoleFit is null)
         {
             TempData["PageMessage"] = "Choose a rating for each scorecard criterion.";
-            return EmployerPage("candidate-profile", application: application);
+            return EmployerPage(nameof(CandidateProfile), application: application);
         }
         if (!experience.SaveScorecard(Owner, UserId, application, score)) return NotFound();
         TempData["PageMessage"] = "Interview evaluation saved.";
-        return EmployerPage("candidate-profile", application: application);
+        return EmployerPage(nameof(CandidateProfile), application: application);
     }
 
-    [HttpPost("send-message")]
+    [HttpPost]
     public IActionResult SendMessage(EmployerMessageInput message)
     {
-        if (!ModelState.IsValid) return Done("employer-messages", "Check the message subject and body.");
-        return Done("employer-messages", experience.SendMessage(Owner, UserId, message.Application, message.Subject, message.Body)
+        if (!ModelState.IsValid) return Done(nameof(Messages), "Check the message subject and body.");
+        var delivered = experience.SendMessage(Owner, UserId, message.Application, message.Subject, message.Body);
+        if (delivered) TempData["CandidateMessageDelivered"] = true;
+        return Done(nameof(Messages), delivered
             ? "Message delivered to the candidate's SpeakUp notifications." : "This application is unavailable.");
     }
 
@@ -223,7 +255,7 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
         return PageView(page, submitted ?? employer.Settings(UserId));
     }
 
-    [HttpPost("save-company")]
+    [HttpPost]
     public IActionResult SaveCompany(CompanyProfile company)
     {
         if (!Access.ManageTeam) return Forbid();
@@ -235,11 +267,11 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
             TempData["PageMessage"] = "Check the company details and website.";
             return PageView("company-profile", company);
         }
-        return Done("company-profile", profiles.SaveCompany(Owner, company)
+        return Done(nameof(CompanyProfile), profiles.SaveCompany(Owner, company)
             ? "Company profile saved." : "Company access changed. Refresh the page and try again.");
     }
 
-    [HttpPost("save-job")]
+    [HttpPost]
     public IActionResult SaveJob(Job job, string? draft)
     {
         if (!Access.ManageJobs) return Forbid();
@@ -255,28 +287,28 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
             TempData["PageMessage"] = job.Id == 0 ? "A company profile is required to post jobs." : "This job is unavailable.";
             return PageView("create-edit-job", job);
         }
-        return Done("manage-jobs", isDraft ? "Job saved as draft." : "Job published.");
+        return Done(nameof(ManageJobs), isDraft ? "Job saved as draft." : "Job published.");
     }
 
-    [HttpPost("job-status")]
+    [HttpPost]
     public IActionResult JobStatus(int job, string status)
     {
         if (!Access.ManageJobs) return Forbid();
         if (status is not ("open" or "paused" or "closed")) return BadRequest();
-        return Done("manage-jobs", jobs.SetStatus(Owner, job, status) ? "Job status updated." : "This job status could not be changed.");
+        return Done(nameof(ManageJobs), jobs.SetStatus(Owner, job, status) ? "Job status updated." : "This job status could not be changed.");
     }
 
-    [HttpPost("move-application")]
+    [HttpPost]
     public IActionResult MoveApplication(int application, string stage, bool shortlist, int? job)
     {
         if (!EmployerText.Stages.Any(item => item.Value == stage) || shortlist && stage != "screening") return BadRequest();
         TempData["PageMessage"] = employer.ChangeStage(Owner, UserId, application, stage, shortlist)
             ? (shortlist ? "Candidate shortlisted." : "Application stage updated.")
             : "This application stage could not be changed.";
-        return shortlist ? EmployerPage("candidate-profile", application: application) : EmployerPage("recruitment-pipeline", job);
+        return shortlist ? EmployerPage(nameof(CandidateProfile), application: application) : EmployerPage(nameof(RecruitmentPipeline), job);
     }
 
-    [HttpGet("resume")]
+    [HttpGet]
     public IActionResult Resume(int application, bool download = false)
     {
         Response.Headers.CacheControl = "private, no-store";
@@ -290,30 +322,30 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
         return File(System.Text.Encoding.UTF8.GetBytes(candidate.ResumeText), "text/plain; charset=utf-8", fileName + ".txt");
     }
 
-    [HttpPost("schedule-interview")]
+    [HttpPost]
     public IActionResult ScheduleInterview(HiringInvitation invitation)
     {
         if (!ModelState.IsValid || invitation is not { Date: not null, Time: not null } ||
             invitation.Format is not ("Video call" or "On-site" or "Phone") || string.IsNullOrWhiteSpace(invitation.Interviewer))
-            return Done("interview-management", "Check the candidate, job, date and interviewer.");
+            return Done(nameof(InterviewManagement), "Check the candidate, job, date and interviewer.");
         var zone = TimeZoneInfo.FindSystemTimeZoneById(employer.Settings(UserId).TimeZone);
         var local = invitation.Date.Value.ToDateTime(invitation.Time.Value);
         if (zone.IsInvalidTime(local) || zone.IsAmbiguousTime(local))
-            return Done("interview-management", "Choose another time because of the time zone change.");
+            return Done(nameof(InterviewManagement), "Choose another time because of the time zone change.");
         var starts = TimeZoneInfo.ConvertTimeToUtc(local, zone);
         var saved = employer.Invite(Owner, UserId, invitation, starts);
-        return Done("interview-management", saved ? "Interview invitation sent." : "Choose a future time and an eligible application without a pending interview.");
+        return Done(nameof(InterviewManagement), saved ? "Interview invitation sent." : "Choose a future time and an eligible application without a pending interview.");
     }
 
-    [HttpPost("interview-status")]
+    [HttpPost]
     public IActionResult InterviewStatus(int interview, string status)
     {
         if (status is not ("cancelled" or "completed")) return BadRequest();
-        return Done("interview-management", employer.ChangeInterview(Owner, interview, status, false)
+        return Done(nameof(InterviewManagement), employer.ChangeInterview(Owner, interview, status, false)
             ? "Interview updated." : "This interview could not be updated.");
     }
 
-    [HttpPost("save-settings")]
+    [HttpPost]
     public async Task<IActionResult> SaveSettings(EmployerSettings settings)
     {
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(settings.Name) || settings.Language is not ("en" or "ar") ||
@@ -336,35 +368,35 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
             updated.AddClaim(new Claim(ClaimTypes.Email, settings.Email.Trim()));
             await HttpContext.SignInAsync(new ClaimsPrincipal(updated), auth.Properties);
         }
-        return Done("employer-settings", "Settings saved.");
+        return Done(nameof(Settings), "Settings saved.");
     }
 
-    [HttpPost("invite-team")]
+    [HttpPost]
     public IActionResult InviteTeam(string? email, string? role)
     {
         if (!Access.ManageTeam || Access.Role != "owner" && role == "admin") return Forbid();
         if (email is not { Length: > 0 and <= 255 } || !new EmailAddressAttribute().IsValid(email) || !TeamRole(role))
-            return Done("employer-settings", "Enter an employer account email and role.");
-        return Done("employer-settings", Access.CompanyId is int company && employer.InviteTeamMember(company, email.Trim(), role!)
+            return Done(nameof(Settings), "Enter an employer account email and role.");
+        return Done(nameof(Settings), Access.CompanyId is int company && employer.InviteTeamMember(company, email.Trim(), role!)
             ? "Team invitation sent." : "Use an active employer account that does not own or belong to a company.");
     }
 
-    [HttpPost("respond-team")]
-    public IActionResult RespondTeam(bool accept) => Done("employer-settings", employer.RespondToTeam(UserId, accept)
+    [HttpPost]
+    public IActionResult RespondTeam(bool accept) => Done(nameof(Settings), employer.RespondToTeam(UserId, accept)
         ? (accept ? "You joined the hiring team." : "Team invitation declined.") : "This invitation is unavailable.");
 
-    [HttpPost("update-team")]
+    [HttpPost]
     public IActionResult UpdateTeam(int member, string role)
     {
         if (!Access.ManageTeam || Access.Role != "owner" && role == "admin") return Forbid();
         if (role != "remove" && !TeamRole(role)) return BadRequest();
-        return Done("employer-settings", Access.CompanyId is int company && employer.UpdateTeamMember(company, member, role, Access.Role == "owner")
+        return Done(nameof(Settings), Access.CompanyId is int company && employer.UpdateTeamMember(company, member, role, Access.Role == "owner")
             ? "Hiring team updated." : "This member could not be updated.");
     }
 
     private static bool TeamRole(string? role) => role is "recruiter" or "manager" or "admin";
     private IActionResult EmployerPage(string page, int? job = null, int? application = null) =>
-        RedirectToAction(nameof(Page), new { page, job, application });
+        RedirectToAction(page, new { job, application });
 
     private IActionResult Done(string page, string message)
     {

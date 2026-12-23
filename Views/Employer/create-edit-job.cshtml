@@ -3,6 +3,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Create / Edit Job — SpeakUp</title>
@@ -14,59 +15,57 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/employer.css">
+  <link rel="stylesheet" href="~/css/employer.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
   <script>document.documentElement.classList.add('js'); try { document.documentElement.dataset.theme = localStorage.getItem('hr_theme') || 'light' } catch (e) { }</script>
 </head>
 
 <body data-shell="app" data-audience="employer">
   <div class="app">
     <aside class="sidebar">
-      <div class="sidebar__top"><a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp employer home"><svg
-            class="brandMark" aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button"
+      <div class="sidebar__top"><a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp employer home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button"
           data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true">
             <use href="#i-x" />
           </svg></button></div>
-      <nav class="side-nav" aria-label="Employer navigation"><a class="side-link" href="employer-dashboard.html"
+      <nav class="side-nav" aria-label="Employer navigation"><a class="side-link" href="@Url.Action("Dashboard", "Employer")"
           title="Dashboard"><svg class="icon" aria-hidden="true">
             <use href="#i-dashboard" />
-          </svg><span class="side-label">Dashboard</span></a><a class="side-link" href="company-profile.html"
+          </svg><span class="side-label">Dashboard</span></a><a class="side-link" href="@Url.Action("CompanyProfile", "Employer")"
           title="Company Profile"><svg class="icon" aria-hidden="true">
             <use href="#i-user" />
-          </svg><span class="side-label">Company Profile</span></a><a class="side-link" href="manage-jobs.html"
+          </svg><span class="side-label">Company Profile</span></a><a class="side-link" href="@Url.Action("ManageJobs", "Employer")"
           title="Manage Jobs"><svg class="icon" aria-hidden="true">
             <use href="#i-file" />
           </svg><span class="side-label">Manage Jobs</span></a><a class="side-link is-active"
-          href="create-edit-job.html" title="Create / Edit Job" aria-current="page"><svg class="icon"
+          href="@Url.Action("CreateEditJob", "Employer")" title="Create / Edit Job" aria-current="page"><svg class="icon"
             aria-hidden="true">
             <use href="#i-plus" />
-          </svg><span class="side-label">Create / Edit Job</span></a><a class="side-link" href="applicants.html"
+          </svg><span class="side-label">Create / Edit Job</span></a><a class="side-link" href="@Url.Action("Applicants", "Employer")"
           title="Applicants"><svg class="icon" aria-hidden="true">
             <use href="#i-user" />
-          </svg><span class="side-label">Applicants</span></a><a class="side-link" href="ai-candidate-matching.html"
+          </svg><span class="side-label">Applicants</span></a><a class="side-link" href="@Url.Action("AiCandidateMatching", "Employer")"
           title="AI Candidate Matching"><svg class="icon" aria-hidden="true">
             <use href="#i-bolt" />
           </svg><span class="side-label">AI Candidate Matching</span></a><a class="side-link"
-          href="candidate-profile.html" title="Candidate Profile"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("CandidateProfile", "Employer")" title="Candidate Profile"><svg class="icon" aria-hidden="true">
             <use href="#i-check-circle" />
           </svg><span class="side-label">Candidate Profile</span></a><a class="side-link"
-          href="recruitment-pipeline.html" title="Recruitment Pipeline"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("RecruitmentPipeline", "Employer")" title="Recruitment Pipeline"><svg class="icon" aria-hidden="true">
             <use href="#i-target" />
           </svg><span class="side-label">Recruitment Pipeline</span></a><a class="side-link"
-          href="interview-management.html" title="Interview Management"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("InterviewManagement", "Employer")" title="Interview Management"><svg class="icon" aria-hidden="true">
             <use href="#i-calendar" />
           </svg><span class="side-label">Interview Management</span></a><a class="side-link"
-          href="employer-notifications.html" title="Notifications"><svg class="icon" aria-hidden="true">
+          href="@Url.Action("Notifications", "Employer")" title="Notifications"><svg class="icon" aria-hidden="true">
             <use href="#i-bell" />
-          </svg><span class="side-label">Notifications</span></a><a class="side-link" href="employer-settings.html"
+          </svg><span class="side-label">Notifications</span></a><a class="side-link" href="@Url.Action("Settings", "Employer")"
           title="Settings"><svg class="icon" aria-hidden="true">
             <use href="#i-shield" />
           </svg><span class="side-label">Settings</span></a></nav>
-      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="create-edit-job.html"><svg class="icon"
+      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="@Url.Action("CreateEditJob", "Employer")"><svg class="icon"
             aria-hidden="true">
             <use href="#i-plus" />
-          </svg><span class="side-label">Post a job</span></a><a class="side-link" href="../Job seeker/index.html"><svg class="icon"
+          </svg><span class="side-label">Post a job</span></a><a class="side-link" href="@Url.Action("Index", "Home")"><svg class="icon"
             aria-hidden="true">
             <use href="#i-logout" />
           </svg><span class="side-label">Log out</span></a></div>
@@ -77,10 +76,7 @@
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <span class="topbar__crumb">Create / Edit Job</span>
         <div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -99,7 +95,7 @@
             <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small" type="button"
                 id="notif-read">Mark all read</button></div>
             <div class="notif__list">
-              <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your demo workspace is
+              <a class="notif__item is-unread" href="@Url.Action("Dashboard", "JobSeeker")"><span>Welcome to SpeakUp ! Your demo workspace is
                   ready.</span><time class="small faint">Today</time></a>
             </div>
           </div>
@@ -114,34 +110,34 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Profile", "JobSeeker")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
           </div>
         </div>
       </header>
-      <main class="page page-in employer-page" id="main">
+      <main class="page page-in employer-page job-editor-page" id="main">
         <div class="page-head">
           <div class="page-head__title">
+            <p class="employer-page-kicker">SpeakUp / Job editor</p>
             <h1 class="h1">@(Model is { Id: > 0 } ? "Edit a job" : "Create a job")</h1>
             <p class="lead">Add the role details candidates need to decide if it’s right for them.</p>
           </div>
-          <div class="page-head__actions"><button class="btn btnOutline" type="button" data-ai-action="job" data-form="job-form">Improve with AI</button>@if(Model.Id>0){<a class="btn btnOutline" href="job-preview.html?job=@Model.Id">Preview</a>}<button class="btn btnOutline" type="submit" form="job-form" name="draft" value="yes">Save
+          <div class="page-head__actions"><button class="btn btnOutline" type="button" data-job-improve data-url="@Url.Action("AiJob", "Employer")" aria-controls="job-ai-result">Improve with AI</button>@if(Model.Id>0){<a class="btn btnOutline" href="@Url.Action("JobPreview", "Employer")?job=@Model.Id">Preview</a>}<button class="btn btnOutline" type="submit" form="job-form" name="draft" value="yes">Save
               draft</button><button class="btn btnAccent" type="submit" form="job-form">Publish job</button></div>
         </div>
-        <form id="job-form" class="panel form-panel" method="post" action="/Employer/save-job">
+        @if (Model.ReviewStatus == "Flagged")
+        { <p class="panel" role="status" style="padding:1rem">This job is flagged for admin review. Saving edits will not make it visible or allow new applications until an admin marks it Reviewed.</p> }
+        <form id="job-form" class="job-editor-form" method="post" action="@Url.Action("SaveJob", "Employer")">
           @Html.AntiForgeryToken()
           <input type="hidden" name="id" value="@Model.Id">
-          <div class="form-section-head">
-            <div>
-              <h2>Job details</h2>
-              <p>Fields marked with * are required.</p>
-            </div><span class="badge">@(Model.StatusLabel ?? "Draft")</span>
-          </div>
-          <div class="form-grid"><label class="span-2">Job title *<input name="title" required maxlength="200" value="@Model.Title"
+          <div class="job-editor-b-grid">
+            <section class="panel form-panel job-editor-card job-editor-details" aria-labelledby="job-details-title">
+              <div class="form-section-head"><div><h2 id="job-details-title">Job details</h2><p>Fields marked with * are required.</p></div></div>
+              <div class="form-grid"><label class="span-2">Job title *<input name="title" required maxlength="200" value="@Model.Title"
                 placeholder="e.g. Senior Product Designer"></label><label>Department<select name="department">
                 <option selected="@(Model.Department == "Design")">Design</option>
                 <option selected="@(Model.Department == "Engineering")">Engineering</option>
@@ -159,17 +155,42 @@
                 <option selected="@(Model.ExperienceLevel == "Mid-level")">Mid-level</option>
                 <option selected="@(Model.ExperienceLevel == "Entry-level")">Entry-level</option>
                 <option selected="@(Model.ExperienceLevel == "Senior")">Senior</option>
-              </select></label><label class="span-2">Job description *<textarea name="description" required rows="7" maxlength="12000"
+              </select></label></div>
+              <div class="form-grid job-editor-writing-row"><label >Job description *<textarea name="description" required rows="7" maxlength="12000"
                 placeholder="Describe the role, team, and impact…">@Model.Description</textarea></label><label
-              class="span-2">Requirements<textarea name="requirements" rows="5" maxlength="12000"
-                placeholder="Skills, experience, and qualifications…">@Model.Requirements</textarea></label><label>Application
+              >Requirements<textarea name="requirements" rows="5" maxlength="12000"
+                placeholder="Skills, experience, and qualifications…">@Model.Requirements</textarea></label></div>
+            </section>
+            <section class="panel form-panel job-editor-card job-editor-summary" aria-labelledby="job-summary-title">
+              <p class="job-editor-eyebrow">JOB SUMMARY</p>
+              <h2 id="job-summary-title">Role at a glance</h2>
+              <p class="muted job-summary-title" data-job-summary-title data-empty-label="Add a title to name this draft.">@(string.IsNullOrWhiteSpace(Model.Title) ? "Add a title to name this draft." : Model.Title)</p>
+              <div class="job-summary-tags">
+                <span class="badge">@(Model.StatusLabel ?? "Draft")</span>
+                <span class="badge" data-job-summary-field="employmentType" hidden></span>
+                <span class="badge" data-job-summary-field="workplace" hidden></span>
+              </div>
+              <div class="job-editor-checks">
+                <h3>Before publishing</h3>
+                <ul>
+                  <li data-job-check="title">Job title <span data-job-check-status class="small muted">Required</span></li>
+                  <li data-job-check="description">Job description <span data-job-check-status class="small muted">Required</span></li>
+                </ul>
+              </div>
+              <div class="form-grid job-editor-meta-fields"><label>Application
               deadline<input name="deadline" type="date" value="@(Model.Deadline?.ToString("yyyy-MM-dd"))"></label><label>Hiring manager<input name="hiringManager" maxlength="100"
                 value="@Model.HiringManager"></label></div>
-          <div class="form-actions"><a class="btn btnOutline" href="manage-jobs.html">Cancel</a><span
+            </section>
+          </div>
+          <div class="form-actions job-editor-actions"><a class="btn btnOutline" href="@Url.Action("ManageJobs", "Employer")">Cancel</a><span
               class="form-actions-spacer"></span><button class="btn btnOutline" type="submit" name="draft" value="yes">Save
               draft</button><button class="btn btnAccent" type="submit">Publish job</button></div>
         </form>
-        <div class="panel form-panel ai-result" data-ai-result aria-live="polite"></div>
+        <section class="panel form-panel ai-result" id="job-ai-result" data-job-ai-result hidden aria-labelledby="job-ai-title">
+          <h2 id="job-ai-title">Improve your job draft</h2>
+          <p data-job-ai-status role="status" aria-live="polite"></p>
+          <div data-job-ai-preview class="job-ai-preview"></div>
+        </section>
       </main>
     </div>
   </div>
@@ -270,8 +291,9 @@
   @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
   <script src="../js/employer.js"></script>
-  <script src="../js/navigation.js"></script>
-  <script src="../js/employer-ai.js"></script>
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
+  <script src="~/js/employer-job-ai.js" asp-append-version="true"></script>
+  <script src="../js/employer-job-summary.js?v=1"></script>
 </body>
 
 </html>

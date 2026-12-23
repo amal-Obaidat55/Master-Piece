@@ -3,7 +3,7 @@ namespace SpeakUp.Models;
 public sealed record TrainingPlanSummary(int? InterviewId, string? Title, DateTime? Date, decimal? Score,
     bool HasReport, int Tasks, int Completed, int InProgress)
 {
-    public string Link => InterviewId is int id ? $"ai-training-plan.html?interview={id}" : "ai-training-plan.html?scope=independent";
+    public string Link => InterviewId is int id ? $"/JobSeeker/AiTrainingPlan?interview={id}" : "/JobSeeker/AiTrainingPlan?scope=independent";
     public int CompletionPercent => PercentComplete(Completed, Tasks);
     public static int PercentComplete(int completed, int total)
     {

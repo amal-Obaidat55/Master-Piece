@@ -2,8 +2,8 @@ const cvDeleteDialog = $('#cv-delete-dialog');
 const cvDeleteForm = $('form', cvDeleteDialog);
 const cvDeleteEntry = $('[data-delete-value]', cvDeleteDialog);
 const cvDeleteActions = new Map([
-  ['resume', { path: 'delete-cv', title: 'Delete this CV?', confirm: 'Delete CV', note: 'Your reports stay in CV history. Upload a CV to analyze it again or create a new Word draft.' }],
-  ['analysis', { path: 'delete-cv-analysis', title: 'Delete this analysis?', confirm: 'Delete analysis', note: 'This removes the report from CV history.' }]
+  ['resume', { path: '/JobSeeker/DeleteCv', title: 'Delete this CV?', confirm: 'Delete CV', note: 'Your reports stay in CV history. Upload a CV to analyze it again or create a new Word draft.' }],
+  ['analysis', { path: '/JobSeeker/DeleteCvAnalysis', title: 'Delete this analysis?', confirm: 'Delete analysis', note: 'This removes the report from CV history.' }]
 ]);
 
 $$('[data-delete-kind]').forEach(button => {

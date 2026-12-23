@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=../Employer/candidate-profile.html">
+  <meta http-equiv="refresh" content="0; url=/Employer/CandidateProfile">
   <title>Candidate profile — SpeakUp</title>
-  <script>location.replace('../Employer/candidate-profile.html' + location.search + location.hash);</script>
+  <script>location.replace('/Employer/CandidateProfile' + location.search + location.hash);</script>
 </head>
-<body><p>Opening candidate profile… <a href="../Employer/candidate-profile.html">Continue</a></p></body>
+<body><p>Opening candidate profile… <a href="@Url.Action("CandidateProfile", "Employer")">Continue</a></p></body>
 </html>

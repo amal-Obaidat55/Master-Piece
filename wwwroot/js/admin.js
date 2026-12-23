@@ -7,9 +7,10 @@ function showAdminRoute() {
   const view = adminViews.find(item => item.dataset.view === section) || adminViews[0];
   const name = view.dataset.view;
   adminViews.forEach(item => item.hidden = item !== view);
-  const path = location.pathname.split('/').pop();
-  let active = adminLinks.find(link => link.getAttribute('href') === 'admin.html#' + name);
-  if (!active) active = adminLinks.find(link => link.getAttribute('href') === path);
+  const path = location.pathname.replace(/\/$/, '').toLowerCase();
+  let active = adminLinks.find(link => link.dataset.adminSection === name);
+  if (!active) active = adminLinks.find(link => link.getAttribute('href') === '/Admin/Dashboard#' + name);
+  if (!active) active = adminLinks.find(link => link.pathname.toLowerCase() === path && !link.hash);
   adminLinks.forEach(link => {
     link.classList.toggle('is-active', link === active);
     if (link === active) link.setAttribute('aria-current','page');
@@ -104,7 +105,7 @@ if (accessForm) {
     cards.forEach(card => {
       const path = card.dataset.workspacePath.toLowerCase();
       const toggle = $('input[type="checkbox"]',card);
-      const sharedEntry = path === '/job seeker/auth.html' || path === '/job seeker/index.html';
+      const sharedEntry = path === '/account/login' || path === '/home/index';
       toggle.checked = sharedEntry || !disabled.has(path);
       toggle.disabled = sharedEntry;
       if (sharedEntry) toggle.closest('label').title = 'This shared entry page stays available.';
@@ -127,6 +128,8 @@ if (accessForm) {
     const pill = $('.panel__head .pill',grid.closest('.panel'));
     if (pill) pill.textContent = enabled + ' pages enabled';
   });
+  const roleCount = $('.role-toolbar .muted');
+  if (roleCount) roleCount.textContent = `3 workspaces · ${$$('.role-page-card').length} pages`;
   modal.addEventListener('click',event => {
     if (event.target.closest('[data-disable-cancel]') || event.target === modal) {
       dismiss();

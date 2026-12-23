@@ -2,6 +2,7 @@
 @{
   Layout = "_CandidateWorkspaceLayout";
   ViewData["Title"] = "CV analyzer";
+  ViewData["CvWorkspaceDesign"] = true;
   var result = Model.Selected;
   var standaloneReview = result is { Score: null } && (result.Review is { Requirements.Length: 0 } || string.IsNullOrWhiteSpace(result.Description));
   var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
@@ -19,12 +20,12 @@
     <h1 class="h1">CV analyzer</h1>
     <p class="lead">Review your CV and compare it with a job description if you have one.</p>
   </div>
-  <a class="btn btnOutline cv-page-action" href="cv-history.html"><svg class="icon" aria-hidden="true">
+  <a class="btn btnOutline cv-page-action" href="@Url.Action("CvHistory", "JobSeeker")"><svg class="icon" aria-hidden="true">
     <use href="#i-clock" />
   </svg> CV history</a>
 </div>
 
-<form class="cv-inputs" id="cv-form" method="post" action="/Job%20seeker/analyze-cv" enctype="multipart/form-data" hidden="@(result is not null)" novalidate>@Html.AntiForgeryToken()<input type="hidden" name="targetJob" value="@Model.JobId">
+<form class="cv-inputs" id="cv-form" method="post" action="@Url.Action("AnalyzeCv", "JobSeeker")" enctype="multipart/form-data" hidden="@(result is not null)" novalidate>@Html.AntiForgeryToken()<input type="hidden" name="targetJob" value="@Model.JobId">
   @if (targetApplication is not null) { <input type="hidden" name="application" value="@targetApplication.Id"> }
   <section class="panel" aria-labelledby="t-cvsel">
     <div class="panel__head">
@@ -91,10 +92,10 @@
             class="small faint tnum" id="jd-count"></span></div>
         <textarea class="textarea" id="jobDescription" name="jobDescription" rows="9" maxlength="@policy.DescriptionLimit"
           placeholder="Paste a job posting to get a match score.">@Model.Description</textarea>
-        @await Html.PartialAsync("_EmployerResearch", new EmployerResearchRequest { CompanyName = targetApplication is null ? Model.Selected?.Review?.EmployerResearch?.CompanyName : targetApplication.Company[..Math.Min(160, targetApplication.Company.Length)], JobPostingUrl = targetApplication?.PostingUrl, JobTitle = Model.Title, Purpose = "cv" })
+        @await Html.PartialAsync("_EmployerResearch", new EmployerResearchRequest { CompanyName = targetApplication is null ? Model.Selected?.Review?.EmployerResearch?.CompanyName ?? Model.Selected?.Review?.CompanyName : targetApplication.Company[..Math.Min(160, targetApplication.Company.Length)], CompanyWebsite = Model.Selected?.Review?.CompanyWebsite, JobPostingUrl = targetApplication?.PostingUrl ?? Model.Selected?.Review?.JobPostingUrl, JobTitle = Model.Title, Purpose = "cv" })
       </div>
       <div class="row between">
-        <button class="btn btnGhost btn--sm" type="submit" formaction="/Job%20seeker/save-description" id="btn-save-description">Save this
+        <button class="btn btnGhost btn--sm" type="submit" formaction="@Url.Action("SaveDescription", "JobSeeker")" id="btn-save-description">Save this
           description</button>
         <p class="small muted">SpeakUp checks the CV against the posting locally. Ollama can help polish the wording.</p>
         <button class="btn btnAccent lagreBtn" type="submit" id="btn-analyze"><svg class="icon"
@@ -142,7 +143,7 @@ int TabIndex(string key) => firstTab == key ? 0 : -1;
           aria-hidden="true">
           <use href="#i-refresh" />
         </svg> Analyze again</button>
-      <a class="btn btn--primary btn--sm" href="interview-setup.html?analysis=@result.Id"><svg class="icon" aria-hidden="true">
+      <a class="btn btn--primary btn--sm" href="@Url.Action("InterviewSetup", "JobSeeker")?analysis=@result.Id"><svg class="icon" aria-hidden="true">
           <use href="#i-mic" />
         </svg> @(string.IsNullOrWhiteSpace(result.Description) ? T("Start interview with this CV", "ابدأ مقابلة باستخدام هذه السيرة") : T("Start interview with this CV, job and company", "ابدأ مقابلة بالسيرة والوصف والشركة"))</a>
     </div>
@@ -378,6 +379,9 @@ int TabIndex(string key) => firstTab == key ? 0 : -1;
   </div>
   }
   <div id="pane-opt" role="tabpanel" aria-labelledby="tab-opt" class="pane-tab" tabindex="0" hidden="@(firstTab != "opt")">
+    <div class="cv-opt-research-link">
+      <a class="link" href="#cv-opt-research-title">@T("Interview questions & topics", "أسئلة المقابلة ومواضيع التحضير") <span aria-hidden="true">↓</span></a>
+    </div>
     <div id="opt-start" class="panel">
       <div class="panel__body">
         <div class="empty">
@@ -401,7 +405,7 @@ int TabIndex(string key) => firstTab == key ? 0 : -1;
     {
     <div id="opt-result" hidden>
       <div class="opt-grid">
-        <form class="panel" id="opt-export" action="/Job%20seeker/optimized-cv" data-match-url="/Job%20seeker/optimized-cv-match" method="post" data-no-loading>
+        <form class="panel" id="opt-export" action="@Url.Action("DownloadOptimizedCv", "JobSeeker")" data-match-url="@Url.Action("RecheckOptimizedCv", "JobSeeker")" method="post" data-no-loading>
           @Html.AntiForgeryToken()
           <input type="hidden" name="analysis" value="@result.Id" />
           <div class="panel__head">
@@ -467,6 +471,7 @@ int TabIndex(string key) => firstTab == key ? 0 : -1;
       </div>
     </div>
     }
+    @await Html.PartialAsync("_CvInterviewPreparation", employerBrief)
   </div>
 </section>
 
@@ -475,4 +480,5 @@ int TabIndex(string key) => firstTab == key ? 0 : -1;
 @section Scripts {
   <script src="../js/employer-research.js" asp-append-version="true"></script>
   <script src="../js/cv.js" asp-append-version="true"></script>
+  <script src="~/js/cv-workspace.js" asp-append-version="true"></script>
 }

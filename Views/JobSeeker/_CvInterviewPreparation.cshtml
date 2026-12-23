@@ -1,0 +1,34 @@
+@model EmployerResearch?
+@{
+    var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
+    string T(string en,string ar) => arabic ? ar : en;
+}
+<section class="panel cv-opt-research" aria-labelledby="cv-opt-research-title" lang="@(arabic ? "ar" : "en")" dir="@(arabic ? "rtl" : "ltr")" translate="no">
+    <div class="panel__head cv-opt-research__head">
+        <div>
+            <h3 class="panel__title" id="cv-opt-research-title">@T("Company interview preparation", "التحضير لمقابلة الشركة")</h3>
+            <p class="small muted">@(string.IsNullOrWhiteSpace(Model?.CompanyName)
+                ? T("Find interview topics and questions for the company you are applying to.", "اطّلع على مواضيع وأسئلة مقابلات الشركة التي تتقدم إليها.")
+                : T($"Interview topics, candidate experiences and practice questions for {Model.CompanyName}.", $"مواضيع المقابلة وتجارب المتقدمين والأسئلة التدريبية لشركة {Model.CompanyName}."))</p>
+        </div>
+        <div class="cv-opt-research__actions">
+            @if (Model is not null)
+            {
+                <button class="btn btnOutline btn--sm" type="button" data-cv-company-tab aria-controls="pane-company">@T("Full company research", "بحث الشركة الكامل")</button>
+            }
+            <button class="btn btnOutline btn--sm" type="button" data-cv-research-action>@(Model is null ? T("Research a company", "ابحث عن الشركة") : T("Update research", "تحديث البحث"))</button>
+        </div>
+    </div>
+    <div class="panel__body">
+        @if (Model is not null)
+        {
+            @await Html.PartialAsync("_ResearchQuestions", Model)
+            @if (!string.IsNullOrWhiteSpace(Model.Limitations))
+            { <p class="company-interview__hint" dir="auto">@Model.Limitations</p> }
+        }
+        else
+        {
+            <p class="muted">@T("Add the company name and job title in the analysis form, then run company research to see relevant topics, sourced questions and Google and LinkedIn search links here.", "أضف اسم الشركة والمسمى الوظيفي في نموذج التحليل، ثم شغّل بحث الشركة لعرض المواضيع والأسئلة مع مصادرها وروابط البحث على Google وLinkedIn هنا.")</p>
+        }
+    </div>
+</section>

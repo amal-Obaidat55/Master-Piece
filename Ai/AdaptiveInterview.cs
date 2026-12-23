@@ -10,59 +10,171 @@ public sealed partial class PracticeAi
     public async Task<PracticeQuestion?> GuideNextQuestion(PracticeRoom room, int index, string answer, string? cv,
         CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         var current = room.Questions[index];
         var next = room.Questions[index + 1];
-        var sample = Limit(Whitespace().Replace(CoachUrl().Replace(RemoveContactDetails(answer), ""), " ").Trim(), 1_800);
-        if (sample.Length < 8) return null;
         var setup = room.Settings;
         var arabic = UiLanguage.IsArabic(setup.LanguageId);
+        var sample = Limit(Whitespace().Replace(CoachUrl().Replace(RemoveContactDetails(answer), ""), " ").Trim(), 1_800);
+        var uncertainty = FollowUpUncertainty().IsMatch(sample) || ExplicitUncertainty().IsMatch(sample);
         var sources = ResumeSources(setup, cv);
-        var hasUncertainty = ExplicitUncertainty().IsMatch(sample);
-        var instructions = DocumentRule + (arabic ? """
-            أنت محاور مقابلات. اكتب سؤال متابعة واحداً وتلميحه بالعربية الفصحى الواضحة والطبيعية، بناءً على السؤال السابق وإجابة المرشح الفعلية. تجنّب العامية مثل شو وليش واحكيلي وبتقدر، حتى لو أجاب المرشح بالعامية.
-            إذا ذكر المرشح تجربة أو قراراً أو تحدياً أو نتيجة، اسأله عن تفصيل جديد محدد فيها. وإذا قال إنه لا يعرف أو كانت إجابته خارج الموضوع، بسّط السؤال التالي واطلب خطوة واحدة أو مثالاً صغيراً.
-            حافظ على موضوع السؤال المخطط ومستوى المرشح وصعوبة الجلسة؛ لا ترفع المستوى ولا تغيّر نوع المقابلة بسبب إجابة واحدة. نوع HR يقتصر على السلوك والدافع والتواصل والعمل مع الآخرين، والتقني يقتصر على أسئلة تقنية، والخاص بالوظيفة يلتزم بمتطلبات الوظيفة. العام يختار زاوية مناسبة ولا يكرر السؤال السابق.
-            استخدم السيرة والوصف وإعلان LinkedIn المتاح عند صلتها بالإجابة. لا تنقل جملة طويلة من السيرة حرفياً، ولا تضع اقتباساً إنجليزياً داخل سؤال عربي؛ اذكر اسم المشروع أو الأداة فقط عند الحاجة، واتركه بلغته الأصلية. إذا كان التفريغ غير واضح، لا تستنتج تفاصيل واسأل سؤال توضيح بسيطاً ضمن نفس المستوى.
-            اكتب تلميحاً قصيراً بالعربية، وcategory من الفئات المحددة. resumeRef رقم موضوع من القائمة أو 0 عند عدم استخدام موضوع منها.
-            """ : """
-            You are an interview coach. Write exactly one follow-up question, directly in the selected language, based on the previous question and the candidate's actual answer.
-            If the candidate described an experience, decision, challenge, or outcome, ask for one new and specific detail. If they explicitly do not know or their answer is off topic, simplify the next question and ask for one small step or example.
-            Follow the selected interview type, candidate level, and difficulty. HR is limited to behavior, motivation, communication, and teamwork; technical is limited to technical questions; job-specific must follow the role requirements. General chooses a relevant angle and avoids repeating the previous question.
-            Use relevant CV, job description, and accessible LinkedIn posting context. Do not invent details. Preserve tool and project names exactly. Write directly in the selected language without translation.
-            Include a short hint in the selected language and a category from the allowed list. resumeRef is a topic ID from the list or 0 if none is used.
-            """) + "\n" + QuestionTypeGuidance(setup.TypeId, arabic) + "\n" +
-            QuestionLevelGuidance(setup.LevelId, setup.DifficultyId, arabic) + "\n" + InterviewQuestionLogic.Guidance;
+        var answered = room.Questions.Take(index + 1).ToArray();
+        var covered = answered.Select(item => item.ResumeAnchor ?? CvEvidence.NamedTechnology(item.Text))
+            .OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var reserved = room.Questions.Where((_, i) => i != index + 1).Select(item => item.Text)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var currentTopic = current.ResumeAnchor ?? CvEvidence.NamedTechnology(current.Text);
+        var topicRun = currentTopic is null ? 0 : answered.Reverse().TakeWhile(item =>
+            string.Equals(item.ResumeAnchor ?? CvEvidence.NamedTechnology(item.Text), currentTopic, StringComparison.OrdinalIgnoreCase)).Count();
+        var available = ResumeQuestionPlan(setup, sources).Where(item => !reserved.Contains(item.Text)).ToArray();
+        var planned = next.ResumeAnchor is { } plannedTopic && covered.Contains(plannedTopic)
+            ? available.FirstOrDefault(item => item.ResumeAnchor is { } topic && !covered.Contains(topic)) ?? next
+            : next;
+        var canStay = currentTopic is null || topicRun < 2 ||
+            string.Equals(currentTopic, planned.ResumeAnchor, StringComparison.OrdinalIgnoreCase) &&
+            !sources.Any(topic => !covered.Contains(topic));
+
+        PracticeQuestion? Select(PracticeQuestion question, string outcome)
+        {
+            logger?.LogDebug("Interview next-question outcome: {Outcome}", outcome);
+            return string.Equals(question.Text, next.Text, StringComparison.OrdinalIgnoreCase) ? null :
+                next with { BankId = question.BankId, Text = question.Text, Hint = question.Hint,
+                    ResumeAnchor = question.ResumeAnchor, Adapted = true };
+        }
+
+        if (uncertainty && currentTopic is not null && canStay)
+        {
+            var tool = CvEvidence.NamedTechnology(currentTopic);
+            var safeTopic = tool ?? currentTopic;
+            var simpler = arabic
+                ? setup.TypeId == "behavioral" ? $"ما الخطوة التي اتخذتها في تجربة «{safeTopic}»؟" :
+                    $"ما الفكرة الأساسية التي تعرفها عن «{safeTopic}»؟ اذكر مثالًا بسيطًا."
+                : setup.TypeId == "behavioral" ? $"What is one action you took in the experience \"{safeTopic}\"?" :
+                    $"What is one basic idea you know about \"{safeTopic}\"? Give a small example.";
+            if (!reserved.Contains(simpler) && MatchesInterviewLanguage(setup.LanguageId, simpler) &&
+                (!arabic || ArabicInterviewText.IsFormal(simpler)))
+                return Select(next with { BankId = null, Text = simpler,
+                    Hint = arabic ? "ابدأ بخطوة واحدة يمكنك شرحها." : "Start with one step you can explain.",
+                    ResumeAnchor = current.ResumeAnchor }, "simplify");
+        }
+        if (!uncertainty && sample.Length < 8) return Select(planned, "short_answer");
+
+        PracticeQuestion? Fallback()
+        {
+            // Stay on the same skill once if a distinct, language-appropriate question is available.
+            var sameTopic = canStay && currentTopic is not null && !uncertainty ? available.FirstOrDefault(item =>
+                string.Equals(item.ResumeAnchor, currentTopic, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(item.Text, next.Text, StringComparison.OrdinalIgnoreCase) &&
+                MatchesInterviewLanguage(setup.LanguageId, item.Text) &&
+                (!arabic || ArabicInterviewText.IsFormal(item.Text))) : null;
+            if (sameTopic is not null) return Select(sameTopic, "fallback_same_topic");
+            var term = canStay && !uncertainty && setup.TypeId is ("technical" or "job_specific") ?
+                AnswerTechnologies(sample).FirstOrDefault() : null;
+            if (term is not null)
+            {
+                var probe = arabic ? $"كيف تتحقق من عمل {term} كما تتوقع؟ اذكر فحصًا واحدًا." :
+                    $"How would you verify that {term} is working as expected? Describe one check.";
+                if (!reserved.Contains(probe) && MatchesInterviewLanguage(setup.LanguageId, probe) &&
+                    (!arabic || ArabicInterviewText.IsFormal(probe)))
+                    return Select(next with { BankId = null, Text = probe, Hint = null,
+                        ResumeAnchor = current.ResumeAnchor }, "fallback_answer_topic");
+            }
+            return Select(planned, "fallback_planned");
+        }
+
+        var instructions = DocumentRule + """
+            Return exactly one next interview question. Choose intent clarify, deepen or move.
+            For clarify, request one concrete missing detail; if the candidate is unsure, ask for one easy step.
+            For deepen, ask a specific question about a decision, mechanism, trade-off, or result in the actual answer.
+            For both, answerEvidence must be a short exact quotation from answer, not previousQuestion or a CV entry,
+            and the question must actually build on that quotation. If the excerpt names a technical term, repeat that exact term
+            in the new question. Do not silently rename a tool or omit the term. If the answer is off topic or has no useful evidence, choose move.
+            Choose move after a topic has been explored enough, or when canStay is false; use plannedQuestion or a different
+            uncovered resume topic. For move, return an empty answerEvidence.
+            Keep to the selected interview type, level and difficulty. A role requirement is not an achievement.
+            If the CV lists only a tool or the tool appears only in the job description, ask knowledge or a hypothetical
+            scenario; do not presume the candidate used it in a project. Do not reveal or grade the answer.
+            Set resumeRef to the actual referenced CV topic ID, or 0 if none. Return one short non-revealing hint.
+            Write directly in the selected language. For Arabic use Modern Standard Arabic for both question and hint,
+            keep English tool names unchanged, and treat colloquial Arabic answers as valid evidence.
+            """ + "\n" + QuestionTypeGuidance(setup.TypeId, arabic) + "\n" +
+            QuestionLevelGuidance(setup.LevelId, setup.DifficultyId, arabic) + "\n" + InterviewQuestionLogic.Guidance +
+            "\n" + InterviewQuestionLogic.InterviewerStyle;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(28));
         try
         {
-            var generated = await ollama.Generate<QuestionSet>(QuestionSchema, instructions, new
+            var generated = await ollama.Generate<AdaptiveQuestion>(AdaptiveQuestionSchema, instructions, new
             {
                 role = RemoveContactDetails(setup.JobTitle), type = setup.TypeId,
                 seniority = ExperienceLevel(setup.LevelId), difficulty = DifficultyLevel(setup.DifficultyId),
                 language = InterviewLanguage(setup.LanguageId), focus = RemoveContactDetails(setup.Focus),
                 jobDescription = RemoveContactDetails(setup.JobDescription), employerResearch = setup.EmployerResearch?.InterviewContext,
-                resumeTopics = sources.Select((topic, sourceIndex) => new { id = sourceIndex + 1, topic }),
-                previousQuestion = current.Text, plannedQuestion = next.Text,
-                answer = sample, needsSimplification = hasUncertainty,
-                recentQuestions = room.Questions.Take(index + 1).Select(item => item.Text).TakeLast(4)
-            }, timeout.Token, outputBudget: 420, timeoutSeconds: 25, preferredModel: ollama.InterviewModel);
-            var candidate = generated?.Output.Questions?.FirstOrDefault();
+                resumeTopics = sources.Select((topic, sourceIndex) => new { id = sourceIndex + 1, topic, covered = covered.Contains(topic) }),
+                previousQuestion = current.Text, plannedQuestion = planned.Text,
+                answer = sample, needsSimplification = uncertainty, canStay,
+                recentQuestions = answered.Select(item => item.Text).TakeLast(4)
+            }, timeout.Token, outputBudget: 500, timeoutSeconds: 25, preferredModel: ollama.InterviewModel);
+            token.ThrowIfCancellationRequested();
+            var candidate = generated?.Output;
             var text = candidate?.Text?.Trim();
             var hint = candidate?.Hint?.Trim();
+            var intent = candidate?.Intent;
+            var moving = intent == "move";
             if (!ValidText(text, 500) || !ValidText(hint, 300) || !MatchesInterviewLanguage(setup.LanguageId, text!, hint!) ||
                 arabic && (!ArabicInterviewText.IsFormal(text) || !ArabicInterviewText.IsFormal(hint)) ||
-                !IsQuestionCategoryAllowed(setup.TypeId, candidate!.Category) ||
-                room.Questions.Take(index + 1).Any(item => item.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return null;
-            var anchor = candidate.ResumeRef >= 1 && candidate.ResumeRef <= sources.Length ? sources[candidate.ResumeRef - 1] : null;
-            if (!InterviewQuestionLogic.Coherent(text!, anchor)) return null;
-            return next with { BankId = null, Text = text!, Hint = hint, ResumeAnchor = anchor, Adapted = true };
+                !IsQuestionCategoryAllowed(setup.TypeId, candidate!.Category) || !InterviewQuestionLogic.CandidateHint(hint) || reserved.Contains(text!) ||
+                candidate.ResumeRef < 0 || candidate.ResumeRef > sources.Length ||
+                (moving ? !string.IsNullOrWhiteSpace(candidate.AnswerEvidence) :
+                    !canStay || intent is not ("clarify" or "deepen") || uncertainty && intent != "clarify" ||
+                    !GroundedInAnswer(sample, candidate.AnswerEvidence, text!) ||
+                    string.Equals(text, next.Text, StringComparison.OrdinalIgnoreCase))) return Fallback();
+
+            var anchor = candidate.ResumeRef > 0 ? sources[candidate.ResumeRef - 1] : null;
+            if (anchor is not null && !RefersToAnchor(text!, anchor) ||
+                moving && anchor is null && planned.ResumeAnchor is { } target && !RefersToAnchor(text!, target) ||
+                moving && anchor is not null && covered.Contains(anchor) && sources.Any(topic => !covered.Contains(topic)) ||
+                !InterviewQuestionLogic.Coherent(text!, anchor ?? (moving ? planned.ResumeAnchor : currentTopic)) ||
+                !InterviewQuestionLogic.Natural(text!, anchor ?? (moving ? planned.ResumeAnchor : current.ResumeAnchor),
+                    moving ? null : candidate.AnswerEvidence))
+                return Fallback();
+            if (moving && string.Equals(text, planned.Text, StringComparison.OrdinalIgnoreCase))
+                return Select(planned, "move");
+            return Select(next with { BankId = null, Text = text!, Hint = hint,
+                ResumeAnchor = anchor ?? (moving ? planned.ResumeAnchor : current.ResumeAnchor) }, intent!);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            return null;
+            return Fallback();
         }
     }
+
+    private static bool GroundedInAnswer(string sample, string? evidence, string question)
+    {
+        var excerpt = VerifiedQuote(sample, evidence);
+        if (excerpt is null || excerpt.Trim().Length < 3) return false;
+        var tools = AnswerTechnologies(excerpt).ToArray();
+        return tools.Length == 0 || tools.Any(tool => EmployerText.MentionsSkill(question, tool));
+    }
+
+    private static IEnumerable<string> AnswerTechnologies(string text)
+    {
+        string[] stateTerms = ["Signals", "BehaviorSubject", "Observable", "computed", "NgRx"];
+        return CvEvidence.NamedTechnologies(text)
+            .Concat(stateTerms.Where(term => EmployerText.MentionsSkill(text, term))).Distinct(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private sealed record AdaptiveQuestion(string Text, string Hint, int ResumeRef, string Category, string Intent, string AnswerEvidence);
+
+    private static readonly JsonElement AdaptiveQuestionSchema = JsonSerializer.Deserialize<JsonElement>("""
+        {"type":"object","additionalProperties":false,"required":["text","hint","resumeRef","category","intent","answerEvidence"],
+          "properties":{"text":{"type":"string"},"hint":{"type":"string"},"resumeRef":{"type":"integer"},
+            "category":{"type":"string","enum":["hr","technical","job_specific"]},
+            "intent":{"type":"string","enum":["clarify","deepen","move"]},"answerEvidence":{"type":"string"}}}
+        """);
+
+    [GeneratedRegex(@"^(?:ما بعرف|مش عارف(?:ة)?|ما أدري|لا أعرف|لا أعلم|مش متأكد(?:ة)?)[\s.!؟?]*$", RegexOptions.IgnoreCase)]
+    private static partial Regex FollowUpUncertainty();
 
     internal static IReadOnlyList<PracticeQuestion> ResumeQuestionPlan(PracticeSetup setup, string? cv) =>
         ResumeQuestionPlan(setup, ResumeSources(setup, cv));
@@ -79,13 +191,17 @@ public sealed partial class PracticeAi
         if (wording is null || !ValidText(wording.Text, 650) || !ArabicInterviewText.IsFormal(wording.Text) ||
             !string.IsNullOrEmpty(wording.Hint) && (!ValidText(wording.Hint, 350) || !ArabicInterviewText.IsFormal(wording.Hint)) ||
             !CvEvidence.NamedTechnologies(original.Text).All(name => wording.Text.Contains(name, StringComparison.OrdinalIgnoreCase)) ||
-            !InterviewQuestionLogic.Coherent(wording.Text, original.ResumeAnchor)) return null;
+            !InterviewQuestionLogic.Coherent(wording.Text, original.ResumeAnchor) ||
+            !InterviewQuestionLogic.Natural(wording.Text, original.ResumeAnchor) ||
+            !InterviewQuestionLogic.CandidateHint(wording.Hint)) return null;
         return original with { Text = wording.Text.Trim(), Hint = string.IsNullOrWhiteSpace(wording.Hint) ? null : wording.Hint.Trim(), BankId = null };
     }
     private sealed record QuestionWording(string Text, string Hint);
 
     private static IReadOnlyList<PracticeQuestion> ResumeQuestionPlan(PracticeSetup setup, string[] sources)
     {
+        // HR fallback questions come from the curated HR bank, not arbitrary CV lines.
+        if (setup.TypeId == "behavioral") return [];
         if (!(UiLanguage.IsArabic(setup.LanguageId) || (setup.LanguageId ?? "en").Split('-', 2)[0].Equals("en", StringComparison.OrdinalIgnoreCase)))
             return [];
         var arabic = UiLanguage.IsArabic(setup.LanguageId);
@@ -161,10 +277,12 @@ public sealed partial class PracticeAi
                     (_, _, true) => "ما الجانب الذي ترغب في تطويره أكثر، وكيف ستتدرّب عليه؟",
                     _ => "What would you like to improve in this area and how would you practice it?"
                 };
-                var text = (type is "technical" or "job_specific" || type == "general" && angle % 2 == 0) && InterviewQuestionLogic.ToolOnly(anchor)
-                    ? InterviewQuestionLogic.ToolQuestion(anchor, angle, setup)
-                    : arabic ? $"ذكرت في سيرتك «{anchor}». {detail}" : $"Your CV mentions “{anchor}”. {detail}";
-                if (!InterviewQuestionLogic.Coherent(text, anchor)) continue;
+                var technical = type is "technical" or "job_specific" || type == "general" && angle % 2 == 0;
+                var technology = technical ? CvEvidence.NamedTechnology(anchor) : null;
+                var text = (technical ? InterviewQuestionLogic.SpecificScenario(anchor, angle, setup) : null) ??
+                    (technology is not null ? InterviewQuestionLogic.ToolQuestion(technology, angle, setup) :
+                        (arabic ? "اختر مشروعًا عملت عليه. " : "Choose a project you worked on. ") + detail);
+                if (!InterviewQuestionLogic.Coherent(text, anchor) || !InterviewQuestionLogic.Natural(text, anchor)) continue;
                 questions.Add(new(0, null, text, null, 120, ResumeAnchor: anchor));
             }
         return questions;
@@ -194,6 +312,7 @@ public sealed partial class PracticeAi
             var terms = CvText.Terms(line.Text).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var relevance = context.Count(terms.Contains);
             var hasAction = CvDraft.CanPolish(line.Text);
+            if (!hasAction && InterviewQuestionLogic.ResumeHeadline(line.Text)) continue;
             var skills = CvEvidence.NamedTechnologies(line.Text).ToArray();
             if (!hasAction && skills.Length > 0)
             {

@@ -488,3 +488,11 @@ html[data-theme="dark"] .saved__row:has(input:checked) {
     max-width: 160px;
   }
 }
+.cv-opt-research { margin-block-start: 24px; }
+.cv-opt-research__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.cv-opt-research__head p { margin-block: 8px 0; line-height: 1.7; }
+.cv-opt-research__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cv-opt-research .company-interview h4 { margin-block: 0 12px; font-size: 18px; }
+.cv-opt-research .company-interview + .company-interview { margin-block-start: 24px; }
+.cv-opt-research-link { display: flex; justify-content: flex-end; margin-block-end: 14px; }
+@media (max-width: 600px) { .cv-opt-research__actions { width: 100%; } .cv-opt-research-link { justify-content: flex-start; } }

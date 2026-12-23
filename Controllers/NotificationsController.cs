@@ -7,14 +7,14 @@ namespace SpeakUp.Controllers;
 [Authorize]
 public class NotificationsController(AdminStore store) : SiteController
 {
-    [HttpPost("/read-notifications")]
+    [HttpPost]
     public IActionResult Read(string? returnUrl)
     {
         store.MarkRead(UserId);
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/");
     }
 
-    [HttpPost("/dismiss-notification")]
+    [HttpPost]
     public IActionResult Dismiss(int notification, string? returnUrl)
     {
         store.DismissNotification(UserId, notification);

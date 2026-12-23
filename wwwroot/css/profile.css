@@ -139,3 +139,12 @@ html[data-theme="dark"] .avatar--xl {
     width: 100%;
   }
 }
+
+
+/* The account card is the single Profile header; other pages keep their headers. */
+body[data-audience="candidate"] #main .who.seeker-page-head {display:block}
+body[data-audience="candidate"] #main .who.seeker-page-head::after {display:none}
+#main .who.seeker-page-head .who__label {text-align:left;margin-block-end:20px}
+#main .who.seeker-page-head .who__in {padding:0}
+#main .who.seeker-page-head .who__in .stack {min-inline-size:0}
+#main .who.seeker-page-head .faint {color:inherit;opacity:.72}

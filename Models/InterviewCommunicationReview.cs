@@ -48,7 +48,7 @@ public sealed record InterviewCommunicationReview(LanguageUseFeedback Language, 
 
         var exercises = new List<TrainingExercise>();
         if (language.Level == "developing" && !arabic)
-            exercises.Add(new("Practice interview language", language.NextStep, 1, "language-en", "Language practice"));
+            exercises.Add(new("Practice interview language", "Improve the grammar, clarity and organisation of your own answer while preserving its meaning. Clarify unclear words before replacing them.", 1, "language-en", "Language practice"));
         if (samples.Length > 0 && needsPacing)
             exercises.Add(new TrainingExercise(arabic ? "التدرّب على وضوح الإلقاء" : "Practice clear delivery",
                 arabic ? "تدرّب على الإلقاء: سجّل دقيقة واشرح فيها فكرة واحدة بوضوح. ضع الوقفات بين الأفكار، ثم قارن التسجيلين."

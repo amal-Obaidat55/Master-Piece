@@ -3,7 +3,7 @@
 @inject JobSeekerStore Seeker
 @if (User.Identity?.IsAuthenticated == true)
 {
-  <form id="session-logout" method="post" action="/logout" hidden
+  <form id="session-logout" method="post" action="@Url.Action("Logout", "Account")" hidden
         data-name="@User.Identity.Name" data-email="@User.FindFirstValue(ClaimTypes.Email)">
     @Html.AntiForgeryToken()
   </form>
@@ -15,7 +15,7 @@
     <template id="workspace-notifications" data-unread="@(notifications.Any(item=>!item.Read) ? "yes" : "no")">
       @if (announcement is not null)
       {
-        <a class="notif__item" href="@(announcement.Link ?? "#")"><span>@announcement.Title</span></a>
+        <a class="notif__item" href="@(LegacyRoutes.SavedLink(announcement.Link) ?? "#")"><span>@announcement.Title</span></a>
       }
       @foreach (var item in notifications)
       {
@@ -30,7 +30,7 @@
         <div class="notif__item"><span>No notifications yet.</span></div>
       }
     </template>
-    <form id="workspace-read-notifications" method="post" action="/read-notifications" hidden>
+    <form id="workspace-read-notifications" method="post" action="@Url.Action("Read", "Notifications")" hidden>
       @Html.AntiForgeryToken()
       <input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}{Context.Request.QueryString}")">
     </form>

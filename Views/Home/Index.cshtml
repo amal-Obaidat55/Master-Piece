@@ -3,7 +3,7 @@
   ViewData["HideInterviewCoach"] = true;
   var workspace = User.Identity?.IsAuthenticated == true
     ? WorkspaceAccess.HomeForRole(User.FindFirstValue(ClaimTypes.Role)) : null;
-  var primaryUrl = workspace ?? Url.Content("~/Job%20seeker/auth.html?mode=signup");
+  var primaryUrl = workspace ?? Url.Action("Login", "Account", new { mode = "signup" });
   var practiceAction = workspace is null ? "Start practicing" : "Go to workspace";
   var siteName = ViewData["SiteName"] as string ?? "SpeakUp";
   var supportEmail = ViewData["SupportEmail"] as string;
@@ -12,6 +12,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@siteName — Practice interviews until they feel easy</title>
@@ -25,7 +26,7 @@
   <link rel="stylesheet" href="/speakup-home-v19/css/power.css">
   <link rel="stylesheet" href="/speakup-home-v19/css/features.css">
   <link rel="stylesheet" href="/speakup-home-v19/css/laptop-process.css">
-  <link rel="stylesheet" href="/speakup-home-v19/css/audience.css">
+  <link rel="stylesheet" asp-append-version="true" href="/speakup-home-v19/css/audience.css">
   <link rel="stylesheet" href="/speakup-home-v19/css/cta-closeup.css">
   <link rel="stylesheet" href="/speakup-home-v19/css/type.css">
   <link rel="stylesheet" href="/speakup-home-v19/css/hero-studio.css">
@@ -44,14 +45,11 @@
 <body data-shell="public" id="top" class="signal-home">
   @if (workspace is not null)
   {
-    <form id="home-logout" action="@Url.Content("~/logout")" method="post" hidden>@Html.AntiForgeryToken()</form>
+    <form id="home-logout" action="@Url.Action("Logout", "Account")" method="post" hidden>@Html.AntiForgeryToken()</form>
   }
   <div class="scrollProgress" aria-hidden="true"><i></i></div>
   <header class="site-header">
-    <div class="container siteHeader"><a class="brand" href="index.html" aria-label="SpeakUp  home"><svg
-          class="brandMark" aria-hidden="true">
-          <use href="#i-logo" />
-        </svg><span class="brandName">SpeakUp</span></a>
+    <div class="container siteHeader"><a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp</span></a>
       <nav class="siteNav hide-sm" aria-label="Main"><a href="#how">How it works</a><a
           href="#features">Features</a><a href="#for">Who it’s for</a><a
           href="#for-employers">Employers</a><a href="#for-experts">Experts</a><a
@@ -70,7 +68,7 @@
         }
         else
         {
-          <a class="btn btnGhost btn--sm hide-sm" href="auth.html">Log in</a>
+          <a class="btn btnGhost btn--sm hide-sm" href="@Url.Action("Login", "Account")">Log in</a>
           <a class="btn btnAccent btn--sm" href="@primaryUrl">Get started</a>
         }
         <button class="iconBtn" type="button" data-action="mobileMenu" aria-label="Open menu"
@@ -86,7 +84,7 @@
         @if (workspace is not null)
         { <button class="link home-logout-link" form="home-logout" type="submit">Log out</button> }
         else
-        { <a href="auth.html">Log in</a> }
+        { <a href="@Url.Action("Login", "Account")">Log in</a> }
       </nav>
     </div>
   </header>
@@ -311,8 +309,8 @@
 
     </div>
 
-    <section class="sf-audience" id="for" aria-labelledby="sf-title">
-    <div class="sf-wrap">
+    <section class="sf-audience role-motion" id="for" data-actor-assets="@Url.Content("~/speakup-home-v19/images/audience-roles/")" aria-labelledby="sf-title">
+    <div class="sf-wrap role-layout">
      <div class="sf-heading"><span>WHO IT’S FOR</span><h2 id="sf-title">One platform.<br><em>Three ways to use it.</em></h2></div>
      <div class="sf-stage">
       <div class="sf-roles" role="tablist" data-manual aria-label="Choose your role">
@@ -340,7 +338,6 @@
          </div>
         </div>
         <ul class="sf-facets" aria-label="What you can do"><li><span aria-hidden="true">J</span><div><strong>Job listings</strong><small>Publish an open role</small></div></li><li><span aria-hidden="true">A</span><div><strong>Applications</strong><small>Review candidates</small></div></li><li><span aria-hidden="true">P</span><div><strong>Hiring pipeline</strong><small>Track each stage</small></div></li></ul>
-        <a class="btn btnAccent sf-action" href="/Employer/employer-dashboard.html">Explore employer workspace <span aria-hidden="true">&rarr;</span></a>
        </div>
        <div class="sf-panel" id="sf-coaching" role="tabpanel" aria-labelledby="for-experts" tabindex="0" hidden>
         <div class="sf-window">
@@ -351,10 +348,18 @@
          </div>
         </div>
         <ul class="sf-facets" aria-label="What you can do"><li><span aria-hidden="true">E</span><div><strong>Expert profile</strong><small>Showcase experience</small></div></li><li><span aria-hidden="true">A</span><div><strong>Availability</strong><small>Set bookable times</small></div></li><li><span aria-hidden="true">S</span><div><strong>Coaching sessions</strong><small>Manage upcoming bookings</small></div></li></ul>
-        <a class="btn btnAccent sf-action" href="/Expert/expert-dashboard.html">Explore expert workspace <span aria-hidden="true">&rarr;</span></a>
        </div>
       </div>
      </div>
+     <figure class="role-actor" data-role="candidate" aria-hidden="true">
+       <div class="role-light"></div><div class="role-shadow"></div>
+       <div class="role-track">
+         <img class="actor-main" src="@Url.Content("~/speakup-home-v19/images/audience-roles/candidate-front.webp")" alt="" width="420" height="570">
+         <canvas class="actor-body" width="420" height="570" aria-hidden="true"></canvas>
+         <img class="actor-next" alt="" width="420" height="570">
+       </div>
+       <figcaption><span class="actor-index">01</span><span class="actor-label">Job seeker</span></figcaption>
+     </figure>
     </div>
     </section>
 
@@ -400,10 +405,7 @@
   <footer class="site-footer">
     <div class="container">
       <div class="site-footer__top">
-        <div class="site-footer__about"><a class="brand" href="index.html" aria-label="SpeakUp  home"><svg
-              class="brandMark" aria-hidden="true">
-              <use href="#i-logo" />
-            </svg><span class="brandName">@siteName</span></a>
+        <div class="site-footer__about"><a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">@siteName</span></a>
           <p>Practice interviews, fix your CV for the job you want, and learn from a scorecard after every session.</p>
           @if (!string.IsNullOrWhiteSpace(supportEmail))
           { <a class="link" href="mailto:@supportEmail">Contact support</a> }
@@ -415,8 +417,8 @@
               href="#for-experts">For experts</a>
           </div>
           <div>
-            <h4>Practice</h4><a href="interview-setup.html">Interview setup</a><a href="cv-analyzer.html">CV
-              analyzer</a><a href="history.html">History</a>
+            <h4>Practice</h4><a href="@Url.Action("InterviewSetup", "JobSeeker")">Interview setup</a><a href="@Url.Action("CvAnalyzer", "JobSeeker")">CV
+              analyzer</a><a href="@Url.Action("History", "JobSeeker")">History</a>
           </div>
           <div>
             <h4>Account</h4>
@@ -427,8 +429,8 @@
             }
             else
             {
-              <a href="auth.html">Log in</a><a href="@primaryUrl">Create account</a><a href="dashboard.html">Dashboard</a>
-              <a href="../Employer/employer-dashboard.html">Employer workspace</a><a href="../Expert/expert-dashboard.html">Expert workspace</a>
+              <a href="@Url.Action("Login", "Account")">Log in</a><a href="@primaryUrl">Create account</a><a href="@Url.Action("Dashboard", "JobSeeker")">Dashboard</a>
+              <a href="@Url.Action("Dashboard", "Employer")">Employer workspace</a><a href="@Url.Action("Dashboard", "Expert")">Expert workspace</a>
             }
           </div>
         </div>

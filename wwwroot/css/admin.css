@@ -487,3 +487,23 @@ html[data-theme="dark"] .role-intro__mark { color:var(--on-btn); }
   .settings-platform__grid,
   .settings-platform__email { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Admin content icon set; navigation and page chrome keep their existing icons. */
+body[data-shell="admin"] #main .admin-icon-sprite { position: absolute; overflow: hidden; pointer-events: none; }
+body[data-shell="admin"] #main .admin-icon,
+body[data-shell="admin"] #main .icon:has(use[href^="#admin-i-"]) {
+  display: inline-block; width: 18px; height: 18px; flex: 0 0 auto;
+  vertical-align: -.17em; color: inherit; fill: none; stroke: currentColor;
+}
+body[data-shell="admin"] #main .admin-heading-icon {
+  display: inline-grid; place-items: center; width: 1.2em; height: 1.2em;
+  margin-inline-end: .34em; vertical-align: -.1em; border-radius: .33em;
+  background: var(--brand-soft); color: var(--brand);
+}
+body[data-shell="admin"] #main .admin-heading-icon .admin-icon { width: .76em; height: .76em; }
+body[data-shell="admin"] #main .role-page-card__icon .admin-icon { width: 21px; height: 21px; }
+body[data-shell="admin"] #main .reports-shortcut__icon .icon:has(use[href^="#admin-i-"]) { width: 21px; height: 21px; }
+body[data-shell="admin"] #main .iconBtn:has(use[href="#admin-i-trash"]) { color: var(--danger, #b73962); }
+
+/* Unified Admin content width: match the Overview page without changing layout or theme. */
+body[data-shell="admin"] #main.page { max-width: 1440px; }

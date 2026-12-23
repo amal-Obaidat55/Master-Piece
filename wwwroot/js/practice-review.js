@@ -4,6 +4,6 @@
   dialog.showModal();
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
-    window.location.assign('/Job%20seeker/history.html');
+    window.location.assign('/JobSeeker/History');
   });
 })();

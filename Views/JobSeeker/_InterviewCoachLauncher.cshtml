@@ -9,7 +9,7 @@
 }
 <link rel="stylesheet" href="~/css/interview-coach.css" asp-append-version="true">
 <div class="coach-dock" data-coach-user="@userId" data-fresh-login="@(freshLogin ? "true" : "false")" translate="no">
-  <a class="coach-launcher" href="@Url.Content("~/Job%20seeker/interview-coach.html")" aria-label="@label"
+  <a class="coach-launcher" href="@Url.Action("InterviewCoach", "JobSeeker")" aria-label="@label"
      title="@label" data-coach-open>
     @await Html.PartialAsync("~/Views/JobSeeker/_CoachRobot.cshtml", true)
   </a>

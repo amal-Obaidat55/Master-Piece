@@ -1,0 +1,30 @@
+@{
+    var current = ViewContext.RouteData.Values["action"]?.ToString();
+    if (current == "SessionDetails") current = "Sessions";
+    var links = new[] {
+        (Action: "Dashboard", Label: "Overview", Icon: "i-dashboard"),
+        (Action: "Sessions", Label: "My sessions", Icon: "i-calendar"),
+        (Action: "ManageSessions", Label: "Manage sessions", Icon: "i-plus"),
+        (Action: "Availability", Label: "Availability", Icon: "i-clock"),
+        (Action: "Account", Label: "My profile", Icon: "i-user"),
+        (Action: "Reviews", Label: "Reviews & earnings", Icon: "i-check-circle")
+    };
+}
+<nav class="side-nav" aria-label="Expert navigation" data-expert-navigation="true">
+    @foreach (var link in links)
+    {
+        var active = string.Equals(current, link.Action, StringComparison.OrdinalIgnoreCase);
+        <a class="side-link @(active ? "is-active" : "")" href="@Url.Action(link.Action, "Expert")"
+           title="@link.Label" aria-current="@(active ? "page" : null)">
+            @if (link.Action == "ManageSessions")
+            {
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h8m-5 3h2"/></svg>
+            }
+            else
+            {
+                <svg class="icon" aria-hidden="true"><use href="#@link.Icon" /></svg>
+            }
+            <span class="side-label">@link.Label</span>
+        </a>
+    }
+</nav>

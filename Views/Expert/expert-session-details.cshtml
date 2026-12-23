@@ -4,6 +4,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Session details — SpeakUp</title>
@@ -17,66 +18,19 @@
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../css/jobs.css">
   <link rel="stylesheet" href="../css/expert.css">
+  @await Html.PartialAsync("_SidebarDockStyles")
   <script>document.documentElement.classList.add('js'); try { document.documentElement.dataset.theme = localStorage.getItem('hr_theme') || 'light' } catch (e) { }</script>
 </head>
 
 <body data-shell="app" data-audience="expert">
   <div class="app">
     <aside class="sidebar">
-      <div class="sidebar__top"><a class="brand" href="../Job seeker/index.html" aria-label="SpeakUp home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button"
+      <div class="sidebar__top"><a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button"
           data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true">
             <use href="#i-x" />
           </svg></button></div>
-      <nav class="side-nav" aria-label="Main navigation"><a class="side-link" href="../Job seeker/dashboard.html"
-          title="Dashboard"><svg class="icon" aria-hidden="true">
-            <use href="#i-dashboard" />
-          </svg><span class="side-label">Dashboard</span></a><a class="side-link" href="../Job seeker/interview-setup.html"
-          title="New interview"><svg class="icon" aria-hidden="true">
-            <use href="#i-mic" />
-          </svg><span class="side-label">New interview</span></a><a class="side-link" href="../Job seeker/cv-analyzer.html"
-          title="CV analyzer"><svg class="icon" aria-hidden="true">
-            <use href="#i-file" />
-          </svg><span class="side-label">CV analyzer</span></a><a class="side-link" href="../Job seeker/history.html"
-          title="History"><svg class="icon" aria-hidden="true">
-            <use href="#i-clock" />
-          </svg><span class="side-label">History</span></a><a class="side-link" href="../Job seeker/find-jobs.html"
-          title="Find Jobs"><svg class="icon" aria-hidden="true">
-            <use href="#i-target" />
-          </svg><span class="side-label">Find Jobs</span></a><a class="side-link" href="../Job seeker/job-details.html"
-          title="Job Details"><svg class="icon" aria-hidden="true">
-            <use href="#i-file" />
-          </svg><span class="side-label">Job Details</span></a><a class="side-link" href="../Job seeker/my-applications.html"
-          title="My Applications"><svg class="icon" aria-hidden="true">
-            <use href="#i-check-circle" />
-          </svg><span class="side-label">My Applications</span></a><a class="side-link" href="../Job seeker/ai-training-plan.html"
-          title="AI Training Plan"><svg class="icon" aria-hidden="true">
-            <use href="#i-bolt" />
-          </svg><span class="side-label">AI Training Plan</span></a><a class="side-link" href="find-experts.html"
-          title="Find Experts"><svg class="icon" aria-hidden="true">
-            <use href="#i-user" />
-          </svg><span class="side-label">Find Experts</span></a><a class="side-link" href="expert-profile.html"
-          title="Expert Profile"><svg class="icon" aria-hidden="true">
-            <use href="#i-user" />
-          </svg><span class="side-label">Expert Profile</span></a><a class="side-link" href="book-a-session.html"
-          title="Book a Session"><svg class="icon" aria-hidden="true">
-            <use href="#i-calendar" />
-          </svg><span class="side-label">Book a Session</span></a><a class="side-link is-active" href="../Job seeker/my-sessions.html"
-          title="My Sessions" aria-current="page"><svg class="icon" aria-hidden="true">
-            <use href="#i-clock" />
-          </svg><span class="side-label">My Sessions</span></a><a class="side-link" href="../Job seeker/notifications.html"
-          title="Notifications"><svg class="icon" aria-hidden="true">
-            <use href="#i-bell" />
-          </svg><span class="side-label">Notifications</span></a><a class="side-link" href="../Job seeker/profile.html"
-          title="Profile"><svg class="icon" aria-hidden="true">
-            <use href="#i-user" />
-          </svg><span class="side-label">Profile</span></a></nav>
-      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="../Job seeker/interview-setup.html"
-          aria-label="New interview"><svg class="icon" aria-hidden="true">
-            <use href="#i-plus" />
-          </svg><span class="side-label">New interview</span></a><a class="side-link" href="../Job seeker/index.html"><svg
+      @await Html.PartialAsync("_ExpertNavigation")
+      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="@Url.Action("ManageSessions", "Expert")" aria-label="Add a session"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span class="side-label">Add a session</span></a><a class="side-link" href="@Url.Action("Index", "Home")"><svg
             class="icon" aria-hidden="true">
             <use href="#i-logout" />
           </svg><span class="side-label">Log out</span></a></div>
@@ -87,10 +41,7 @@
             aria-hidden="true">
             <use href="#i-menu" />
           </svg></button>
-        <a class="brand brand--mobile" href="../Job seeker/index.html" aria-label="SpeakUp  home"><svg class="brandMark"
-            aria-hidden="true">
-            <use href="#i-logo" />
-          </svg><span class="brandName">SpeakUp </span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
         <span class="topbar__crumb">Session details</span>
         <div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -109,7 +60,7 @@
             <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small" type="button"
                 id="notif-read">Mark all read</button></div>
             <div class="notif__list">
-              <a class="notif__item is-unread" href="../Job seeker/dashboard.html"><span>Welcome to SpeakUp ! Your demo workspace is
+              <a class="notif__item is-unread" href="@Url.Action("Dashboard", "JobSeeker")"><span>Welcome to SpeakUp ! Your demo workspace is
                   ready.</span><time class="small faint">Today</time></a>
             </div>
           </div>
@@ -124,10 +75,10 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Maya Chen</strong><span class="small muted">maya@example.com</span>
             </div>
-            <a class="menu-item" href="../Job seeker/profile.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Profile", "JobSeeker")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
-            <a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true">
                 <use href="#i-logout" />
               </svg> Log out</a>
           </div>
@@ -137,7 +88,7 @@
 
         <div class="page-head"><div class="page-head__title"><h1 class="h1">Session details</h1>
           <p class="lead">Review your @Model.Title.ToLowerInvariant() session with @Model.Candidate.</p></div>
-          <a class="btn btnOutline" href="expert-sessions.html">Back to My Sessions</a></div>
+          <a class="btn btnOutline" href="@Url.Action("Sessions", "Expert")">Back to My Sessions</a></div>
         <section class="panel" style="max-width: 900px; padding: 28px;">
           <div class="row between" style="align-items:flex-start; gap:20px; flex-wrap:wrap;">
             <div><span class="badge @(Model.Status=="confirmed" ? "badge-green" : "")">@Model.Label</span><h2 class="h2" style="margin-top:14px;">@Model.Title</h2>
@@ -157,7 +108,7 @@
           </div>
           @if (Model.Status is "booked" or "confirmed" or "completed")
           {
-            <form class="stack" method="post" action="/Expert/respond-to-session" style="margin-top:24px; --gap:12px;">
+            <form class="stack" method="post" action="@Url.Action("Respond", "Expert")" style="margin-top:24px; --gap:12px;">
               @Html.AntiForgeryToken()<input type="hidden" name="booking" value="@Model.Id"><input type="hidden" name="details" value="true">
               @if (Model.Status=="booked")
               {
@@ -177,7 +128,7 @@
             </form>
           }
           <div class="row" style="gap:12px; margin-top:24px; flex-wrap:wrap;">
-            <a class="btn btnAccent" href="expert-sessions.html">Back to My Sessions</a><a class="btn btnOutline" href="expert-profile.html">View your profile</a>
+            <a class="btn btnAccent" href="@Url.Action("Sessions", "Expert")">Back to My Sessions</a><a class="btn btnOutline" href="@Url.Action("Profile", "Expert")">View your profile</a>
           </div>
         </section>
       </main>
@@ -280,7 +231,7 @@
   @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
   <script src="../js/jobs.js"></script>
-  <script src="../js/navigation.js"></script>
+  <script src="../js/navigation.js" asp-append-version="true"></script>
   <script src="../js/expert.js"></script>
 </body>
 

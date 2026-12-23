@@ -4,7 +4,7 @@ using Microsoft.Data.SqlClient;
 
 namespace SpeakUp.Models;
 
-public partial class AdminStore(Database database)
+public partial class AdminStore(Database database) : IWorkspaceAccessStore
 {
     private List<T> Read<T>(string sql, Func<SqlDataReader, T> map, params (string, object?)[] args)
     {
@@ -51,12 +51,15 @@ public partial class AdminStore(Database database)
 
     public List<AdminInterview> Interviews(int count = int.MaxValue) => Read("""
         SELECT TOP (@count) i.InterviewId,i.Title,CONCAT(u.FirstName,' ',u.LastName),i.InterviewType,i.Status,
-            i.OverallScore,i.CreatedAt,CAST(CASE WHEN r.ReportId IS NULL THEN 0 ELSE 1 END AS bit)
+            i.OverallScore,i.CreatedAt,CAST(CASE WHEN r.ReportId IS NULL THEN 0 ELSE 1 END AS bit),
+            CAST(CASE WHEN i.Status='completed' AND r.AiModel IS NULL AND EXISTS
+                (SELECT 1 FROM dbo.InterviewAnswers a WHERE a.InterviewId=i.InterviewId AND a.Score IS NOT NULL)
+                THEN 1 ELSE 0 END AS bit)
         FROM dbo.InterviewSessions i JOIN dbo.Users u ON u.UserId=i.CandidateUserId
         LEFT JOIN dbo.InterviewReports r ON r.InterviewId=i.InterviewId
         ORDER BY i.CreatedAt DESC,i.InterviewId DESC
         """, r => new AdminInterview(r.GetInt32(0),r.GetString(1),r.GetString(2).Trim(),r.GetString(3),r.GetString(4),
-            Amount(r,5),r.GetDateTime(6),r.GetBoolean(7)), ("@count",count));
+            Amount(r,5),r.GetDateTime(6),r.GetBoolean(7),r.GetBoolean(8)), ("@count",count));
 
     public bool SaveInterview(int id, string status) => Write("""
         UPDATE dbo.InterviewSessions SET Status=@status,
@@ -105,17 +108,8 @@ public partial class AdminStore(Database database)
         BEGIN
             DECLARE @count INT, @average DECIMAL(5,2);
             SELECT @count=COUNT(*), @average=AVG(Score) FROM dbo.InterviewAnswers WHERE InterviewId=@id;
-            IF @count>0
+            IF @count>0 AND @average IS NOT NULL
             BEGIN
-                IF EXISTS (SELECT 1 FROM dbo.ContentBlocks WHERE AudienceRole='admin' AND ContentKey='config:rubric'
-                    AND JSON_VALUE(Body,'$.applied')='on')
-                BEGIN
-                    DECLARE @weighted DECIMAL(5,2);
-                    SELECT @weighted=SUM(b.Score*c.Weight)/NULLIF(SUM(c.Weight),0)
-                    FROM dbo.InterviewScoreBreakdown b JOIN dbo.ScoringCriteria c ON c.Name=b.Criterion
-                    WHERE b.InterviewId=@id AND c.IsActive=1;
-                    SET @average=COALESCE(@weighted,@average);
-                END;
                 DECLARE @summary NVARCHAR(500) = CONCAT('Reviewed ',@count,' saved answer(s).',
                     CASE WHEN @average IS NULL THEN ' No scored answers are available.'
                          ELSE CONCAT(' Overall score: ',@average,' / 100.') END);
@@ -134,7 +128,8 @@ public partial class AdminStore(Database database)
             r.GetInt32(5),r.GetBoolean(6),Text(r,7)));
 
     public bool SaveOption(int id, string type, string value, string name, string? description, int order, bool active, string? direction)
-        => Write(id == 0 ? """
+        => active && ((type == "interview_type" && !PracticeDefaults.SupportsInterviewType(value)) ||
+            (type == "language" && value is not ("en" or "ar"))) ? false : Write(id == 0 ? """
             INSERT dbo.InterviewOptions (OptionType,OptionValue,DisplayLabel,Description,SortOrder,IsActive,Direction)
             VALUES (@type,@value,@name,@description,@order,@active,@direction)
             """ : """
@@ -176,31 +171,53 @@ public partial class AdminStore(Database database)
         SELECT CriteriaId,Name,Description,Weight,IsActive FROM dbo.ScoringCriteria ORDER BY CriteriaId
         """, r => new AdminCriterion(r.GetInt32(0),r.GetString(1),Text(r,2),r.GetDecimal(3),r.GetBoolean(4)));
 
-    public bool SaveCriterion(AdminCriterion item) => Write(item.Id == 0 ? """
-        INSERT dbo.ScoringCriteria (Name,Description,Weight,IsActive) VALUES (@name,@description,@weight,@active)
-        """ : """
-        UPDATE dbo.ScoringCriteria SET Name=@name,Description=@description,Weight=@weight,IsActive=@active WHERE CriteriaId=@id
-        """,("@id",item.Id),("@name",item.Name),("@description",item.Description),("@weight",item.Weight),("@active",item.Active)) == 1;
-
-    public bool DeleteCriterion(int id) => Write("DELETE dbo.ScoringCriteria WHERE CriteriaId=@id",("@id",id)) == 1;
-
     public void PublishRubric(IEnumerable<AdminCriterion> items, int user, bool applied)
     {
+        var plan = RubricPublicationPlan.Create(items);
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction();
-        foreach (var item in items)
+        var liveIds = new List<int>();
+        using (var select = Database.Command(connection, "SELECT CriteriaId FROM dbo.ScoringCriteria WITH (UPDLOCK,HOLDLOCK)"))
         {
-            using var command = Database.Command(connection, """
-                UPDATE dbo.ScoringCriteria SET Weight=@weight,IsActive=@active WHERE CriteriaId=@id
-                """,("@id",item.Id),("@weight",item.Weight),("@active",item.Active));
+            select.Transaction = transaction;
+            using var reader = select.ExecuteReader();
+            while (reader.Read()) liveIds.Add(reader.GetInt32(0));
+        }
+        // Deactivate removed live criteria before inserting draft-only rows. Newly inserted identity IDs
+        // must never be included in the removal operation.
+        foreach (var id in plan.RemovedExistingIds(liveIds))
+        {
+            using var remove = Database.Command(connection,
+                "UPDATE dbo.ScoringCriteria SET IsActive=0 WHERE CriteriaId=@id AND IsActive=1", ("@id", id));
+            remove.Transaction = transaction;
+            remove.ExecuteNonQuery();
+        }
+        foreach (var item in plan.Items)
+        {
+            using var command = Database.Command(connection, item.Id > 0 ? """
+                UPDATE dbo.ScoringCriteria SET Name=@name,Description=@description,Weight=@weight,IsActive=@active WHERE CriteriaId=@id
+                """ : """
+                INSERT dbo.ScoringCriteria (Name,Description,Weight,IsActive) VALUES (@name,@description,@weight,@active)
+                """,("@id",item.Id),("@name",item.Name),("@description",item.Description),
+                ("@weight",item.Weight),("@active",item.Active));
             command.Transaction = transaction;
             if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("The rubric was changed. Refresh and review it again.");
+        }
+        using (var verify = Database.Command(connection, "SELECT COALESCE(SUM(Weight),0) FROM dbo.ScoringCriteria WHERE IsActive=1"))
+        {
+            verify.Transaction = transaction;
+            if (verify.ExecuteScalar() is not decimal total || total != 100)
+                throw new InvalidOperationException("The live rubric did not total 100%; no changes were published.");
         }
         using var config = Database.Command(connection, UpsertContentSql, ("@role","admin"),("@key","config:rubric"),
             ("@title","rubric"),("@body",JsonSerializer.Serialize(new Dictionary<string,string> { ["applied"] = applied ? "on" : "" })),
             ("@published",true),("@user",user));
         config.Transaction=transaction;
         config.ExecuteNonQuery();
+        using (var clearDraft = Database.Command(connection, """
+            DELETE dbo.ContentBlocks WHERE AudienceRole='admin' AND ContentKey IN ('config:rubric-items','config:rubric-draft')
+            """))
+        { clearDraft.Transaction = transaction; clearDraft.ExecuteNonQuery(); }
         transaction.Commit();
     }
 

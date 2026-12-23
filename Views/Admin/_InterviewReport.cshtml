@@ -10,14 +10,14 @@
 }
 <div class="page-head">
   <div class="page-head__title">
-    <a class="link small" href="/Admin/admin-interviews.html">← Back to interviews</a>
-    <h1 class="h1">@interview.Title</h1>
+    <a class="link small" href="@Url.Action("Interviews", "Admin")">← Back to interviews</a>
+    <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-clipboard-chart"/></svg></span>@interview.Title</h1>
     <p class="lead">@interview.Candidate · @AdminText.Label(interview.Type) · @AdminText.Date(interview.Created)</p>
   </div>
   <span class="pill @AdminText.Style(interview.Status)">@AdminText.Label(interview.Status)</span>
 </div>
 <section class="panel" aria-labelledby="admin-report-summary">
-  <div class="panel__head"><h2 class="h3" id="admin-report-summary">Interview report</h2><strong>@Score(interview.Score)</strong></div>
+  <div class="panel__head"><h2 class="h3" id="admin-report-summary"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-file"/></svg></span>Interview report</h2><strong>@Score(interview.Score)</strong></div>
   <div class="panel__body" dir="auto">
     <p>@(Model.Summary ?? "No summary was saved for this interview.")</p>
     @if (!string.IsNullOrWhiteSpace(Model.AiModel)) { <p class="muted small">Model: @Model.AiModel</p> }
@@ -35,7 +35,7 @@
 @if (Model.Scores.Count > 0)
 {
   <section class="panel" aria-labelledby="admin-report-scores">
-    <div class="panel__head"><h2 class="h3" id="admin-report-scores">Score breakdown</h2></div>
+    <div class="panel__head"><h2 class="h3" id="admin-report-scores"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-overview"/></svg></span>Score breakdown</h2></div>
     <div class="panel__body panel__body--flush table-wrap">
       <table class="table"><thead><tr><th>Criterion</th><th>Score</th><th>Feedback</th></tr></thead><tbody>
         @foreach (var item in Model.Scores)
@@ -49,7 +49,7 @@
 @if (Model.Answers.Count > 0)
 {
   <section class="panel" aria-labelledby="admin-report-answers">
-    <div class="panel__head"><h2 class="h3" id="admin-report-answers">Questions and answers</h2></div>
+    <div class="panel__head"><h2 class="h3" id="admin-report-answers"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-book"/></svg></span>Questions and answers</h2></div>
     <div class="panel__body">
       @foreach (var answer in Model.Answers)
       {

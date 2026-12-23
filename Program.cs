@@ -41,6 +41,7 @@ builder.Services.AddHttpClient<CoachVideoSearch>(client => client.BaseAddress = 
 builder.Services.AddScoped<PracticeAi>();
 builder.Services.AddScoped<EmployerResearchService>();
 builder.Services.AddScoped<CvEmployerResearchService>();
+builder.Services.AddScoped<EmployerInterviewResearch>();
 builder.Services.AddHttpClient<CvEmployerWebSources>(client => client.Timeout = TimeSpan.FromSeconds(12))
     .ConfigurePrimaryHttpMessageHandler(CvEmployerWebSources.CreateHandler);
 builder.Services.AddSingleton<EdgeTts>();
@@ -48,7 +49,7 @@ builder.Services.AddHttpClient<LocalTranscription>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
-    options.LoginPath = "/Job seeker/auth.html";
+    options.LoginPath = "/Account/Login";
     options.Events.OnValidatePrincipal = async context =>
     {
         var accounts = context.HttpContext.RequestServices.GetRequiredService<Accounts>();
@@ -85,11 +86,13 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddScoped<JobStore>();
 builder.Services.AddScoped<Profiles>();
 builder.Services.AddScoped<AdminStore>();
+builder.Services.AddScoped<IWorkspaceAccessStore>(services => services.GetRequiredService<AdminStore>());
 builder.Services.AddScoped<ExpertStore>();
 builder.Services.AddScoped<EmployerStore>();
 builder.Services.AddScoped<EmployerExperienceStore>();
 builder.Services.AddScoped<EmployerAiService>();
 builder.Services.AddScoped<JobSeekerStore>();
+builder.Services.AddHostedService<PracticeReminderWorker>();
 
 var app = builder.Build();
 
@@ -118,11 +121,13 @@ if (args is ["--set-password", var email])
 
 app.Use(RequestCancellation.Handle);
 app.UseStaticFiles();
+app.Use(LegacyRoutes.Handle);
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.Use(WorkspaceAccess.Check);
-app.MapControllers();
+app.MapControllerRoute("mvc", "{controller}/{action}");
+app.MapControllerRoute("home", "", new { controller = "Home", action = "Index" });
 app.Run();
 return 0;

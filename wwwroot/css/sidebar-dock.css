@@ -1,0 +1,173 @@
+/* Shared sidebar dock: compact icons and animated expansion. */
+.sidebar-dock-toggle, .sidebar-dock-group, .sidebar-dock-tip { display: none; }
+/* Only app shells initialized by navigation.js opt in. */
+body .app[data-sidebar-dock] > .sidebar {
+    background: #2b0e43;
+    color: #fff8fc;
+    border-inline-end: 1px solid #58336b;
+}
+body .app[data-sidebar-dock] .sidebar :is(.brand,.brandName,.menu-close) { color: #fff8fc; }
+body .app[data-sidebar-dock] .sidebar .side-link { color: #f5eaf7; }
+body .app[data-sidebar-dock] .sidebar .side-link:hover:not(.is-active) { background: #452657; color: #fff8fc; }
+body .app[data-sidebar-dock] .sidebar .side-link.is-active {
+    background: #edc1ef;
+    color: #2b0e43;
+    box-shadow: 2px 3px 0 #170722;
+}
+body .app[data-sidebar-dock] .sidebar .side-link.is-active::before { content: none; }
+body .app[data-sidebar-dock] .sidebar .side-foot { border-block-start: 1px solid #614473; }
+body .app[data-sidebar-dock] .sidebar :is(a,button):focus-visible { outline: 2px solid #fff3c2; outline-offset: 3px; }
+
+@media (min-width: 769px) {
+    body .app[data-sidebar-dock="compact"] { --side-w: 94px; }
+    body .app[data-sidebar-dock="expanded"] { --side-w: 258px; }
+    body .app[data-sidebar-dock] > .sidebar {
+        inset-block: 12px;
+        inset-inline-start: 10px;
+        width: calc(var(--side-w) - 18px);
+        height: auto;
+        border: 1px solid #614473;
+        border-radius: 20px;
+        box-shadow: 2px 5px 0 #dac6e9;
+        padding: 14px 10px;
+        gap: 11px;
+        align-items: stretch;
+    }
+    body .app.sidebar-dock-ready {
+        transition: grid-template-columns .28s cubic-bezier(.2,.8,.2,1);
+    }
+    body .app.sidebar-dock-ready > .sidebar {
+        transition: width .28s cubic-bezier(.2,.8,.2,1);
+    }
+    body .app[data-sidebar-dock] .sidebar__top {
+        min-height: 38px;
+        gap: 3px;
+        align-items: center;
+    }
+    body .app[data-sidebar-dock] .sidebar .brand {
+        gap: 8px;
+        min-width: 0;
+        padding: 0 4px;
+    }
+    body .app[data-sidebar-dock] .sidebar .brandName,
+    body .app[data-sidebar-dock] .sidebar .side-label {
+        display: block;
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        opacity: 1;
+        transition: opacity .18s ease;
+    }
+    body .app[data-sidebar-dock] :is(.side-nav,.side-foot) {
+        align-items: stretch;
+    }
+    body .app[data-sidebar-dock] .side-nav {
+        padding-inline-end: 4px;
+        gap: 3px;
+    }
+    body .app[data-sidebar-dock] .sidebar .side-link,
+    body .app[data-sidebar-dock] .sidebar .side-cta {
+        justify-content: flex-start;
+        width: 100%;
+        min-height: 34px;
+        padding: 7px 9px;
+        gap: 8px;
+        border-radius: 9px;
+        white-space: nowrap;
+        font-size: .85rem;
+    }
+    body .app[data-sidebar-dock] .sidebar .side-cta {
+        justify-content: center;
+        min-height: 37px;
+        border-radius: 999px;
+        margin-bottom: 0;
+    }
+    body .app[data-sidebar-dock] .sidebar .side-foot {
+        padding-block-start: 8px;
+        gap: 4px;
+    }
+    body .app[data-sidebar-dock] .sidebar .icon {
+        flex: 0 0 auto;
+    }
+    body .app[data-sidebar-dock="expanded"] .sidebar-dock-group {
+        display: block;
+        flex: 0 0 auto;
+        margin: 6px 0 1px 9px;
+        color: #ddc0e8;
+        font-size: .65rem;
+        font-weight: 700;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    body .app[data-sidebar-dock="compact"] .sidebar__top {
+        flex-direction: column;
+    }
+    body .app[data-sidebar-dock="compact"] .sidebar .brandName,
+    body .app[data-sidebar-dock="compact"] .sidebar .side-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        opacity: 0;
+    }
+    body .app[data-sidebar-dock="compact"] .sidebar :is(.side-link,.side-cta) {
+        justify-content: center;
+    }
+    body .app[data-sidebar-dock] .sidebar-dock-toggle {
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        width: 30px;
+        height: 30px;
+        border: 1px solid #715287;
+        border-radius: 9px;
+        color: #fff7fd;
+        background: #49245d;
+        cursor: pointer;
+    }
+    body .app[data-sidebar-dock] .sidebar-dock-toggle:hover { background: #63367b; }
+    .sidebar-dock-toggle svg { transition: transform .22s ease; }
+    [data-sidebar-dock="expanded"] .sidebar-dock-toggle svg,
+    [dir="rtl"] [data-sidebar-dock="compact"] .sidebar-dock-toggle svg { transform: rotate(180deg); }
+    [dir="rtl"] [data-sidebar-dock="expanded"] .sidebar-dock-toggle svg { transform: none; }
+    body .app[data-sidebar-dock] .sidebar-scroll-track {
+        inset: 61px 0 83px auto;
+        inset-inline-start: auto;
+        inset-inline-end: 0;
+        width: 7px;
+        background: none;
+    }
+    body .app[data-sidebar-dock="compact"] .sidebar-scroll-track {
+        inset-block-start: 89px;
+    }
+    body .app[data-sidebar-dock] .sidebar-scroll-thumb {
+        width: 4px;
+        min-height: 0;
+        background: #b98fd1;
+        transform: translateX(-50%);
+    }
+    body .app[data-sidebar-dock] .sidebar-scroll-thumb .icon { display: none; }
+    .sidebar-dock-tip:not([hidden]) {
+        display: block;
+        position: fixed;
+        z-index: 110;
+        max-width: min(240px, 60vw);
+        padding: 6px 11px;
+        border-radius: 8px;
+        background: #2b0e43;
+        color: #fff8fc;
+        font-size: .8rem;
+        box-shadow: 0 3px 10px #2b0e4340;
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    body .app.sidebar-dock-ready,
+    body .app.sidebar-dock-ready > .sidebar,
+    body .app[data-sidebar-dock] .sidebar :is(.side-label,.brandName),
+    .sidebar-dock-toggle svg { transition: none; }
+}
+

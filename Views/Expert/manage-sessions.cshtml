@@ -1,0 +1,147 @@
+@model ExpertSessionManagement
+@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.LinkTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_ExpertLayout";
+    ViewData["Title"] = "Manage sessions";
+    var input = Model.Input;
+    var zone = ExpertDisplay.Zone(Model.TimeZone);
+    var now = DateTime.UtcNow;
+    var published = Model.Sessions.Count(s => s.Published && !s.HasBooking && s.StartsUtc > now);
+    var booked = Model.Sessions.Count(s => s.HasBooking && s.StartsUtc > now);
+    var drafts = Model.Sessions.Count(s => !s.Published && !s.HasBooking && s.StartsUtc > now);
+}
+@section Styles {
+    <link rel="stylesheet" href="/css/session-manager.css" asp-append-version="true">
+}
+<div class="session-manager">
+    <header class="session-manager__header">
+        <div>
+            <span class="session-manager__eyebrow">EXPERT WORKSPACE</span>
+            <h1>Manage sessions<span>.</span></h1>
+            <p>Create and manage your one-to-one coaching sessions.</p>
+        </div>
+        <a class="session-manager__bookings" href="@Url.Action("Sessions", "Expert")">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg> View bookings <span aria-hidden="true">↗</span>
+        </a>
+    </header>
+    <div class="session-manager__overview" aria-label="Session overview">
+        <div><span class="session-manager__dot session-manager__dot--live"></span><strong>@published</strong><span>Open for booking</span></div>
+        <div><span class="session-manager__dot session-manager__dot--booked"></span><strong>@booked</strong><span>Upcoming bookings</span></div>
+        <div><span class="session-manager__dot"></span><strong>@drafts</strong><span>Drafts</span></div>
+        <span class="session-manager__timezone"><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg> @Model.TimeZone</span>
+    </div>
+    @if (TempData["PageMessage"] is string message)
+    {
+        <div class="session-manager__notice" role="status"><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><span>@message</span></div>
+    }
+    @if (ViewData["SessionError"] is string error)
+    {
+        <div class="session-manager__notice session-manager__notice--error" role="alert"><svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><span>@error</span></div>
+    }
+    <div class="session-manager__columns">
+        <section class="session-editor" aria-labelledby="session-form-title">
+            <div class="session-editor__heading">
+                <span class="session-editor__icon"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg></span>
+                <div><h2 id="session-form-title">@(input.Id == 0 ? "Create a session" : "Edit your session")</h2><p>Choose a topic, time and price.</p></div>
+            </div>
+            <form method="post" action="@Url.Action("SaveSession", "Expert")" class="session-editor__form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@input.Id">
+                <div class="session-editor__field">
+                    <label for="session-title">Session title <span aria-hidden="true">*</span></label>
+                    <input id="session-title" name="Title" value="@input.Title" maxlength="120" placeholder="e.g. HR interview practice" required>
+                </div>
+                <div class="session-editor__field">
+                    <label for="session-description">What will you cover? <small>Optional</small></label>
+                    <textarea id="session-description" name="Description" maxlength="2000" rows="3" placeholder="Give candidates a quick idea of what to expect.">@input.Description</textarea>
+                </div>
+                <div class="session-editor__divider"><span>WHEN &amp; HOW MUCH</span></div>
+                <div class="session-editor__field">
+                    <label for="session-start">Date &amp; time <span aria-hidden="true">*</span></label>
+                    <input id="session-start" name="Starts" type="datetime-local" value="@input.Starts?.ToString("yyyy-MM-ddTHH:mm")"
+                        min="@TimeZoneInfo.ConvertTimeFromUtc(now,zone).ToString("yyyy-MM-ddTHH:mm")"
+                        max="@TimeZoneInfo.ConvertTimeFromUtc(now.AddDays(Model.BookingDays),zone).ToString("yyyy-MM-ddTHH:mm")" aria-describedby="session-date-help" required>
+                    <small id="session-date-help">Choose a time within @Model.BookingDays days. Your blocked dates stay unavailable.</small>
+                </div>
+                <div class="session-editor__pricing">
+                    <div class="session-editor__field">
+                        <label for="session-duration">Duration</label>
+                        <select id="session-duration" name="Duration">
+                            @foreach (var minutes in new[] { 30, 45, 60 })
+                            { <option value="@minutes" selected="@(input.Duration == minutes)">@minutes min</option> }
+                        </select>
+                    </div>
+                    <div class="session-editor__field">
+                        <label for="session-price">Price <span aria-hidden="true">*</span></label>
+                        <input id="session-price" name="Price" type="number" min="0" max="999999.99" step="0.01" value="@input.Price?.ToString(System.Globalization.CultureInfo.InvariantCulture)" required>
+                    </div>
+                    <div class="session-editor__field">
+                        <label for="session-currency">Currency</label>
+                        <input id="session-currency" name="Currency" value="@input.Currency" pattern="[A-Z]{3}" maxlength="3" placeholder="USD" required>
+                    </div>
+                </div>
+                <label class="session-editor__publish" for="session-published">
+                    <span><strong>Open for booking</strong><small>Turn off to save as a draft.</small></span>
+                    <input id="session-published" type="checkbox" name="IsPublished" value="true" checked="@input.IsPublished">
+                    <span class="session-editor__switch" aria-hidden="true"></span>
+                </label>
+                <input type="hidden" name="IsPublished" value="false">
+                <button class="session-editor__submit" type="submit">@(input.Id == 0 ? "Add session" : "Save changes")<span aria-hidden="true">→</span></button>
+                @if (input.Id > 0) { <a class="session-editor__cancel" href="@Url.Action("ManageSessions", "Expert")">Cancel editing</a> }
+                <p class="session-editor__footnote"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg> Private coaching · One candidate per session</p>
+            </form>
+        </section>
+        <section class="session-collection" aria-labelledby="published-sessions-title">
+            <div class="session-collection__heading">
+                <div><h2 id="published-sessions-title">Your sessions <span>@Model.Sessions.Count</span></h2><p>All your coaching sessions, in one place.</p></div>
+                <span class="session-collection__sort">Upcoming first</span>
+            </div>
+            <div class="session-collection__list">
+            @if (Model.Sessions.Count == 0)
+            {
+                <div class="session-collection__empty">
+                    <span><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg></span>
+                    <h3>Create your first coaching session</h3><p>Add a session using the form.<br>Your published sessions and drafts will appear here.</p>
+                </div>
+            }
+            @foreach (var session in Model.Sessions.OrderBy(s => s.StartsUtc < now).ThenBy(s => s.StartsUtc))
+            {
+                var local = TimeZoneInfo.ConvertTimeFromUtc(session.StartsUtc,zone);
+                var state = session.HasBooking ? "Booked" : session.StartsUtc <= now ? "Past" : session.Published ? "Published" : "Draft";
+                <article class="offered-session" data-state="@state.ToLowerInvariant()">
+                    <div class="offered-session__body">
+                        <div class="offered-session__date" aria-hidden="true"><span>@AdminText.Date(local,"MMM")</span><strong>@local.Day</strong><small>@AdminText.Date(local,"ddd")</small></div>
+                        <div class="offered-session__content">
+                            <div class="offered-session__title"><h3>@session.Title</h3><span class="offered-session__state"><i aria-hidden="true"></i>@state</span></div>
+                            @if (!string.IsNullOrWhiteSpace(session.Description)) { <p class="offered-session__description">@session.Description</p> }
+                            <div class="offered-session__details">
+                                <span><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg><time datetime="@session.StartsUtc.ToString("O")" title="@AdminText.Date(local,"ddd, MMM d, yyyy · h:mm tt")">@AdminText.Date(local,"h:mm tt")</time></span>
+                                <span>@session.Duration min</span><span>1-on-1 coaching</span>
+                            </div>
+                        </div>
+                    </div>
+                    <footer class="offered-session__footer">
+                        <div class="offered-session__price"><strong>@ExpertDisplay.Money(session.Price,session.Currency)</strong><span>per session</span></div>
+                        @if (!session.HasBooking && session.StartsUtc > now)
+                        {
+                            <div class="offered-session__actions">
+                                <a href="@Url.Action("ManageSessions", "Expert", new { edit=session.Id })" class="offered-session__edit" aria-label="Edit @session.Title">
+                                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m16 3 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14z" /></svg>Edit
+                                </a>
+                                <form method="post" action="@Url.Action("DeleteSession", "Expert")">
+                                    @Html.AntiForgeryToken()<input type="hidden" name="session" value="@session.Id">
+                                    <button class="offered-session__delete" type="submit" aria-label="Delete @session.Title">
+                                        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>Delete
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                        @if (session.HasBooking) { <a class="offered-session__edit" href="@Url.Action("Sessions", "Expert")">Manage booking <span aria-hidden="true">↗</span></a> }
+                        @if (!session.HasBooking && session.StartsUtc <= now) { <span class="offered-session__past">Session ended</span> }
+                    </footer>
+                </article>
+            }
+            </div>
+        </section>
+    </div>
+</div>

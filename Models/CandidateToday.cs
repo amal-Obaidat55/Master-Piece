@@ -23,7 +23,7 @@ public static class CandidateToday
                 followUp.Due.Date, null, "i-check-circle", followUp.Due.Date <= today ? 1 : 3));
 
         foreach (var task in training.Where(item => item.Status != "completed" && (item.Due is null || item.Due <= today.AddDays(7))))
-            actions.Add(new("Complete a training task", task.Title, $"ai-training-plan.html?interview={task.InterviewId}#training-task-{task.Id}",
+            actions.Add(new("Complete a training task", task.Title, $"/JobSeeker/AiTrainingPlan?interview={task.InterviewId}#training-task-{task.Id}",
                 task.Due?.Date, null, "i-bolt", task.Due?.Date <= today ? 1 : 4));
 
         foreach (var practice in practices.Where(item => item.Status == "scheduled" && item.Scheduled > nowUtc))
@@ -31,7 +31,7 @@ public static class CandidateToday
             var starts = practice.Scheduled!.Value;
             var day = LocalDay(starts);
             if (day > today.AddDays(3)) continue;
-            actions.Add(new("Get ready for practice", practice.Title, $"history.html#interview-{practice.Id}", day, starts,
+            actions.Add(new("Get ready for practice", practice.Title, $"/JobSeeker/History#interview-{practice.Id}", day, starts,
                 "i-mic", day <= today ? 1 : 3));
         }
 

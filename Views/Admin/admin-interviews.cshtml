@@ -4,6 +4,7 @@
 <html lang="en">
 
 <head>
+    <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@(report is null ? "Interviews" : "Interview report") — Admin — SpeakUp</title>
@@ -15,7 +16,9 @@
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/shell.css">
     <link rel="stylesheet" href="../css/app.css">
-    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin-interview-directory.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
     <script>
         document.documentElement.classList.add('js');
         try {
@@ -29,53 +32,13 @@
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__top">
-                <a class="brand" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark" aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg
                         class="icon" aria-hidden="true">
                         <use href="#i-x" />
                     </svg></button>
             </div>
-            <nav class="side-nav" aria-label="Admin">
-                <a class="side-link" href="admin.html#overview" title="Overview"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-chart" />
-                    </svg><span class="side-label">Overview</span></a>
-                <a class="side-link" href="admin-users.html" title="Users"><svg class="icon" aria-hidden="true">
-                        <use href="#i-users" />
-                    </svg><span class="side-label">Users</span></a>
-                <a class="side-link is-active" href="admin-interviews.html" title="Interviews"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-mic" />
-                    </svg><span class="side-label">Interviews</span></a>
-                <a class="side-link" href="admin-questions.html" title="Question bank"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-book" />
-                    </svg><span class="side-label">Question bank</span></a>
-                <a class="side-link" href="admin-options.html" title="Interview options"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-layers" />
-                    </svg><span class="side-label">Interview options</span></a>
-                <a class="side-link" href="admin-score.html" title="Scoring criteria"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-target" />
-                    </svg><span class="side-label">Scoring criteria</span></a>
-                <a class="side-link" href="admin-schedules.html" title="Schedules"><svg class="icon" aria-hidden="true">
-                        <use href="#i-calendar" />
-                    </svg><span class="side-label">Schedules</span></a>
-                <a class="side-link" href="admin-cv.html" title="CVs and job descriptions"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-file" />
-                    </svg><span class="side-label">CVs and job descriptions</span></a>
-                <a class="side-link" href="admin-content.html" title="Role pages & content"><svg class="icon"
-                        aria-hidden="true">
-                        <use href="#i-megaphone" />
-                    </svg><span class="side-label">Role pages & content</span></a>
-                <a class="side-link" href="admin-settings.html" title="Settings"><svg class="icon" aria-hidden="true">
-                        <use href="#i-settings" />
-                    </svg><span class="side-label">Settings</span></a>
-            </nav>
+            @await Html.PartialAsync("_AdminSidebarNav", "interviews")
             <div class="side-foot">
                 <a class="side-link" href="/"><svg class="icon" aria-hidden="true">
                         <use href="#i-logout" />
@@ -88,10 +51,7 @@
                         class="icon" aria-hidden="true">
                         <use href="#i-menu" />
                     </svg></button>
-                <a class="brand brand--mobile" href="/Admin/admin.html" aria-label="SpeakUp  home"><svg class="brandMark"
-                        aria-hidden="true">
-                        <use href="#i-logo" />
-                    </svg><span class="brandName">SpeakUp </span></a>
+                <a class="brand brand--mobile" href="@Url.Action("Dashboard", "Admin")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
                 <span class="topbar__crumb">Admin · Overview</span>
                 <div class="topbar__spacer"></div>
                 <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span
@@ -125,7 +85,7 @@
                         <div class="user-menu__who"><strong>Alex Morgan</strong><span
                                 class="small muted">alex@example.com</span>
                         </div>
-                        <a class="menu-item" href="/Admin/admin-users.html"><svg class="icon" aria-hidden="true">
+                        <a class="menu-item" href="@Url.Action("Users", "Admin")"><svg class="icon" aria-hidden="true">
                                 <use href="#i-user" />
                             </svg> Manage users</a>
                         <a class="menu-item" href="/"><svg class="icon" aria-hidden="true">
@@ -135,32 +95,44 @@
                 </div>
             </header>
             <main class="page" id="main">
+      @await Html.PartialAsync("_AdminIconSprite")
               @if (report is not null)
               {
                 @await Html.PartialAsync("_InterviewReport", report)
               }
               else
               {
-                <div data-view="interviews" hidden>
+                <div data-view="interviews" class="interview-directory" hidden>
                     <div class="page-head view-in">
                         <div class="page-head__title">
-                            <h1 class="h1">Job seeker interviews</h1>
+                            <h1 class="h1"><span class="admin-heading-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-mic"/></svg></span>Job seeker interviews</h1>
                             <p class="lead">Track AI-supported practice interviews started by job seekers, including status and scores.</p>
                         </div>
                     </div>
-                    <section class="panel view-in" aria-label="Interviews">
+
+                    @{
+                        var scoredInterviews = Model.Where(item => item.Status == "completed" && item.Score.HasValue).ToArray();
+                        var averageScore = scoredInterviews.Length > 0 ? scoredInterviews.Average(item => item.Score!.Value).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "—";
+                    }
+                    <section class="interview-directory__stats view-in" aria-label="Interview statistics">
+                        <article class="interview-directory__metric"><span class="interview-directory__metric-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-mic"/></svg></span><div><span>Total interviews</span><strong>@Model.Count</strong><small>All practice sessions</small></div></article>
+                        <article class="interview-directory__metric metric-ok"><span class="interview-directory__metric-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-check-circle"/></svg></span><div><span>Completed</span><strong>@Model.Count(item => item.Status == "completed")</strong><small>Finished sessions</small></div></article>
+                        <article class="interview-directory__metric"><span class="interview-directory__metric-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-clipboard-chart"/></svg></span><div><span>Reports available</span><strong>@Model.Count(item => item.HasReport)</strong><small>Saved reports</small></div></article>
+                        <article class="interview-directory__metric"><span class="interview-directory__metric-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-target"/></svg></span><div><span>Average score</span><strong>@averageScore</strong><small>Completed, scored interviews</small></div></article>
+                    </section>
+                    <section class="panel view-in interview-directory__panel" aria-label="Interviews">
                         <div class="panel__head">
                             <div class="toolbar">
                                 <form class="filters" role="search" novalidate>
                                     <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                                            <use href="#i-search" />
+                                            <use href="#admin-i-search" />
                                         </svg><input class="input" type="search" name="q" value="@Context.Request.Query["q"]" placeholder="Search"
                                             aria-label="Search Interviews"></div><select class="select"
                                         aria-label="All statuses" data-filter="status">
                                         <option value="">All statuses</option>
                                         <option>Completed</option>
                                         <option>Scheduled</option>
-                                        <option>In progress</option>
+                                        <option value="in_progress">In progress</option>
                                         <option>Processing</option>
                                         <option>Cancelled</option>
                                         <option>Failed</option>
@@ -184,21 +156,24 @@
 @foreach (var item in Model)
 {
   <tr data-row data-id="@item.Id" data-status="@item.Status">
-    <td data-label="Interview"><span class="item__title">@item.Title</span><br><span class="item__meta">@AdminText.Label(item.Type)</span></td>
-    <td data-label="User">@item.Candidate</td><td data-label="Status"><span class="pill @AdminText.Style(item.Status)">@AdminText.Label(item.Status)</span></td>
-    <td data-label="Score" class="num">@(item.Score?.ToString("0.##") ?? "—")</td><td data-label="Created">@AdminText.Date(item.Created,"MMM d, yyyy, h:mm tt")</td>
-    <td data-label="Actions"><div class="actions">
-      @if (item.HasReport) { <a class="btn btnGhost btn--sm" href="@Url.Action("InterviewReport", "Admin", new { interview = item.Id })">Open report</a> }
-      else { <button class="btn btnGhost btn--sm" type="button" disabled>Open report</button> }
-      <form method="post" action="/Admin/regenerate-report">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id">
-        <button class="btn btnGhost btn--sm" type="submit" disabled="@(item.Status!="completed")">Regenerate report</button>
-      </form><button class="iconBtn" type="button" data-open="modal-interview" data-edit data-title="Edit interview" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="interview" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button>
-    </div></td>
+    <td data-label="Interview"><div class="interview-directory__title"><span class="interview-directory__session-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-mic"/></svg></span><div><span class="item__title">@item.Title</span><span class="item__meta">@AdminText.Label(item.Type)</span></div></div></td>
+    <td data-label="User"><span class="interview-directory__field-label">Job seeker</span><strong>@item.Candidate</strong></td><td data-label="Status"><span class="pill @AdminText.Style(item.Status)">@AdminText.Label(item.Status)</span></td>
+    <td data-label="Score" class="num"><span class="interview-directory__field-label">Score</span><span class="interview-directory__ring" style="--score:@(Math.Clamp(item.Score ?? 0m, 0m, 100m).ToString(System.Globalization.CultureInfo.InvariantCulture))" aria-label="@(item.Score.HasValue ? "Interview score " + item.Score.Value.ToString("0.##") : "Score unavailable")"><strong>@(item.Score?.ToString("0.##") ?? "—")</strong></span></td><td data-label="Created"><span class="interview-directory__field-label">Created</span><span>@AdminText.Date(item.Created,"MMM d, yyyy, h:mm tt")</span></td>
+    <td data-label="Actions"><span class="interview-directory__report-state @(item.HasReport ? "has-report" : "")">@(item.HasReport ? "Report available" : "No report yet")</span><div class="actions">
+      @if (item.HasReport) { <a class="btn btnAccent btn--sm interview-directory__open" href="@Url.Action("InterviewReport", "Admin", new { interview = item.Id })"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-clipboard-chart"/></svg> Open report</a> }
+      else { <button class="btn btnOutline btn--sm interview-directory__open" type="button" disabled><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-clipboard-chart"/></svg> Open report</button> }
+<button class="iconBtn" type="button" data-open="modal-interview" data-edit data-title="Edit interview" aria-label="Edit"><svg class="icon" aria-hidden="true"><use href="#admin-i-edit" /></svg></button><button class="iconBtn" type="button" data-open="modal-delete" data-record="interview" aria-label="Delete"><svg class="icon" aria-hidden="true"><use href="#admin-i-trash" /></svg></button>
+      <form method="post" action="@Url.Action("Regenerate", "Admin")">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id">
+        <button class="iconBtn interview-directory__rebuild" aria-label="Rebuild basic report" type="submit" disabled="@(!item.CanRegenerate)" title="@(item.CanRegenerate ? "Rebuild a basic report from saved answer scores" : "AI reports cannot be safely rebuilt here; completed answers with scores are required")"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-retry"/></svg></button>
+      </form>
+    </div><span class="interview-directory__rebuild-note">@(item.CanRegenerate ? "Basic rebuild available" : "Basic rebuild unavailable")</span></td>
   </tr>
 }
 </tbody>
                             </table>
                         </div>
+                        <div class="interview-directory__footer" data-interview-pagination hidden><span class="muted small" data-interview-count aria-live="polite"></span><nav class="interview-directory__pager" aria-label="Interview pages"><button class="btn btnOutline btn--sm" type="button" data-interview-prev>Previous</button><span data-interview-pages></span><button class="btn btnOutline btn--sm" type="button" data-interview-next>Next</button></nav></div>
+                        <div class="interview-directory__notice"><span class="interview-directory__notice-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-lock"/></svg></span><strong>Existing reports are preserved.</strong><span>Basic rebuild is only available for eligible completed interviews with saved answer scores; AI reports cannot be replaced here.</span></div>
                     </section>
                 </div>
               }
@@ -218,7 +193,7 @@
         <p class="muted">It will be removed. This can’t be undone.</p>
       </div>
       <div class="modal__foot"><button class="btn btnGhost" type="button" data-close>Cancel</button>
-        <form method="post" action="/Admin/remove-item" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="false"><button class="btn btn--danger" type="submit">Delete</button></form>
+        <form method="post" action="@Url.Action("RemoveItem", "Admin")" id="remove-admin-item">@Html.AntiForgeryToken()<input type="hidden" name="id" value="0"><input type="hidden" name="kind" value=""><input type="hidden" name="tab" value=""><input type="hidden" name="overview" value="false"><button class="btn btn--danger" type="submit">Delete</button></form>
       </div>
     </div>
   </div>
@@ -231,7 +206,7 @@
                     </svg></button>
             </div>
             <div class="modal__body">
-                <form class="form-grid" id="admin-interview" method="post" action="/Admin/save-interview">
+                <form class="form-grid" id="admin-interview" method="post" action="@Url.Action("SaveInterview", "Admin")">
  @Html.AntiForgeryToken()
 <input type="hidden" name="id" value="0"> 
                     <div class="field"><label class="field__label" for="f-status">Status</label><select class="select"
@@ -377,8 +352,10 @@
     </svg>
 
     @await Html.PartialAsync("_AccountSession")
+  <script src="~/js/navigation.js" asp-append-version="true"></script>
   <script src="../js/main.js"></script>
-    <script src="../js/admin.js"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+  <script src="~/js/admin-interview-directory.js" asp-append-version="true"></script>
 </body>
 
 </html>

@@ -1,17 +1,41 @@
 @model IReadOnlyList<EmployerMessage>
-@{ Layout = "_EmployerLayout"; ViewData["Title"] = "Candidate messages"; var candidates=(IReadOnlyList<HiringCandidate>)ViewData["Candidates"]!; var zone=(string)ViewData["TimeZone"]!; }
-<div class="page-head"><div class="page-head__title"><h1 class="h1">Candidate messages</h1><p class="lead">Prepare an update, review it, then deliver it as a SpeakUp notification.</p></div></div>
-<section class="panel form-panel"><div class="panel__head"><div><h2 class="panel__title">Compose a message</h2><p class="small muted">AI creates an editable draft. Nothing is sent until you select “Send message.”</p></div></div>
+@{ Layout = "_EmployerLayout"; ViewData["Title"] = "Candidate messages"; ViewData["IsEmployerMessagesView"] = true; var candidates=(IReadOnlyList<HiringCandidate>)ViewData["Candidates"]!; var zone=(string)ViewData["TimeZone"]!; }
+<div class="page-head"><div class="page-head__title"><p class="employer-page-kicker">SpeakUp / Candidate messages</p><h1 class="h1">Candidate messages</h1><p class="lead">Prepare an update, review it, then deliver it as a SpeakUp notification.</p></div></div>
+<div class="candidate-messages-workspace">
+<section class="panel form-panel candidate-messages-compose" aria-labelledby="candidate-compose-title">
+  <h2 id="candidate-compose-title">Compose a message</h2>
+  <p class="candidate-messages-note">AI drafts are editable. Nothing is sent until you choose Send message.</p>
 @if(candidates.Count==0){<p class="muted">There are no active applications available to message.</p>}else{
-<form method="post" action="/Employer/send-message" id="employer-message-form">@Html.AntiForgeryToken()
-<div class="form-grid"><label class="span-2">Candidate<select name="application" required>@foreach(var c in candidates){<option value="@c.Id">@c.Name · @c.JobTitle</option>}</select></label>
+<form method="post" action="@Url.Action("SendMessage", "Employer")" id="employer-message-form">@Html.AntiForgeryToken()
+<div class="form-grid candidate-messages-fields"><label class="span-2">Candidate<select name="application" required>@foreach(var c in candidates){<option value="@c.Id">@c.Name · @c.JobTitle</option>}</select></label>
 <label>Draft type<select name="intent"><option>Interview invitation</option><option>Follow-up</option><option>Application update</option><option>Decline</option></select></label>
-<div style="align-self:end"><button class="btn btnOutline" type="button" data-ai-action="message">Draft with AI</button></div>
+<div class="candidate-messages-draft"><button class="btn btnOutline" type="button" data-ai-action="message">Draft with AI</button></div>
 <label class="span-2">Subject<input name="subject" maxlength="180" required></label><label class="span-2">Message<textarea name="body" rows="7" maxlength="5000" required></textarea></label></div>
 <div class="form-actions"><button class="btn btnAccent" type="submit">Send message</button></div><div class="ai-result" data-ai-result aria-live="polite"></div>
 </form>}
 </section>
-<section class="panel employer-table-wrap"><div class="panel__head"><h2 class="panel__title">Recent messages</h2></div><table class="employer-table"><thead><tr><th>Candidate</th><th>Job</th><th>Subject</th><th>Sent</th></tr></thead><tbody>
-@foreach(var m in Model){<tr><td>@m.Candidate</td><td>@m.Job</td><td><details><summary>@m.Subject</summary><p style="white-space:pre-wrap">@m.Body</p></details></td><td>@EmployerText.Local(m.SentAt,zone).ToString("MMM d, yyyy h:mm tt")</td></tr>}
-@if(Model.Count==0){<tr><td colspan="4">No messages sent yet.</td></tr>}
-</tbody></table></section>
+<section class="panel candidate-messages-history" aria-labelledby="candidate-history-title">
+  <h2 id="candidate-history-title">Recent messages</h2>
+  @foreach (var message in Model)
+  {
+    var sentAt = EmployerText.Local(message.SentAt, zone);
+    <details class="candidate-message-entry">
+      <summary>
+        <span class="candidate-message-entry__subject">@message.Subject</span>
+        <span class="candidate-message-entry__sender">@message.Candidate</span>
+        <span class="candidate-message-entry__job">@message.Job</span>
+        <time class="candidate-message-entry__date" datetime="@sentAt.ToString("s")">
+          <span>@sentAt.ToString("MMM d, yyyy")</span>
+          <span class="candidate-message-entry__time">@sentAt.ToString("h:mm tt")</span>
+        </time>
+        <span class="candidate-message-entry__chevron" aria-hidden="true"></span>
+      </summary>
+      <p class="candidate-message-entry__body">@message.Body</p>
+    </details>
+  }
+  @if (Model.Count == 0)
+  {
+    <p class="muted candidate-messages-empty">No messages sent yet.</p>
+  }
+</section>
+</div>

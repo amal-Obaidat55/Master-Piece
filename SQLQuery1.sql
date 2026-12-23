@@ -398,9 +398,9 @@ INSERT ExpertBookings (CandidateUserId, ExpertUserId, RelatedJobId, Title, Start
 VALUES (1, 3, 1, 'Frontend interview preparation', '2026-11-20T10:00:00', '2026-11-20T11:00:00', 'https://meet.example.com/demo-session', 'Please focus on communicating project impact.', NULL, 'confirmed', 45.00);
 
 INSERT Notifications (UserId, Title, Message, TargetUrl, IsRead, CreatedAt) VALUES
-(1, 'Application update', 'Your application moved to the interview stage.', '../Job seeker/my-applications.html', 0, '2026-11-01T10:05:00'),
-(2, 'New applicant', 'Amal Obaidat applied for Frontend Developer.', 'applicants.html', 0, '2026-10-30T12:01:00'),
-(3, 'New booking', 'A candidate booked a coaching session.', 'expert-sessions.html', 0, '2026-11-02T08:00:00');
+(1, 'Application update', 'Your application moved to the interview stage.', '/JobSeeker/MyApplications', 0, '2026-11-01T10:05:00'),
+(2, 'New applicant', 'Amal Obaidat applied for Frontend Developer.', '/Employer/Applicants', 0, '2026-10-30T12:01:00'),
+(3, 'New booking', 'A candidate booked a coaching session.', '/Expert/Sessions', 0, '2026-11-02T08:00:00');
 
 INSERT UserSettings (UserId, Theme, LanguageCode, EmailNotifications, PushNotifications) VALUES
 (1, 'light', 'en', 1, 1), (2, 'dark', 'en', 1, 0), (3, 'light', 'en', 1, 1), (4, 'light', 'en', 1, 0), (5, 'light', 'en', 1, 1);
@@ -543,12 +543,12 @@ INSERT ExpertReviews (BookingId, CandidateUserId, ExpertUserId, Rating, ReviewTe
 (3, 7, 12, 4, 'The technical practice helped me feel more prepared.');
 
 INSERT Notifications (UserId, Title, Message, TargetUrl, IsRead, CreatedAt) VALUES
-(6, 'Application received', 'Your UX Designer application was submitted.', '../Job seeker/my-applications.html', 0, '2026-11-03T09:01:00'),
-(7, 'Interview practice complete', 'Your backend practice report is ready.', '../Job seeker/report.html', 0, '2026-11-04T14:30:00'),
-(8, 'New candidate application', 'A candidate applied for UX Designer.', 'applicants.html', 0, '2026-11-03T09:02:00'),
-(9, 'Session completed', 'A candidate left a review after a session.', 'expert-reviews.html', 0, '2026-11-18T11:05:00'),
-(12, 'New session booking', 'A candidate booked a coaching session.', 'expert-sessions.html', 0, '2026-11-25T13:01:00'),
-(13, 'Platform activity', 'New demo accounts were added.', 'admin-users.html', 1, '2026-11-04T16:00:00');
+(6, 'Application received', 'Your UX Designer application was submitted.', '/JobSeeker/MyApplications', 0, '2026-11-03T09:01:00'),
+(7, 'Interview practice complete', 'Your backend practice report is ready.', '/JobSeeker/Report', 0, '2026-11-04T14:30:00'),
+(8, 'New candidate application', 'A candidate applied for UX Designer.', '/Employer/Applicants', 0, '2026-11-03T09:02:00'),
+(9, 'Session completed', 'A candidate left a review after a session.', '/Expert/Reviews', 0, '2026-11-18T11:05:00'),
+(12, 'New session booking', 'A candidate booked a coaching session.', '/Expert/Sessions', 0, '2026-11-25T13:01:00'),
+(13, 'Platform activity', 'New demo accounts were added.', '/Admin/Users', 1, '2026-11-04T16:00:00');
 
 INSERT UserSettings (UserId, Theme, LanguageCode, EmailNotifications, PushNotifications) VALUES
 (6, 'light', 'en', 1, 1), (7, 'dark', 'en', 1, 1), (8, 'light', 'en', 1, 0), (9, 'light', 'en', 1, 1),

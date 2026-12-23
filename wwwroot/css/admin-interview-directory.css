@@ -1,0 +1,84 @@
+/* Interview directory C. Report view, shared filters and backend operations are unchanged. */
+.interview-directory .page-head .h1 { font-size:clamp(30px,3.4vw,44px); line-height:1.12; }
+.interview-directory__stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.interview-directory__metric { display:flex; gap:11px; align-items:flex-start; border:1px solid var(--line); border-radius:18px; padding:13px 14px; min-width:0; background:var(--surface); box-shadow:0 7px 20px rgba(43,14,67,.07); }
+.interview-directory__metric>div { display:grid; gap:4px; min-width:0; }
+.interview-directory__metric>div>span { color:var(--text-2); font-weight:650; font-size:14px; line-height:1.25; }
+.interview-directory__metric>div>strong { font-family:var(--font-display); font-size:30px; font-weight:800; line-height:1.1; color:var(--text); font-variant-numeric:tabular-nums; }
+.interview-directory__metric>div>small { color:var(--text-3); font-size:12px; line-height:1.3; }
+.interview-directory__metric-icon,.interview-directory__session-icon,.interview-directory__notice-icon { display:grid; place-items:center; color:var(--brand); background:var(--brand-soft); width:38px; height:38px; flex:0 0 38px; border-radius:11px; }
+.interview-directory__metric-icon svg { width:20px; height:20px; }
+.interview-directory__metric.metric-ok .interview-directory__metric-icon { color:var(--ok); background:var(--ok-soft); }
+.interview-directory__panel { background:var(--surface); border:1px solid var(--line); border-radius:22px; box-shadow:0 9px 26px rgba(43,14,67,.08); overflow:hidden; }
+.interview-directory__panel .panel__head { border:0; padding:17px 20px 12px; }
+.interview-directory__panel .toolbar .filters { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.interview-directory__panel .toolbar .filters .input-wrap { flex:1 1 300px; max-width:450px; }
+.interview-directory__panel .toolbar .filters .select { flex:0 1 220px; max-width:100%; }
+.interview-directory__panel .toolbar :is(.input,.select) { min-height:42px; border-radius:11px; }
+.interview-directory__panel .table-wrap { padding:0 20px; overflow:visible; }
+.interview-directory__panel .table { display:block; width:100%; border:0; min-width:0; }
+.interview-directory__panel .table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.interview-directory__panel .table tbody { display:grid; gap:13px; }
+.interview-directory__panel .table tbody tr[data-row] { display:grid; grid-template-columns:minmax(160px,1.16fr) minmax(155px,1fr) 82px minmax(255px,1.05fr); grid-template-areas:"interview candidate score actions" "status created score actions"; gap:4px 14px; align-items:start; min-width:0; margin:0; padding:16px; border:1px solid var(--line); border-radius:15px; background:var(--surface); box-shadow:0 4px 13px rgba(43,14,67,.07); }
+.interview-directory .interview-directory__panel .table td { display:block; min-width:0; text-align:start; padding:0; border:0; background:transparent; margin:0; overflow-wrap:anywhere; }
+.interview-directory__panel .table td::before { display:none!important; }
+.interview-directory__panel .table td[data-label="Interview"] { grid-area:interview; }
+.interview-directory__panel .table td[data-label="User"] { grid-area:candidate; }
+.interview-directory__panel .table td[data-label="Status"] { grid-area:status; padding-inline-start:52px!important; }
+.interview-directory__panel .table td[data-label="Score"] { grid-area:score; }
+.interview-directory__panel .table td[data-label="Created"] { grid-area:created; color:var(--text-2); font-size:13px; }
+.interview-directory__panel .table td[data-label="Actions"] { grid-area:actions; border-inline-start:1px solid var(--line); padding-inline-start:14px; align-self:stretch; display:flex; flex-direction:column; justify-content:center; gap:8px; }
+.interview-directory__title { display:flex; align-items:flex-start; gap:10px; min-width:0; }
+.interview-directory__title>div { min-width:0; }
+.interview-directory__title .item__title { display:block!important; font-size:17px; line-height:1.25; font-weight:750; }
+.interview-directory__title .item__meta { display:block; font-size:13px; color:var(--text-3); margin-top:4px; }
+.interview-directory__session-icon { width:42px; height:42px; flex-basis:42px; }
+.interview-directory__session-icon svg { width:22px;height:22px; }
+.interview-directory__field-label { display:block; color:var(--text-3); font-size:10px; text-transform:uppercase; letter-spacing:.05em; font-weight:700; margin:1px 0 6px; }
+.interview-directory__panel .table td[data-label="User"] strong { color:var(--text); font-size:14px; }
+.interview-directory__ring { display:grid; place-items:center; width:52px;height:52px; border-radius:50%; background:conic-gradient(var(--ok) calc(var(--score)*1%),var(--brand-soft) 0); }
+.interview-directory__ring strong { display:grid; place-items:center; width:42px;height:42px; border-radius:50%; background:var(--surface); color:var(--text); font-size:12px; font-weight:750; font-variant-numeric:tabular-nums; }
+.interview-directory__report-state { color:var(--text-3); font-size:13px; font-weight:700; }
+.interview-directory__report-state.has-report { color:var(--ok); }
+.interview-directory__panel .actions { display:flex; gap:7px; flex-wrap:wrap; align-items:center; justify-content:flex-start; }
+.interview-directory__panel .actions form { display:inline-flex; margin:0; }
+.interview-directory__panel .actions .interview-directory__open { min-height:34px; font-size:12px; padding:7px 12px; gap:6px; white-space:nowrap; }
+.interview-directory__panel .actions .interview-directory__open svg { width:15px; height:15px; }
+.interview-directory__panel .actions .iconBtn { display:grid; place-items:center; border:1px solid var(--line); border-radius:9px; width:31px; height:31px; min-width:31px; padding:0; background:var(--surface); color:var(--text); box-shadow:none; }
+.interview-directory__panel .actions .iconBtn svg { width:17px; height:17px; }
+.interview-directory__panel .actions .iconBtn[aria-label="Delete"] { color:var(--bad); }
+.interview-directory__panel .actions .iconBtn:hover:not(:disabled) { background:var(--brand-soft); border-color:var(--brand); color:var(--brand); }
+.interview-directory__panel .actions .iconBtn:disabled { opacity:.55; cursor:not-allowed; background:var(--surface-2); color:var(--text-3); }
+.interview-directory__rebuild-note { color:var(--text-3); font-size:11px; }
+.interview-directory__notice { border-radius:11px; margin:12px 20px 20px; padding:10px 13px; display:flex; align-items:center; flex-wrap:wrap; gap:9px 14px; background:var(--surface-2); font-size:12px; color:var(--text-2); }
+.interview-directory__notice strong { color:var(--text); }
+.interview-directory__notice-icon { width:28px;height:28px;flex-basis:28px; }
+.interview-directory__notice-icon svg { width:17px;height:17px; }
+.interview-directory__footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:14px 20px 0; }
+.interview-directory__footer[hidden],.interview-directory__panel tr[data-interview-page-hidden],.interview-directory__panel tr[hidden] { display:none!important; }
+.interview-directory__pager,.interview-directory__pager [data-interview-pages] { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.interview-directory__pager .btn { box-shadow:none; }
+.interview-directory__page { background:transparent; border:0; color:var(--text-2); min-width:32px; height:32px; border-radius:8px; cursor:pointer; }
+.interview-directory__page[aria-current="page"] { color:var(--brand); background:var(--brand-soft); font-weight:700; }
+@media(max-width:1100px) {
+ .interview-directory__panel .table tbody tr[data-row] { grid-template-columns:minmax(150px,1fr) minmax(145px,.9fr) 68px minmax(230px,1fr); gap:5px 10px; padding:13px; }
+ .interview-directory__panel .actions { gap:5px; }
+ .interview-directory__panel .actions .iconBtn { width:29px; min-width:29px; height:29px; }
+ .interview-directory__stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:900px) {
+ .interview-directory__panel .table tbody tr[data-row] { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px; grid-template-areas:"interview candidate score" "status created score" "actions actions actions"; }
+ .interview-directory__panel .table td[data-label="Actions"] { border-inline-start:0; border-top:1px solid var(--line); padding:10px 0 0; margin-top:6px; }
+}
+@media(max-width:560px) {
+ .interview-directory__panel .table-wrap { padding:0 12px; }
+ .interview-directory__panel .panel__head { padding:14px 12px; }
+ .interview-directory__panel .table tbody tr[data-row] { grid-template-columns:minmax(0,1fr) 64px; grid-template-areas:"interview score" "status score" "candidate candidate" "created created" "actions actions"; gap:8px; }
+ .interview-directory__panel .table td[data-label="Status"] { padding-inline-start:0!important; }
+ .interview-directory__stats { gap:8px; }
+ .interview-directory__metric { padding:10px; gap:7px; }
+ .interview-directory__metric-icon { width:30px;height:30px;flex-basis:30px; }
+ .interview-directory__metric>div>span { font-size:12px; }
+ .interview-directory__metric>div>strong { font-size:25px; }
+ .interview-directory__notice { margin:12px; }
+}

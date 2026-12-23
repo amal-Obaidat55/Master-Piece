@@ -552,3 +552,134 @@
         font-size: 32px
     }
 }
+.published-session-layout{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.15fr);gap:24px;align-items:start;margin-top:24px}
+.published-session-pricing{display:grid;grid-template-columns:1fr 110px;gap:14px}
+.published-session-description{white-space:pre-wrap;overflow-wrap:anywhere}
+.published-session-card h3{overflow-wrap:anywhere}
+.published-session-card form{margin:0}
+.published-session-card .booking-flow-actions{flex-wrap:wrap}
+@media(max-width:900px){.published-session-layout{grid-template-columns:1fr}}
+
+
+/* Expert workspace palette and surfaces. Candidate-facing Expert pages opt out. */
+body[data-audience="expert"] {
+    --expert-plum: #2b0e43;
+    --expert-pink: #edc1ef;
+    --expert-paper: #fffcff;
+    --expert-lilac: #f0e6f8;
+    --expert-rose: #efcbf1;
+    --expert-cream: #fff3c2;
+    --expert-edge: #2b0e43;
+    --expert-lift: 2px 4px 0 #2b0e43;
+    --expert-radius: 18px;
+}
+html[data-theme="dark"] body[data-audience="expert"] {
+    --expert-paper: #23182f;
+    --expert-lilac: #302040;
+    --expert-rose: #41254b;
+    --expert-cream: #393044;
+    --expert-edge: #79588f;
+    --expert-lift: 2px 4px 0 #15091d;
+}
+body[data-audience="expert"] .app > .sidebar {
+    background: #2b0e43;
+    color: #fff8fc;
+    border-inline-end: 1px solid #58336b;
+    box-shadow: none;
+}
+body[data-audience="expert"] .sidebar :is(.brand,.brandName,.menu-close) { color: #fff8fc; }
+body[data-audience="expert"] .sidebar .side-link { color: #f5eaf7; }
+body[data-audience="expert"] .sidebar .side-link:hover:not(.is-active) { background: #452657; color: #fff8fc; }
+body[data-audience="expert"] .sidebar .side-link.is-active {
+    background: var(--expert-pink);
+    color: var(--expert-plum);
+    box-shadow: 2px 3px 0 #170722;
+}
+body[data-audience="expert"] .sidebar .side-link.is-active::before { content: none; }
+body[data-audience="expert"] .sidebar .side-foot {
+    border-block-start: 1px solid #614473;
+    padding-block-start: 12px;
+}
+body[data-audience="expert"] .sidebar :is(a,button):focus-visible {
+    outline: 2px solid #fff3c2;
+    outline-offset: 3px;
+}
+body[data-audience="expert"] .topbar { border-block-end: 1px solid var(--line); }
+html:not([data-theme="dark"]) body[data-audience="expert"] .topbar { background: var(--expert-paper); }
+body[data-audience="expert"] .expert-workspace :is(.page-head,.session-manager__header) {
+    margin-block-end: 23px;
+}
+body[data-audience="expert"] .expert-workspace .page-head .h1 {
+    font-size: clamp(1.5rem, 2.25vw, 2rem);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+}
+/* Major cards use the same crisp edge and offset shadow as the primary buttons. */
+body[data-audience="expert"] .expert-workspace :is(
+    .expert-welcome, .expert-stat, .expert-dashboard-section, .expert-session-card,
+    .availability-editor, .expert-profile-form, .session-editor,
+    .session-collection__empty, .session-collection__list > article,
+    .rating-summary
+) {
+    background: var(--expert-paper);
+    border: 1px solid var(--expert-edge);
+    border-radius: var(--expert-radius);
+    box-shadow: var(--expert-lift);
+}
+body[data-audience="expert"] .expert-workspace > .panel {
+    background: var(--expert-paper);
+    border: 1px solid var(--expert-edge);
+    border-radius: var(--expert-radius);
+    box-shadow: var(--expert-lift);
+}
+body[data-audience="expert"] .expert-workspace .expert-stat:nth-child(1) { background: var(--expert-lilac); }
+body[data-audience="expert"] .expert-workspace .expert-stat:nth-child(2) { background: var(--expert-rose); }
+body[data-audience="expert"] .expert-workspace .expert-stat:nth-child(3) { background: var(--expert-cream); }
+body[data-audience="expert"] .expert-stat .notification-icon {
+    background: var(--expert-paper);
+    color: var(--brand);
+    border-radius: 11px;
+}
+body[data-audience="expert"] .expert-workspace :is(.expert-appointment,.availability-day,.session-editor__publish) {
+    background: var(--expert-lilac);
+}
+body[data-audience="expert"] .expert-workspace .session-editor__heading {
+    background: var(--expert-lilac);
+}
+body[data-audience="expert"] .expert-workspace .session-manager__bookings {
+    border: 1px solid var(--expert-edge);
+    border-radius: 999px;
+    box-shadow: 2px 3px 0 var(--expert-edge);
+}
+body[data-audience="expert"] .expert-workspace .expert-session-tabs button[aria-selected="true"] {
+    background: var(--expert-pink);
+    color: var(--expert-plum);
+    border-radius: 9px;
+}
+
+/* Compact titles and navigation for the Expert workspace only. */
+body[data-audience="expert"] .expert-workspace .session-manager__header h1 {
+    font-size: clamp(1.5rem, 2.25vw, 2rem);
+}
+body[data-audience="expert"] .expert-workspace .expert-welcome h2 {
+    font-size: clamp(1.2rem, 1.65vw, 1.42rem);
+}
+body[data-audience="expert"] .expert-workspace .expert-stat strong {
+    font-size: clamp(1.15rem, 1.5vw, 1.4rem);
+}
+body[data-audience="expert"] .sidebar .side-link {font-size:.85rem}
+body[data-audience="expert"] .sidebar .brandName {font-size:1.12rem}
+@media (min-width:1241px) {
+    body[data-audience="expert"] .app {--side-w:208px}
+    body[data-audience="expert"] .app > .sidebar {padding-inline:12px}
+    body[data-audience="expert"] .sidebar .side-link {padding:10px 11px;gap:9px}
+}
+@media (min-width:769px) and (max-width:1240px) {
+    body[data-audience="expert"] .app {--side-w:64px}
+    body[data-audience="expert"] .app > .sidebar {padding-inline:8px}
+    body[data-audience="expert"] .sidebar :is(.side-link,.side-cta) {width:44px;min-height:44px}
+    body[data-audience="expert"] .sidebar .side-link {padding:9px}
+}
+@media (max-width:768px) {
+    body[data-shell="app"][data-audience="expert"] .app > .sidebar {width:min(232px,84vw)}
+}

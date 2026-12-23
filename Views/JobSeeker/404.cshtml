@@ -2,6 +2,7 @@
 <html lang="en" dir="ltr">
 
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found — SpeakUp </title>
@@ -96,17 +97,14 @@
 
 <body data-shell="none">
   <div class="nf">
-    <div class="nf__top"><a class="brand" href="index.html" aria-label="SpeakUp  home"><svg class="brandMark"
-          aria-hidden="true">
-          <use href="#i-logo" />
-        </svg><span class="brandName">SpeakUp </span></a></div>
+    <div class="nf__top"><a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a></div>
     <main class="nf__body" id="main">
       <div class="nf__code" aria-hidden="true"><span>4</span><span>0</span><span>4</span></div>
       <h1 class="h1" style="color:#fff">This page doesn’t exist</h1>
       <p>The link may be broken or the page may have moved. Head back to somewhere that does.</p>
       <div class="row">
-        <a class="btn btnAccent lagreBtn" href="index.html">Go to home</a>
-        <a class="btn btnOutline lagreBtn" style="color:#fff" href="dashboard.html">Open dashboard</a>
+        <a class="btn btnAccent lagreBtn" href="@Url.Action("Index", "Home")">Go to home</a>
+        <a class="btn btnOutline lagreBtn" style="color:#fff" href="@Url.Action("Dashboard", "JobSeeker")">Open dashboard</a>
       </div>
     </main>
   </div>

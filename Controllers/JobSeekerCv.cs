@@ -33,18 +33,18 @@ public partial class JobSeekerController
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("save-description")]
+    [HttpPost]
     public IActionResult SaveDescription(string? jobTitle, string? jobDescription)
     {
         jobTitle = string.IsNullOrWhiteSpace(jobTitle) ? "Job description" : jobTitle.Trim();
         if (jobTitle.Length > 100 || string.IsNullOrWhiteSpace(jobDescription) || jobDescription.Length > CvPolicy().DescriptionLimit)
-            return Go("cv-analyzer", "Check the title and job description.");
+            return Go(nameof(CvAnalyzer), "Check the title and job description.");
         seeker.SaveDescription(UserId, jobTitle, jobDescription.Trim());
-        return Go("cv-analyzer", "Job description saved.");
+        return Go(nameof(CvAnalyzer), "Job description saved.");
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("analyze-cv")]
+    [HttpPost]
     [RequestSizeLimit(CvAnalysisPolicy.RequestLimit)]
     public async Task<IActionResult> AnalyzeCv(IFormFile? resume, int? savedCv, int? targetJob, int? application, string? jobTitle, string? jobDescription,
         EmployerResearchRequest researchRequest, [FromServices] CvEmployerResearchService cvResearch)
@@ -54,9 +54,9 @@ public partial class JobSeekerController
         if (application.HasValue && target is null) return NotFound();
         IActionResult CvError(string message)
         {
-            if (target is null) return Go("cv-analyzer", message);
+            if (target is null) return Go(nameof(CvAnalyzer), message);
             TempData["PageMessage"] = message;
-            return RedirectToAction(nameof(Page), new { page = "cv-analyzer", application = target.Id });
+            return RedirectToAction(nameof(CvAnalyzer), new { application = target.Id });
         }
         if (!ModelState.IsValid || jobTitle?.Length > 100 || jobDescription?.Length > policy.DescriptionLimit)
             return CvError("Check the job title and description.");
@@ -67,7 +67,7 @@ public partial class JobSeekerController
             if (!EmployerResearchService.Valid(researchRequest)) return CvError("Check the company website and public LinkedIn URL.");
             researchRequest.JobTitle = jobTitle;
             researchRequest.Purpose = "cv";
-            research = target is { Research: not null } &&
+            research = target is { Research: not null } && target.Research.InterviewResearchVersion >= EmployerInterviewResearch.Version &&
                 string.Equals(researchRequest.JobPostingUrl, target.PostingUrl, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(researchRequest.CompanyName, target.Company[..Math.Min(160, target.Company.Length)], StringComparison.OrdinalIgnoreCase)
                 ? target.Research : await cvResearch.Research(UserId, researchRequest, HttpContext.RequestAborted);
@@ -123,26 +123,26 @@ public partial class JobSeekerController
         };
         var analysis = seeker.SaveAnalysis(UserId, resumeId, job, title, description, result.Review, result.Model);
         return analysis == 0 ? CvError("This CV is unavailable.")
-            : RedirectToAction(nameof(Page), new { page = "cv-analyzer", analysis, application });
+            : RedirectToAction(nameof(CvAnalyzer), new { analysis, application });
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("delete-cv")]
+    [HttpPost]
     public IActionResult DeleteCv(int resume) =>
-        Go("cv-analyzer", seeker.DeleteResume(UserId, resume) ? "CV deleted. Its reports are in CV history." : "This CV is unavailable.");
+        Go(nameof(CvAnalyzer), seeker.DeleteResume(UserId, resume) ? "CV deleted. Its reports are in CV history." : "This CV is unavailable.");
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("delete-cv-analysis")]
+    [HttpPost]
     public IActionResult DeleteCvAnalysis(int analysis) => !ModelState.IsValid || analysis <= 0
         ? BadRequest()
-        : Go("cv-history", seeker.DeleteAnalysis(UserId, analysis) ? "Analysis deleted." : "This analysis is unavailable.");
+        : Go(nameof(CvHistory), seeker.DeleteAnalysis(UserId, analysis) ? "Analysis deleted." : "This analysis is unavailable.");
 
     [Authorize(Roles = "job_seeker")]
-    [HttpGet("optimized-cv")]
+    [HttpGet]
     public IActionResult OptimizedCv(int analysis) => ExportCv(analysis, null);
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("optimized-cv")]
+    [HttpPost]
     [RequestSizeLimit(2_000_000)]
     public IActionResult DownloadOptimizedCv([FromForm] int analysis, [FromForm] string? text)
     {
@@ -153,7 +153,7 @@ public partial class JobSeekerController
     }
 
     [Authorize(Roles = "job_seeker")]
-    [HttpPost("optimized-cv-match")]
+    [HttpPost]
     [RequestSizeLimit(2_000_000)]
     public IActionResult RecheckOptimizedCv([FromForm] int analysis, [FromForm] string? text)
     {

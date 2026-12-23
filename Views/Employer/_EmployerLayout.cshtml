@@ -5,12 +5,14 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+  <link rel="icon" type="image/x-icon" href="@Url.Content("~/images/speakup-icon-v2.ico")" />
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>@(ViewData["Title"] ?? "Employer workspace") — SpeakUp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/shell.css">
-  <link rel="stylesheet" href="../css/app.css"><link rel="stylesheet" href="../css/employer.css">
+  <link rel="stylesheet" href="../css/app.css"><link rel="stylesheet" href="~/css/employer.css" asp-append-version="true">
+  @await Html.PartialAsync("_SidebarDockStyles")
   <style>
     .ai-result{white-space:pre-wrap}.metric-bar{height:9px;background:#eee;border-radius:9px;overflow:hidden}.metric-bar span{display:block;height:100%;background:#7054c5}
   </style>
@@ -19,21 +21,35 @@
 <body data-shell="app" data-audience="employer">
   <div class="app">
     <aside class="sidebar">
-      <div class="sidebar__top"><a class="brand" href="employer-dashboard.html" aria-label="SpeakUp employer home"><svg class="brandMark" aria-hidden="true"><use href="#i-logo" /></svg><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button></div>
+      <div class="sidebar__top"><a class="brand" href="@Url.Action("Dashboard", "Employer")" aria-label="SpeakUp employer home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp</span></a><button class="iconBtn menu-close" type="button" data-action="menu-close" aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button></div>
       <nav class="side-nav" aria-label="Employer navigation"></nav>
-      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="create-edit-job.html"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span class="side-label">Post a job</span></a><a class="side-link" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg><span class="side-label">Log out</span></a></div>
+      <div class="side-foot"><a class="btn btnAccent btn--block side-cta" href="@Url.Action("CreateEditJob", "Employer")"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span class="side-label">Post a job</span></a><a class="side-link" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg><span class="side-label">Log out</span></a></div>
     </aside>
     <div class="app-main">
       <header class="topbar">
         <button class="iconBtn menu-btn" type="button" data-action="menu" aria-label="Open menu"><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg></button>
-        <a class="brand brand--mobile" href="employer-dashboard.html" aria-label="SpeakUp employer home"><svg class="brandMark" aria-hidden="true"><use href="#i-logo" /></svg><span class="brandName">SpeakUp</span></a>
+        <a class="brand brand--mobile" href="@Url.Action("Dashboard", "Employer")" aria-label="SpeakUp employer home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp</span></a>
         <span class="topbar__crumb">@ViewData["Title"]</span><div class="topbar__spacer"></div>
         <button class="iconBtn theme-btn" type="button" data-action="theme" aria-label="Switch theme"><span class="i-sun"><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg></span><span class="i-moon"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg></span></button>
-        <div class="dd"><button class="iconBtn" type="button" data-dropdown="notif-panel" aria-label="Notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg></button><div class="dropdown-panel notif" id="notif-panel" hidden><div class="dropdown-panel__head"><strong>Notifications</strong></div><div class="notif__list"><a class="notif__item" href="employer-notifications.html"><span>View all employer notifications</span></a></div></div></div>
-        <div class="dd"><button class="user-chip" type="button" data-dropdown="user-panel" aria-label="Account menu"><span class="avatar">@initials</span><span class="user-chip__name hide-sm">@employerName</span><svg class="icon hide-sm" aria-hidden="true"><use href="#i-chevron-down" /></svg></button><div class="dropdown-panel user-menu" id="user-panel" hidden><div class="user-menu__who"><strong>@employerName</strong><span class="small muted">Employer account</span></div><a class="menu-item" href="company-profile.html"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg> Company profile</a><a class="menu-item" href="employer-settings.html"><svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg> Settings</a><a class="menu-item" href="../Job seeker/index.html"><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg> Log out</a></div></div>
+        <div class="dd"><button class="iconBtn" type="button" data-dropdown="notif-panel" aria-label="Notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg></button><div class="dropdown-panel notif" id="notif-panel" hidden><div class="dropdown-panel__head"><strong>Notifications</strong></div><div class="notif__list"><a class="notif__item" href="@Url.Action("Notifications", "Employer")"><span>View all employer notifications</span></a></div></div></div>
+        <div class="dd"><button class="user-chip" type="button" data-dropdown="user-panel" aria-label="Account menu"><span class="avatar">@initials</span><span class="user-chip__name hide-sm">@employerName</span><svg class="icon hide-sm" aria-hidden="true"><use href="#i-chevron-down" /></svg></button><div class="dropdown-panel user-menu" id="user-panel" hidden><div class="user-menu__who"><strong>@employerName</strong><span class="small muted">Employer account</span></div><a class="menu-item" href="@Url.Action("CompanyProfile", "Employer")"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg> Company profile</a><a class="menu-item" href="@Url.Action("Settings", "Employer")"><svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg> Settings</a><a class="menu-item" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg> Log out</a></div></div>
       </header>
       <main class="page page-in employer-page" id="main">
-        @if (TempData["PageMessage"] is string message) { <div class="toast" role="status" style="display:block">@message</div> }
+        @if (TempData["PageMessage"] is string message)
+        {
+            if (ViewData["IsEmployerMessagesView"] is true && TempData["CandidateMessageDelivered"] is true)
+            {
+                <div class="candidate-message-confirmation" data-candidate-message-confirmation>
+                    <span class="candidate-message-confirmation__icon" aria-hidden="true">✓</span>
+                    <span role="status">@message</span>
+                    <button type="button" aria-label="Dismiss confirmation" data-dismiss-message-confirmation hidden>×</button>
+                </div>
+            }
+            else
+            {
+                <div class="toast" role="status" style="display:block">@message</div>
+            }
+        }
         @RenderBody()
       </main>
     </div>
@@ -52,6 +68,6 @@
   </svg>
   <form hidden>@Html.AntiForgeryToken()</form>
   @await Html.PartialAsync("_AccountSession")
-  <script src="../js/main.js"></script><script src="../js/employer.js"></script><script src="../js/navigation.js"></script><script src="../js/employer-ai.js"></script>
+  <script src="../js/main.js"></script><script src="../js/employer.js"></script><script src="~/js/navigation.js" asp-append-version="true"></script><script src="~/js/employer-ai.js" asp-append-version="true"></script>
 </body>
 </html>

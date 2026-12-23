@@ -155,13 +155,17 @@
     ring.querySelector('strong').textContent = `${completionPercent}%`;
 
     const row = document.querySelector('[data-training-plan-current="true"]');
-    const bar = row?.querySelector('progress');
-    if (!bar) return;
-    bar.max = 100;
-    bar.value = completionPercent;
-    row.querySelector('[data-training-history-count]').textContent = arabic
-      ? `${completed}/${tasks} أنشطة مكتملة` : `${completed}/${tasks} activities complete`;
-    row.querySelector('[data-training-history-percent]').textContent = `${completionPercent}%`;
+    const activity = row?.querySelector('[data-training-activity-state]');
+    const count = activity?.querySelector('[data-training-history-count]');
+    const status = activity?.querySelector('[data-training-history-status]');
+    if (!count || !status) return;
+    const remaining = Math.max(0, tasks - completed);
+    const state = remaining === 0 ? 'complete' : 'active';
+    activity.dataset.trainingActivityState = state;
+    count.textContent = remaining === 0
+      ? (arabic ? `أُنجزت كل الأنشطة (${tasks})` : `All ${tasks} ${tasks === 1 ? 'activity' : 'activities'} done`)
+      : (arabic ? `الأنشطة المتبقية: ${remaining}` : `${remaining} ${remaining === 1 ? 'activity' : 'activities'} left`);
+    status.textContent = remaining === 0 ? (arabic ? 'مكتمل' : 'Completed') : (arabic ? 'قيد التنفيذ' : 'In progress');
   }
 
   close.addEventListener('click', () => dialog.close());

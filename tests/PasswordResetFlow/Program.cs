@@ -38,25 +38,25 @@ try
     _=server.StandardOutput.ReadToEndAsync(); _=server.StandardError.ReadToEndAsync();
     using var handler=new HttpClientHandler { AllowAutoRedirect=false, CookieContainer=new CookieContainer() };
     using var client=new HttpClient(handler) { BaseAddress=new Uri("http://localhost:53078"), Timeout=TimeSpan.FromSeconds(10) };
-    for(var i=0;i<40;i++) { try { using var ready=await client.GetAsync("/Job%20seeker/reset-password"); if(ready.StatusCode==HttpStatusCode.OK) break; } catch(HttpRequestException) {} await Task.Delay(250); }
-    var url="/Job%20seeker/reset-password?token="+Uri.EscapeDataString(token);
+    for(var i=0;i<40;i++) { try { using var ready=await client.GetAsync("/Account/ResetPassword"); if(ready.StatusCode==HttpStatusCode.OK) break; } catch(HttpRequestException) {} await Task.Delay(250); }
+    var url="/Account/ResetPassword?token="+Uri.EscapeDataString(token);
     var page=await client.GetStringAsync(url);
     Check(page.Contains("name=\"password\""), "The emailed link opens the actual reset form.");
     string AntiForgery(string html) => WebUtility.HtmlDecode(Regex.Match(html,"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value);
     var antiforgery=AntiForgery(page);
-    async Task<HttpResponseMessage> Reset(string password,string confirm) => await client.PostAsync("/Job%20seeker/reset-password",new FormUrlEncodedContent(new Dictionary<string,string> {
+    async Task<HttpResponseMessage> Reset(string password,string confirm) => await client.PostAsync("/Account/ApplyPasswordReset",new FormUrlEncodedContent(new Dictionary<string,string> {
         ["token"]=token,["password"]=password,["confirmPassword"]=confirm,["__RequestVerificationToken"]=antiforgery }));
     using var mismatch=await Reset(nextPassword,"different");
     Check(mismatch.StatusCode==HttpStatusCode.OK && accounts.CanResetPassword(verification), "A password mismatch preserves the pending link without changing the password.");
     using var success=await Reset(nextPassword,nextPassword);
-    Check(success.StatusCode==HttpStatusCode.Redirect && success.Headers.Location?.OriginalString.EndsWith("/reset-password/complete")==true, "Saving the new password redirects to the standalone success screen.");
+    Check(success.StatusCode==HttpStatusCode.Redirect && success.Headers.Location?.OriginalString.EndsWith("/Account/PasswordResetComplete")==true, "Saving the new password redirects to the standalone success screen.");
     var saved=accounts.Find(account!.Id)!;
     Check(accounts.MatchesPassword(saved,nextPassword) && !accounts.MatchesPassword(saved,initialPassword), "The new database password works and the old password no longer works.");
     Check(!accounts.CanResetPassword(verification) && !accounts.ResetPassword(verification,initialPassword), "The same reset link cannot be reused.");
     var used=await client.GetStringAsync(url);
     Check(!used.Contains("name=\"password\""), "A used link displays the expired/used screen, not another password form.");
-    var login=await client.GetStringAsync("/Job%20seeker/auth.html");
-    using var signedIn=await client.PostAsync("/Job%20seeker/login",new FormUrlEncodedContent(new Dictionary<string,string> {
+    var login=await client.GetStringAsync("/Account/Login");
+    using var signedIn=await client.PostAsync("/Account/Login",new FormUrlEncodedContent(new Dictionary<string,string> {
         ["email"]=account.Email,["password"]=nextPassword,["__RequestVerificationToken"]=AntiForgery(login) }));
     Check(signedIn.StatusCode==HttpStatusCode.Redirect && signedIn.Headers.Location?.OriginalString.StartsWith("/Employer/")==true, "The real login endpoint accepts the new password.");
 }

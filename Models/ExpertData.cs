@@ -41,9 +41,11 @@ public record ExpertCard(int Id,string Name,string? Title,string? Company,string
 public record ExpertWeeklyHours(int Day,TimeOnly Starts,TimeOnly Ends,string TimeZone);
 public record ExpertBlockedDate(DateOnly Date,string? Note);
 public record ExpertAvailabilityView(string TimeZone,int Duration,IReadOnlyList<ExpertWeeklyHours> Hours,IReadOnlyList<ExpertBlockedDate> Blocks);
-public record ExpertTimeSlot(DateTime StartsUtc,DateTime EndsUtc);
+public record ExpertTimeSlot(DateTime StartsUtc,DateTime EndsUtc,string Title = "Portfolio review",decimal? Price = null,
+    string? Currency = null,string? Description = null);
 public record ExpertCalendar(ExpertCard Expert,IReadOnlyList<ExpertTimeSlot> Slots);
-public record ExpertPublicProfile(ExpertCard Expert,IReadOnlyList<ExpertReview> Reviews,ExpertTimeSlot? NextSlot,int AvailableThisWeek);
+public record ExpertPublicProfile(ExpertCard Expert,IReadOnlyList<ExpertReview> Reviews,ExpertTimeSlot? NextSlot,int AvailableThisWeek,
+    IReadOnlyList<ExpertTimeSlot>? PublishedSessions = null);
 public record ExpertReview(int Rating,string? Text,string Reviewer,string Session,DateTime CreatedAt);
 
 public record ExpertBooking(int Id,int CandidateId,int ExpertId,string Title,string Candidate,string ExpertName,
@@ -75,7 +77,8 @@ public record ExpertBooking(int Id,int CandidateId,int ExpertId,string Title,str
 public record ExpertWorkspace(ExpertCard Expert,ExpertAvailabilityView Availability,IReadOnlyList<ExpertBooking> Sessions,
     IReadOnlyList<ExpertReview> Reviews,int BookedThisWeek,int FreeThisWeek);
 
-public record ExpertBookingDraft(ExpertCard Expert,DateTime StartsUtc,string? Focus = null,string? Notes = null)
+public record ExpertBookingDraft(ExpertCard Expert,DateTime StartsUtc,string? Focus = null,string? Notes = null,
+    string Title = "Portfolio review",string? Description = null)
 {
     public string StartsValue => StartsUtc.ToString("O",CultureInfo.InvariantCulture);
     public DateTime LocalStart => TimeZoneInfo.ConvertTimeFromUtc(StartsUtc,ExpertDisplay.Zone("Asia/Amman"));
