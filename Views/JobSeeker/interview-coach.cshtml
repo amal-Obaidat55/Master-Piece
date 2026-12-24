@@ -17,7 +17,7 @@
   </script>
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
-  <link rel="stylesheet" href="../css/candidate-navigation.css">
+  <link rel="stylesheet" href="/css/candidate-navigation.css?v=logout2">
   <link rel="stylesheet" href="../css/interview-coach.css">
   <link rel="stylesheet" href="/css/seeker-page-header.css?v=2">
 </head>
@@ -33,7 +33,9 @@
       </main>
     </div>
   </div>
-  <script src="../js/candidate-navigation.js"></script>
+  <script src="/js/candidate-navigation.js" asp-append-version="true"></script>
+  @{ ViewData["HideInterviewCoach"] = true; }
+  @await Html.PartialAsync("_AccountSession")
   <script src="../js/interview-coach.js" asp-append-version="true" defer></script>
 </body>
 </html>

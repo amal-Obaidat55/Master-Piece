@@ -27,7 +27,7 @@
       document.documentElement.dataset.theme = t;
     } catch (e) { }
   </script>
-  <link rel="stylesheet" href="../css/candidate-navigation.css">
+  <link rel="stylesheet" href="/css/candidate-navigation.css?v=logout2">
   @if (cvWorkspace) { <link rel="stylesheet" href="~/css/cv-workspace.css" asp-append-version="true"> }
   <link rel="stylesheet" href="/css/seeker-page-header.css?v=1">
 </head>
@@ -270,7 +270,7 @@
   @if (!applications) { <script src="../js/cv-delete.js"></script> }
   @await RenderSectionAsync("Scripts", required: false)
   <script src="../js/navigation.js"></script>
-  <script src="../js/candidate-navigation.js"></script>
+  <script src="/js/candidate-navigation.js" asp-append-version="true"></script>
 </body>
 
 </html>

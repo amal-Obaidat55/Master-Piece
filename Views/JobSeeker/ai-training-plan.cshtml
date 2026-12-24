@@ -47,8 +47,9 @@
   <link rel="stylesheet" href="~/css/training-quiz.css" asp-append-version="true">
   <link rel="stylesheet" href="~/css/training-history.css" asp-append-version="true">
   <script>document.documentElement.classList.add('js'); try { document.documentElement.dataset.theme = localStorage.getItem('hr_theme') || 'light' } catch (e) { }</script>
-  <link rel="stylesheet" href="../css/candidate-navigation.css">
+  <link rel="stylesheet" href="/css/candidate-navigation.css?v=logout2">
   <link rel="stylesheet" href="/css/seeker-page-header.css?v=2">
+  <link rel="stylesheet" href="~/css/training-plan.css" asp-append-version="true">
 </head>
 
 <body data-shell="app" data-audience="candidate">
@@ -186,14 +187,27 @@
         }
         else
         {
-          <div class="page-head training-hero seeker-page-head">
-            <span class="training-hero__icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 18 19-9 19 9-19 9zM13 22v12c7 6 15 6 22 0V22M43 18v15"/></svg></span>
-            <div class="page-head__title"><span class="seeker-page-head__label">SpeakUp / Training Workspace</span>
-              <h1 class="h1">@T("Training History & Reports","سجل التدريب والتقارير")</h1>
-              <p class="lead">@T("Choose the plan you want to work on.","اختر الخطة التي تريد العمل عليها.")</p>
+          <header class="tp-hero" id="selected-plan" aria-labelledby="tp-title">
+            <div class="tp-hero__main">
+              <a class="tp-back" href="@Url.Action("AiTrainingPlan", "JobSeeker")#training-history"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m5-5-5 5 5 5" /></svg>@T("Choose another plan","اختَر خطة أخرى")</a>
+              <span class="tp-kicker">@T("SELECTED TRAINING PLAN","خطة التدريب المعروضة")</span>
+              <h1 id="tp-title" dir="auto">@(selected!.Title ?? independent)</h1>
+              <ul class="tp-facts">
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg><span data-training-summary-count translate="no">@(tasks.Count > 0 ? T($"{done} of {tasks.Count} tasks completed",$"أكملت {done} من أصل {tasks.Count} مهام") :
+                  T("No training tasks yet.","لا توجد مهام تدريبية بعد."))</span></li>
+                @if (selected.Score is decimal interviewScore)
+                {
+                  <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg><span translate="no">@T($"Interview score {interviewScore:0.#}%",$"علامة المقابلة {interviewScore:0.#}%")</span></li>
+                }
+                @if (selected.Date is DateTime planDate)
+                {
+                  <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M8 3v4m8-4v4" /></svg><span translate="no">@planDate.ToString("dd MMM yyyy", culture)</span></li>
+                }
+              </ul>
+              @if (selected.HasReport) { <a class="tp-report" href="@Url.Action("Report", "JobSeeker")?interview=@selected.InterviewId">@T("View interview report","عرض تقرير المقابلة")</a> }
             </div>
-            @if (selected is not null) { <a class="btn btnOutline" href="@Url.Action("AiTrainingPlan", "JobSeeker")#training-history">@T("Choose another plan","اختَر خطة أخرى")</a> }
-          </div>
+            <div class="tp-ring" data-training-ring style="--v:@progress"><strong>@(progress)%</strong><small>@T("complete","مكتمل")</small></div>
+          </header>
         }
         <section hidden class="kpis" aria-label="@T("Overall training progress","التقدّم الإجمالي في التدريب")">
           @foreach (var (label, value, icon) in metrics)
@@ -204,18 +218,9 @@
         </section>
         @if (selected is not null)
         {
-        <div class="training-summary panel" id="selected-plan">
-          <div><span class="eyebrow">@T("SELECTED TRAINING PLAN","خطة التدريب المعروضة")</span>
-            <h2 dir="auto">@(selected.Title ?? independent)</h2>
-            <p class="muted" data-training-summary-count translate="no">@(tasks.Count > 0 ? T($"{done} of {tasks.Count} tasks completed",$"أكملت {done} من أصل {tasks.Count} مهام") :
-              T("No training tasks yet.","لا توجد مهام تدريبية بعد."))</p>
-            @if (selected?.HasReport == true) { <a class="training-report-link" href="@Url.Action("Report", "JobSeeker")?interview=@selected.InterviewId">@T("View interview report","عرض تقرير المقابلة")</a> }
-          </div>
-          <div class="progress-ring" data-training-ring style="--v:@progress"><strong>@(progress)%</strong><small>@T("complete","مكتمل")</small></div>
-        </div>
         <div class="training-layout">
           <section>
-            <h2>Training schedule</h2>
+            <h2>@T("Training schedule","جدول التدريب")</h2>
             @if (next is not null)
             { <p class="small muted" translate="no">@T("Train with your AI coach, practise realistic answers and get feedback. Technical tasks also include a lesson-based quiz.", "تدرّب مع مدرّبك الذكي على مواقف وإجابات فعلية واحصل على ملاحظات عليها. وتتضمن المهام البرمجية أيضًا اختبارًا قصيرًا مبنيًا على المصادر.")</p> }
             <div class="timeline">
@@ -226,13 +231,16 @@
                 var interviewSkill = LearningResources.IsInterviewTraining(item);
                 var canQuiz = !interviewSkill;
                 var quizLanguage = UiLanguage.IsArabic(item.Language ?? preferredLanguage) ? "ar" : "en";
-                <article class="training-day" id="training-task-@item.Id">
-                  <div class="day-bubble">@(item.Due?.ToString("dd MMM", culture) ?? "—")</div>
-                  <div>
-                    @if (item.Category is "Language practice" or "Speaking practice") { <p class="eyebrow">@item.Category</p> }
-                    <strong data-training-title>@item.Title</strong>
-                    <p>@(SpeakUp.Ai.TrainingLanguagePolicy.Applies(item) ? T(SpeakUp.Ai.TrainingLanguagePolicy.Objective, "حسّن قواعد إجابتك ووضوحها وترتيبها مع الحفاظ على المعنى. وضّح الكلمات الغامضة قبل استبدالها.") : item.Description)</p>
-                    <p class="small muted" data-training-outline translate="no">@T("For this topic: a short explanation, practical steps, a worked example, one practice question and feedback on your answer.", "لهذا الموضوع: شرح مختصر، خطوات تطبيق، مثال محلول، سؤال تدريبي وملاحظات على إجابتك.")</p>
+                <article class="training-day tp-task" id="training-task-@item.Id">
+                  <header class="tp-task__head">
+                    <div class="day-bubble">@(item.Due?.ToString("dd MMM", culture) ?? "—")</div>
+                    <div>
+                      @if (item.Category is "Language practice" or "Speaking practice") { <p class="tp-tag">@item.Category</p> }
+                      <strong data-training-title>@item.Title</strong>
+                    </div>
+                  </header>
+                  <p class="tp-task__goal">@(SpeakUp.Ai.TrainingLanguagePolicy.Applies(item) ? T(SpeakUp.Ai.TrainingLanguagePolicy.Objective, "حسّن قواعد إجابتك ووضوحها وترتيبها مع الحفاظ على المعنى. وضّح الكلمات الغامضة قبل استبدالها.") : item.Description)</p>
+                  <p class="tp-task__outline" data-training-outline translate="no">@T("For this topic: a short explanation, practical steps, a worked example, one practice question and feedback on your answer.", "لهذا الموضوع: شرح مختصر، خطوات تطبيق، مثال محلول، سؤال تدريبي وملاحظات على إجابتك.")</p>
                     @if (resources.Length > 0)
                     {
                     <details class="training-references"><summary>@T("Additional learning references", "مراجع إضافية للتعلّم")</summary>
@@ -245,9 +253,7 @@
                     }
                     </details>
                     }
-                    @if (selected?.HasReport == true) { <a href="@Url.Action("Report", "JobSeeker")?interview=@item.InterviewId" class="link">Review</a> }
-                    else { <a href="@Url.Action("InterviewSetup", "JobSeeker")" class="link">Practice</a> }
-                  </div>
+                  <footer class="tp-task__actions">
                   <form method="post" action="@Url.Action("TrainingStatus", "JobSeeker")" data-training-status="@item.Status">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="item" value="@item.Id">
@@ -261,14 +267,17 @@
                     <button class="btn btnAccent btn--sm" type="button" data-training-tutor-open data-tutor-language="@quizLanguage" aria-label="@T("Train on", "تدرّب على") @item.Title" translate="no">@T("Train on this topic", "تدرّب على هذا الموضوع")</button>
                     @if (canQuiz) { <button class="btn btnOutline btn--sm" type="button" data-training-quiz-open data-quiz-language="@quizLanguage" hidden translate="no">@T("Take quiz", "ابدأ الاختبار")</button> }
                   </form>
+                    @if (selected?.HasReport == true) { <a href="@Url.Action("Report", "JobSeeker")?interview=@item.InterviewId" class="link">Review</a> }
+                    else { <a href="@Url.Action("InterviewSetup", "JobSeeker")" class="link">Practice</a> }
+                  </footer>
                 </article>
               }
               @if (tasks.Count == 0) { <p class="muted">@T("This report has no training tasks.","لا توجد مهام مرتبطة بهذا التقرير.")</p> }
             </div>
           </section>
-          <aside class="panel tip-panel"><span class="eyebrow">NEXT PRACTICE</span>
+          <aside class="panel tip-panel tp-next"><span class="eyebrow">@T("NEXT PRACTICE","التدريب التالي")</span>
             <h3>@(next?.Title ?? (journey.HasCv ? T("Start a practice interview","ابدأ مقابلة تدريبية") : T("Analyze your CV","حلّل سيرتك الذاتية")))</h3>
-            <p>@(next is not null && SpeakUp.Ai.TrainingLanguagePolicy.Applies(next) ? T(SpeakUp.Ai.TrainingLanguagePolicy.Objective, "حسّن قواعد إجابتك ووضوحها وترتيبها مع الحفاظ على المعنى. وضّح الكلمات الغامضة قبل استبدالها.") : next?.Description ?? journey.NextMessage)</p>
+            <p class="tp-next__text">@(next is not null && SpeakUp.Ai.TrainingLanguagePolicy.Applies(next) ? T(SpeakUp.Ai.TrainingLanguagePolicy.Objective, "حسّن قواعد إجابتك ووضوحها وترتيبها مع الحفاظ على المعنى. وضّح الكلمات الغامضة قبل استبدالها.") : next?.Description ?? journey.NextMessage)</p>
             @if (journey.PreviousScore is decimal before && journey.LatestScore is decimal latest)
             {
               var change = latest - before;
@@ -527,7 +536,7 @@
   <script src="../js/main.js"></script>
   <script src="../js/jobs.js"></script>
   <script src="../js/navigation.js"></script>
-  <script src="../js/candidate-navigation.js"></script>
+  <script src="/js/candidate-navigation.js" asp-append-version="true"></script>
   <script src="~/js/training-history.js" asp-append-version="true" defer></script>
   <script src="~/js/training-quiz.js" asp-append-version="true" defer></script>
   <script src="~/js/training-recorder.js" asp-append-version="true" defer></script>

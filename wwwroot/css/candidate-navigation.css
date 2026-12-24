@@ -75,13 +75,15 @@ body[data-audience="candidate"] .app-main {
 .candidate-nav__more[open] summary { color: var(--brand); background: var(--brand-soft); }
 .candidate-nav__more summary .icon { display: block; width: 21px; height: 21px; opacity: 1; }
 .candidate-nav__more summary::-webkit-details-marker { display: none; }
+.candidate-nav__logout { margin-top: 6px; border-top-color: var(--line); background: none; font-family: inherit; text-align: start; cursor: pointer; }
+.candidate-nav__menu .candidate-nav__logout .icon { display: inline-block; }
 .candidate-nav__menu {
   position: absolute;
   inset-block-start: calc(100% + 10px);
   inset-inline-end: 0;
   display: grid;
   min-width: min(220px, 80vw);
-  max-height: min(70dvh, 480px);
+  max-height: min(calc(100dvh - 96px), 640px);
   overflow: auto;
   padding: 8px;
   border: 1px solid var(--line);

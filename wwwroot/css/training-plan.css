@@ -1,0 +1,61 @@
+/* Selected training plan: one hero, roomy task cards and a sticky "next practice" card. */
+#main .tp-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:28px;
+  margin-block-end:30px;padding:clamp(22px,3.4vw,40px);border-radius:24px;color:#fff;
+  background:linear-gradient(120deg,#2b0e43 0%,#46176f 55%,#7a2cc9 100%);box-shadow:0 18px 38px rgba(43,14,67,.2)}
+#main .tp-hero::after{content:"";position:absolute;z-index:-1;inset-block-start:-110px;inset-inline-end:-70px;width:320px;height:320px;border:1px solid #edc1ef38;border-radius:50%;
+  box-shadow:0 0 0 30px #edc1ef17,0 0 0 62px #edc1ef0e;pointer-events:none}
+#main .tp-hero__main{min-width:0}
+#main .tp-back{display:inline-flex;align-items:center;gap:7px;margin-block-end:20px;padding:7px 14px;border:1px solid #edc1ef66;border-radius:999px;color:#f6e3f8;font-size:.82rem;font-weight:700;text-decoration:none}
+#main .tp-back:hover{background:#edc1ef;color:#2b0e43}
+#main .tp-back .icon{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+html[dir="rtl"] #main .tp-back .icon{transform:scaleX(-1)}
+#main .tp-kicker{display:block;margin-block-end:8px;color:#fff3c2;font-size:.69rem;font-weight:800;letter-spacing:.11em}
+#main .tp-hero h1{margin:0;color:inherit;font:800 clamp(1.7rem,3.4vw,2.7rem)/1.15 var(--font-display,Archivo,system-ui,sans-serif);letter-spacing:-.035em;overflow-wrap:anywhere}
+html[lang="ar"] #main .tp-hero h1,html[lang="ar"] #main .tp-kicker{letter-spacing:normal}
+#main .tp-facts{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0 0;padding:0;list-style:none}
+#main .tp-facts li{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:10px;background:#ffffff17;font-size:.85rem;font-weight:600}
+#main .tp-facts .icon{width:15px;height:15px;fill:none;stroke:#edc1ef;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#main .tp-report{display:inline-block;margin-block-start:18px;padding:10px 18px;border-radius:999px;background:#edc1ef;color:#2b0e43;font-weight:750;font-size:.87rem;text-decoration:none}
+#main .tp-report:hover{background:#f8dbf7}
+#main .tp-ring{flex:none;display:grid;place-content:center;justify-items:center;width:clamp(108px,12vw,148px);aspect-ratio:1;border-radius:50%;position:relative;isolation:isolate;
+  background:conic-gradient(#fff3c2 calc(var(--v)*1%),#ffffff2b 0)}
+#main .tp-ring::before{content:"";position:absolute;z-index:-1;inset:10px;border-radius:50%;background:#33114f}
+#main .tp-ring strong{font-size:1.7rem;line-height:1}
+#main .tp-ring small{margin-block-start:5px;font-size:.75rem;color:#e8d3f0}
+
+#main .training-layout{grid-template-columns:minmax(0,1fr) 330px;gap:26px}
+#main .training-layout > section > h2{margin:0 0 6px}
+#main .training-layout > section > .small{margin:0;max-width:72ch}
+#main .training-layout .timeline{display:grid;gap:16px;margin-block-start:18px}
+#main .tp-task.training-day{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:22px;border-radius:20px;background:var(--surface);box-shadow:0 10px 26px rgba(43,14,67,.07);scroll-margin-top:150px}
+#main .tp-task::before,#main .tp-task::after{display:none}
+#main .tp-task__head{display:flex;align-items:center;gap:14px}
+#main .tp-task__head > div:last-child{min-width:0}
+#main .tp-task__head strong{display:block;font-size:1.13rem;line-height:1.4;overflow-wrap:anywhere}
+#main .tp-task .day-bubble{flex:none;min-width:66px;padding:12px 10px;border-radius:14px;background:var(--brand-soft);font-size:.78rem}
+#main .tp-tag{margin:0 0 4px;color:var(--brand);font-size:.72rem;font-weight:800}
+#main .tp-task__goal{margin:0;line-height:1.75;color:var(--text-2)}
+#main .tp-task__outline{margin:0;padding:11px 14px;border-radius:12px;background:color-mix(in srgb,var(--brand-soft) 55%,transparent);font-size:.82rem;line-height:1.6;color:var(--text-2)}
+#main .tp-task .training-references summary{cursor:pointer;font-weight:700;font-size:.85rem;color:var(--brand)}
+#main .tp-task__actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;padding-block-start:16px;border-block-start:1px solid var(--line)}
+#main .tp-task__actions form[data-training-status]{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#main .tp-task__actions select{width:auto;min-width:150px}
+#main .tp-task__actions > a{margin-inline-start:auto;font-weight:700}
+
+#main .tp-next{position:sticky;top:152px;padding:22px;border-radius:20px}
+#main .tp-next h3{font-size:1.15rem;line-height:1.45}
+#main .tp-next__text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;color:var(--text-2);font-size:.9rem;line-height:1.7}
+#main .tp-next > .btn{display:flex;justify-content:center;width:100%;margin-block-start:14px}
+
+@media(max-width:900px){
+  #main .training-layout{grid-template-columns:minmax(0,1fr)}
+  #main .tp-next{position:static}
+}
+@media(max-width:560px){
+  #main .tp-hero{flex-direction:column;align-items:stretch;text-align:start}
+  #main .tp-ring{align-self:center;order:2}
+  #main .tp-task.training-day{padding:16px}
+  #main .tp-task__actions form[data-training-status]{width:100%}
+  #main .tp-task__actions form[data-training-status] > :is(select,.btn){width:100%}
+  #main .tp-task__actions > a{margin-inline-start:0}
+}
