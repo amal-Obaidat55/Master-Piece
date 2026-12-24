@@ -41,12 +41,7 @@
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Upload CV] --> B[Analyze] --> C[Practice interview] --> D[Score and training plan]
-    D -->|score below 50%| C
-    D -->|score 50% or more| E[Book an expert or apply for jobs]
-```
+![The five steps from uploading a CV to connecting with experts and jobs. A completed CV analysis and a score of 50% or more unlock the last step; below that, follow the training plan and practise again.](docs/images/journey.png)
 
 ## Features
 
