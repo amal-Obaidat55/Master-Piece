@@ -2,26 +2,7 @@
     <aside class="demo-card-preview-panel" aria-label="Interactive demonstration card">
         <div class="demo-preview-heading"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg> LIVE PREVIEW</span><span class="demo-preview-tag">DEMO ONLY</span></div>
         <div class="demo-preview-scene">
-    <div class="demo-card-stage" data-card-stage aria-hidden="true">
-        <div class="demo-card-tilt">
-            <div class="demo-card-turn">
-                <div class="demo-card-illustration demo-card-face demo-card-front">
-                    <div class="demo-card-top"><span>SpeakUp</span><span>VISA</span></div>
-                    <span class="demo-card-chip"></span>
-                    <strong class="demo-card-digits" data-card-preview data-card-part="number">•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</strong>
-                    <div class="demo-card-bottom"><span data-card-part="holder"><small>CARDHOLDER</small><b data-name-preview>CARDHOLDER</b></span><span data-card-part="expiry"><small>EXPIRES</small><b data-expiry-preview>MM/YY</b></span></div>
-                    <div class="demo-card-sheen"></div>
-                </div>
-                <div class="demo-card-illustration demo-card-face demo-card-back">
-                    <div class="demo-card-back-top"><span>SpeakUp</span><small>DEMO CARD</small></div>
-                    <div class="demo-card-magstripe"></div>
-                    <div class="demo-card-sign-row"><div class="demo-card-signature">Demo User</div><span class="demo-card-cvv" data-card-part="cvv"><small>CVV</small><b data-cvv-preview>•••</b></span></div>
-                    <div class="demo-card-back-bottom"><span>For demonstration only</span><b>VISA</b></div>
-                    <div class="demo-card-sheen"></div>
-                </div>
-            </div>
-        </div>
-    </div>
+    @await Html.PartialAsync("~/Views/JobSeeker/_DemoCard.cshtml")
         </div>
         <div class="demo-preview-caption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a8 8 0 0 1 14-2l2 3M20 4v5h-5M20 16a8 8 0 0 1-14 2l-2-3M4 20v-5h5"/></svg><span><strong>Try the interactive card</strong><small>Hover to tilt. Focus on CVV to flip it.</small></span></div>
         <div class="demo-preview-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6zM8.5 12l2 2 5-5"/></svg><span>Fictional test details only. No real card data is submitted.</span></div>

@@ -174,7 +174,7 @@ deploy/        container deployment files
 | File | Description |
 |---|---|
 | [Documentation (PDF)](docs/SpeakUp_Documentation.pdf) · [Word](docs/SpeakUp_Documentation.docx) | Full project report |
-| [Presentation (PDF)](docs/SpeakUp_Presentation.pdf) · [PowerPoint](docs/SpeakUp_Presentation.pptx) | Graduation presentation |
+| [Presentation (PDF)](docs/SpeakUp_Presentation.pdf) | Graduation presentation |
 | [Setup guide](docs/SETUP.md) | Database, AI, speech, email and configuration |
 | [Technical notes](docs/TECHNICAL-NOTES.md) | Training, quizzes, speech and workspace behaviour |
 

@@ -26,7 +26,56 @@
         module.exports = { isTestCard, previewDetails };
         return;
     }
-    document.querySelectorAll("[data-demo-card-form]").forEach(form => {
+    // Sends the form once, then shows the server's own result page when the scene ends.
+    async function acceptPayment(form, card, from) {
+        const { payItem, payAmount, payReference } = form.dataset;
+        const trial = form.dataset.demoKind === "trial";
+        const amountText = window.speakUpLocale?.translate(payAmount) ?? payAmount;
+        const body = new URLSearchParams(new FormData(form));
+        let result = null, url = "";
+        const scene = await window.SpeakUpPayment.play({
+            card, from,
+            details: { item: payItem, amount: payAmount, reference: payReference, badge: trial ? "ACTIVE" : "PAID",
+                start: trial ? "Start free trial" : `Pay ${amountText}`, paid: `${trial ? "Active" : "Paid"} · ${amountText}` },
+            request: async () => {
+                const response = await fetch(form.action, { method: "POST", body, credentials: "same-origin" });
+                if (!response.ok) return false;
+                const page = new DOMParser().parseFromString(await response.text(), "text/html");
+                if (!page.querySelector("main.plans-shell")) return false;
+                result = page; url = response.url;
+                return Boolean(page.querySelector(".demo-receipt"));
+            }
+        });
+        // Never resend after an unclear answer: reload and show the stored payment status.
+        if (!result) { window.location.reload(); return; }
+        const current = document.querySelector("main.plans-shell"), next = document.adoptNode(result.querySelector("main.plans-shell"));
+        current.replaceWith(next);
+        history.replaceState(null, "", url);
+        bindForms();
+        window.scrollTo(0, 0);
+        await scene.close();
+        const focus = next.querySelector(".demo-receipt h3") || next.querySelector(".plans-message");
+        if (focus) { focus.tabIndex = -1; focus.focus(); }
+    }
+    function bindConfirm(form) {
+        const button = form.querySelector("button[type=submit]");
+        let busy = false;
+        form.addEventListener("submit", event => {
+            if (busy) { event.preventDefault(); return; }
+            busy = true;
+            if (!window.SpeakUpPayment?.available) return;
+            event.preventDefault();
+            const card = form.querySelector("template[data-pay-card]").content.querySelector("[data-card-stage]").cloneNode(true);
+            const shown = previewDetails({ holder: "DEMO USER", number: "4242424242424242", expiry: "1230", cvv: "" });
+            card.querySelector("[data-card-preview]").textContent = shown.number;
+            card.querySelector("[data-name-preview]").textContent = shown.holder;
+            card.querySelector("[data-expiry-preview]").textContent = shown.expiry;
+            button.disabled = true;
+            acceptPayment(form, card).catch(() => window.location.reload());
+        });
+        window.addEventListener("pageshow", event => { if (event.persisted) { busy = false; button.disabled = false; } });
+    }
+    function bindCardForm(form) {
         const fields = Object.fromEntries([...form.querySelectorAll("[data-demo-field]")].map(input => [input.dataset.demoField, input]));
         const button = form.querySelector("button[type=submit]");
         const error = form.querySelector("[data-demo-error]");
@@ -73,6 +122,7 @@
             focusPart("");
             resetTilt();
             stage.classList.remove("is-verifying");
+            stage.style.visibility = "";
             form.querySelectorAll("[data-demo-token]").forEach(input => {input.disabled = true; input.value = "";});
             Object.values(fields).forEach(input => {input.value = ""; input.disabled = false;});
             preview();
@@ -110,6 +160,15 @@
             processing.querySelector("[data-processing-label]").textContent = form.dataset.demoKind === "trial" ? "Starting local trial…" : form.dataset.demoKind === "sandbox" ? "Starting CliQ sandbox request…" : "Processing test payment…";
             Object.values(fields).forEach(input=>{input.value="";input.disabled=true;});
             const markers = {card:"demo-visa",expiry:"demo-expiry",verification:"demo-code"};
+            // A sandbox request is only accepted at the separate confirm step, so its scene plays there.
+            if (form.dataset.demoKind !== "sandbox" && window.SpeakUpPayment?.available) {
+                form.querySelectorAll("[data-demo-token]").forEach(input => {input.value=markers[input.dataset.demoToken];input.disabled=false;});
+                const from = stage.getBoundingClientRect();
+                stage.classList.remove("is-verifying");
+                stage.style.visibility = "hidden";
+                acceptPayment(form, stage.cloneNode(true), from).catch(() => window.location.reload());
+                return;
+            }
             window.setTimeout(() => {
                 form.querySelectorAll("[data-demo-token]").forEach(input => {input.value=markers[input.dataset.demoToken];input.disabled=false;});
                 // Native submit avoids the submit listener; only fixed markers, CSRF and payment ID are sent.
@@ -118,5 +177,14 @@
         });
         window.addEventListener("pageshow", reset);
         reset();
-    });
+    }
+    const bound = new WeakSet();
+    function bindForms() {
+        document.querySelectorAll("[data-demo-card-form],[data-pay-confirm]").forEach(form => {
+            if (bound.has(form)) return;
+            bound.add(form);
+            if (form.matches("[data-pay-confirm]")) bindConfirm(form); else bindCardForm(form);
+        });
+    }
+    bindForms();
 })();
