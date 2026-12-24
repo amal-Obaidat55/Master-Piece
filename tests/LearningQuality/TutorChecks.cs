@@ -26,7 +26,9 @@ static class TutorChecks
         {
             var formalPlan = (IReadOnlyList<PracticeQuestion>)fallback.Invoke(null,
                 [new PracticeSetup { LanguageId = "ar", TypeId = type, LevelId = "junior" }, new[] { "Built an order tracking application using TypeScript" }])!;
-            Check(formalPlan.Count > 0 && formalPlan.All(question => ArabicInterviewText.IsFormal(question.Text)), "Arabic CV-based fallback questions stay formal for " + type + ".");
+            // HR interviews deliberately skip CV-derived fallbacks and use the curated HR bank instead.
+            Check((type == "behavioral" ? formalPlan.Count == 0 : formalPlan.Count > 0) &&
+                formalPlan.All(question => ArabicInterviewText.IsFormal(question.Text)), "Arabic CV-based fallback questions stay formal for " + type + ".");
         }
 
         var task = new TrainingItem(90, 7, "Practise STAR answers", "Show your individual action and an honest result.", "Interview practice", null, "not_started", "star", "en", "hr");

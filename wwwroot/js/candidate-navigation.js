@@ -17,6 +17,7 @@
     ['/Expert/FindExperts', 'Find Experts'],
     ['/Coaching/Sessions', 'My Sessions'],
     ['/JobSeeker/Notifications', 'Notifications'],
+    ['/JobSeeker/Subscriptions', 'Plans & subscriptions'],
     ['/JobSeeker/Profile', 'Profile'],
   ];
 

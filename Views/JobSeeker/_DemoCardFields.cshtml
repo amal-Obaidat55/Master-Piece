@@ -1,0 +1,44 @@
+<div class="demo-card-layout">
+    <aside class="demo-card-preview-panel" aria-label="Interactive demonstration card">
+        <div class="demo-preview-heading"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg> LIVE PREVIEW</span><span class="demo-preview-tag">DEMO ONLY</span></div>
+        <div class="demo-preview-scene">
+    <div class="demo-card-stage" data-card-stage aria-hidden="true">
+        <div class="demo-card-tilt">
+            <div class="demo-card-turn">
+                <div class="demo-card-illustration demo-card-face demo-card-front">
+                    <div class="demo-card-top"><span>SpeakUp</span><span>VISA</span></div>
+                    <span class="demo-card-chip"></span>
+                    <strong class="demo-card-digits" data-card-preview data-card-part="number">•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</strong>
+                    <div class="demo-card-bottom"><span data-card-part="holder"><small>CARDHOLDER</small><b data-name-preview>CARDHOLDER</b></span><span data-card-part="expiry"><small>EXPIRES</small><b data-expiry-preview>MM/YY</b></span></div>
+                    <div class="demo-card-sheen"></div>
+                </div>
+                <div class="demo-card-illustration demo-card-face demo-card-back">
+                    <div class="demo-card-back-top"><span>SpeakUp</span><small>DEMO CARD</small></div>
+                    <div class="demo-card-magstripe"></div>
+                    <div class="demo-card-sign-row"><div class="demo-card-signature">Demo User</div><span class="demo-card-cvv" data-card-part="cvv"><small>CVV</small><b data-cvv-preview>•••</b></span></div>
+                    <div class="demo-card-back-bottom"><span>For demonstration only</span><b>VISA</b></div>
+                    <div class="demo-card-sheen"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+        <div class="demo-preview-caption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a8 8 0 0 1 14-2l2 3M20 4v5h-5M20 16a8 8 0 0 1-14 2l-2-3M4 20v-5h5"/></svg><span><strong>Try the interactive card</strong><small>Hover to tilt. Focus on CVV to flip it.</small></span></div>
+        <div class="demo-preview-privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6zM8.5 12l2 2 5-5"/></svg><span>Fictional test details only. No real card data is submitted.</span></div>
+    </aside>
+    <div class="demo-card-inputs">
+        <div class="demo-card-heading"><div><strong>Card details</strong><small>Use the provided test card below.</small></div><span>VISA DEMO</span></div>
+        <label>Cardholder name<input data-demo-field="holder" type="text" autocomplete="off" placeholder="Full name" maxlength="60" required /></label>
+        <label>Card number<div class="demo-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg><input data-demo-field="number" type="text" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" maxlength="19" required /></div></label>
+        <div class="trial-card-row">
+            <label>Expiry date<input data-demo-field="expiry" type="text" inputmode="numeric" autocomplete="off" placeholder="MM / YY" maxlength="5" required /></label>
+            <label><span class="demo-cvv-label">CVV <small>3 digits</small></span><input data-demo-field="cvv" type="password" inputmode="numeric" autocomplete="off" placeholder="•••" maxlength="3" required /></label>
+        </div>
+    </div>
+</div>
+<details class="demo-card-help"><summary>View test card details</summary><p>Cardholder: <b>DEMO USER</b> · Number: <b>4242 4242 4242 4242</b><br />Expiry: <b>12/30</b> · CVV: <b>123</b></p><p>Use only these fictional values. Card inputs stay in this browser and are cleared before submission. No real card verification or charge.</p></details>
+<input type="hidden" name="testCard" value="" data-demo-token="card" disabled />
+<input type="hidden" name="testExpiry" value="" data-demo-token="expiry" disabled />
+<input type="hidden" name="testVerification" value="" data-demo-token="verification" disabled />
+<div class="demo-card-error" data-demo-error role="alert" hidden></div>
+<div class="demo-card-processing" data-demo-processing role="status" hidden><span class="demo-card-spinner"></span><span data-processing-label>Verifying test card…</span></div>

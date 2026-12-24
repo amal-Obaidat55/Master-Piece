@@ -38,7 +38,8 @@ public partial class JobSeekerController
         var stream = Request.GetTypedHeaders().Accept?.Any(type => type.MediaType.Equals(CoachStreamType, StringComparison.OrdinalIgnoreCase)) == true;
         if (stream) HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
         var reply = await ai.Coach(question.Trim(), request.Language, preference, history, candidate, wantsVideo, planUrls, videoSearch, officialResources, token,
-            stream ? (section, language) => Send(new { type = "section", section, language }) : null, research);
+            stream ? (section, language) => Send(new { type = "section", section, language }) : null, research,
+            new CoachSession((request.Asked ?? []).TakeLast(60).Where(item => item is { Length: <= 700 }).ToArray(), request.Mock));
         if (reply is null && !Response.HasStarted) return StatusCode(StatusCodes.Status503ServiceUnavailable);
         if (!stream) return Json(reply);
         if (reply is null) await Send(new { type = "unavailable" });
@@ -53,5 +54,6 @@ public partial class JobSeekerController
         }
     }
 
-    public sealed record CoachRequest(string? Question, string? Language, CoachTurn[]? History);
+    public sealed record CoachRequest(string? Question, string? Language, CoachTurn[]? History,
+        string[]? Asked = null, CoachMock? Mock = null);
 }

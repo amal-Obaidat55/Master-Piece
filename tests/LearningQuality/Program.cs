@@ -115,6 +115,8 @@ using (var documents = new HttpClient(new FixtureHandler(_ => "<div id=\"main\">
 }
 
 await PracticeQuestionChecks.Run();
+await CoachPracticeChecks.Run();
+CoachPracticeChecks.Feedback();
 if (args.Contains("--live-practice")) await PracticeQuestionChecks.RunLive();
 
 await TutorChecks.Run(args);
@@ -278,6 +280,11 @@ static class PracticeQuestionChecks
         var simpler = await ai.GuideNextQuestion(arabic, 0, "ما بعرف", cv, default);
         Check(simpler?.Text.Contains("Angular") == true && ArabicInterviewText.IsFormal(simpler.Text) && calls == before,
             "A short colloquial Arabic uncertainty answer gets an immediate formal Arabic simplification.");
+        var hedged = await ai.GuideNextQuestion(arabic, 0, "بصراحة ما بعرف", cv, default);
+        Check(hedged?.Text == simpler?.Text && calls == before, "A hedged Arabic 'I don't know' is simplified the same way.");
+        foreach (var spoken in new[] { "والله ما بعرف عنها", "معرفش", "مدري", "يعني مش فاكر", "ما اشتغلت عليها" })
+            Check((await ai.GuideNextQuestion(arabic, 0, spoken, cv, default))?.Text == simpler?.Text && calls == before,
+                $"Everyday uncertainty is understood: {spoken}");
         Check(await ai.GuideNextQuestion(english, 0, "OK", cv, default) is null && calls == before,
             "A short answer without substance uses the existing next question.");
         mode = "invented";

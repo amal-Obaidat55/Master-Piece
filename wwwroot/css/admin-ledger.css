@@ -1,0 +1,25 @@
+.admin-ledger{width:100%;max-width:1600px;margin-inline:auto}
+.admin-ledger .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.admin-ledger .page-head__title{min-width:0}
+.admin-ledger .ledger-mode{display:inline-flex;align-items:center;padding:9px 13px;border:1px solid var(--brand);border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+.admin-ledger .ledger-kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.admin-ledger .ledger-kpis .kpi{min-width:0}
+.admin-ledger .ledger-kpis .kpi__value{font-size:clamp(24px,2vw,34px)}
+.admin-ledger .ledger-panel{overflow:hidden}
+.admin-ledger .ledger-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:18px 26px;border-bottom:1px solid var(--line)}
+.admin-ledger .ledger-filters label{display:flex;flex:1 1 150px;flex-direction:column;gap:6px;color:var(--text-2);font-size:12px;font-weight:700}
+.admin-ledger .ledger-filters label:first-child{flex-basis:190px}
+.admin-ledger .ledger-filters .btn{min-height:42px}
+.admin-ledger .ledger-table{width:100%;min-width:880px}
+.admin-ledger .ledger-table th{background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.admin-ledger .ledger-table td{vertical-align:middle}
+.admin-ledger .ledger-ref{max-width:230px;overflow-wrap:anywhere;font-size:12px}
+.admin-ledger .ledger-ref span,.admin-ledger .ledger-ref small{display:block}
+.admin-ledger .ledger-ref small{margin-top:5px;color:var(--text-2)}
+.admin-ledger .ledger-target{display:block;max-width:200px;overflow-wrap:anywhere;color:var(--text-2);font-size:12px}
+.admin-ledger .ledger-footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 26px;border-top:1px solid var(--line)}
+.admin-ledger .ledger-footer nav{display:flex;gap:8px}
+.admin-ledger .ledger-empty{padding:32px}
+.admin-ledger .ledger-empty p{margin:8px 0 0;color:var(--text-2)}
+.admin-ledger .ledger-empty-cell{text-align:center;padding:38px 20px!important;color:var(--text-2)}
+@media(max-width:700px){.admin-ledger .page-head{flex-direction:column}.admin-ledger .ledger-filters{padding:16px}.admin-ledger .ledger-footer{padding:16px}}

@@ -32,6 +32,7 @@ public partial class AdminController
     {
         if (!ModelState.IsValid || !email.Save(form, UserId))
             return EmailRedirect("Check the SMTP host and port, sender address, credentials, and site URL.");
+        audit.TryAppend(UserId,"admin","email.settings","email_delivery","site","Email delivery settings saved.");
         return EmailRedirect("Email settings saved. Send a test email to verify delivery.");
     }
 
@@ -41,6 +42,7 @@ public partial class AdminController
         if (!ModelState.IsValid || !enabled.HasValue) return BadRequest();
         if (!email.SetEnabled(enabled.Value, UserId))
             return EmailRedirect("Save valid SMTP settings before enabling email.");
+        audit.TryAppend(UserId,"admin","email.status","email_delivery","site",enabled.Value?"Email delivery enabled.":"Email delivery disabled.");
         return EmailRedirect(enabled.Value ? "Email delivery enabled." : "Email delivery disabled.");
     }
 

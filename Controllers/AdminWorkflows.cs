@@ -28,12 +28,12 @@ public partial class AdminController
 
     [HttpPost]
     public IActionResult SaveInterview(int id,string status)
-        => Back(nameof(Interviews), id>0 && InterviewStatuses.Contains(status) && store.SaveInterview(id,status)
+        => Back(nameof(Interviews), AuditSuccess(id>0 && InterviewStatuses.Contains(status) && store.SaveInterview(id,status),"interview.status","interview",id.ToString(),"Interview status changed.")
             ? "Interview updated." : "Select an available interview and status.");
 
     [HttpPost]
     public IActionResult Regenerate(int id)
-        => Back(nameof(Interviews),id>0 && store.RegenerateReport(id)
+        => Back(nameof(Interviews),AuditSuccess(id>0 && store.RegenerateReport(id),"interview.report","interview",id.ToString(),"Standard report rebuilt.")
             ? "Report rebuilt from the saved answers." : "This action requires a completed interview with saved answers and a standard report.");
 
     [HttpPost]
@@ -58,7 +58,7 @@ public partial class AdminController
             return Back(page,"Practice AI and voice currently support General, Technical, Behavioral and Job-specific interviews in English or Arabic. Choose a supported option or leave this one inactive.",tab);
         try
         {
-            return Back(page,store.SaveOption(id,kind,value,name,description,sortOrder,active,dir)
+            return Back(page,AuditSuccess(store.SaveOption(id,kind,value,name,description,sortOrder,active,dir),"option.save",kind,id.ToString(),active?"Interview option activated or updated.":"Interview option deactivated or updated.")
                 ? "Option saved." : "Option unavailable.",tab);
         }
         catch (SqlException error) when (error.Number is 2601 or 2627)
@@ -81,7 +81,7 @@ public partial class AdminController
             (difficultyId is not null && !Valid("difficulty",difficultyId)) || (languageId is not null && !Valid("language",languageId)))
             return Back(nameof(Questions),"Choose options from the question bank.");
         var item=new AdminQuestion(id,text,null,typeId,difficultyId,active,hint,levelId,languageId,timeLimitSec,tags,idealAnswer);
-        return Back(nameof(Questions),store.SaveQuestion(item,UserId) ? "Question saved." : "Question unavailable.");
+        return Back(nameof(Questions),AuditSuccess(store.SaveQuestion(item,UserId),"question.save","question",id.ToString(),"Question bank item saved.") ? "Question saved." : "Question unavailable.");
     }
 
     [HttpPost]
@@ -102,6 +102,7 @@ public partial class AdminController
         if (mode is not ("draft" or "publish")) return BadRequest();
         store.SetSettings("prompt",values,UserId);
         if (mode == "publish") store.SetSettings("prompt-live", values, UserId);
+        audit.TryAppend(UserId,"admin",mode=="publish"?"prompt.publish":"prompt.draft","prompt","platform","Interview guidance changed.");
         return Back(nameof(Questions), mode == "publish" ? "Prompt published for new practice interviews." : "Prompt draft saved.");
     }
 
@@ -115,7 +116,7 @@ public partial class AdminController
             return Back(page,"Check the criterion and weight.",fragment);
         try
         {
-            return Back(page,store.SaveDraftCriterion(new AdminCriterion(id,name,description,weight,active),UserId)
+            return Back(page,AuditSuccess(store.SaveDraftCriterion(new AdminCriterion(id,name,description,weight,active),UserId),"rubric.draft","criterion",id.ToString(),"Rubric draft criterion saved.")
                 ? "Criterion saved to the draft. Publish the rubric to apply it." : "Criterion unavailable or duplicate.",fragment);
         }
         catch (SqlException error) when (error.Number is 2601 or 2627)
@@ -144,24 +145,24 @@ public partial class AdminController
         {
             if (proposed.Where(item=>item.Active).Sum(item=>item.Weight)!=100)
                 return Back(nameof(Score),"Active weights must add up to 100%.");
-            try { store.PublishRubric(proposed,UserId,values["applied"]=="on"); }
+            try { store.PublishRubric(proposed,UserId,values["applied"]=="on"); audit.TryAppend(UserId,"admin","rubric.publish","rubric","live","Rubric published."); }
             catch (InvalidOperationException error) { return Back(nameof(Score),error.Message); }
             catch (SqlException error) when (error.Number is 2601 or 2627)
             { return Back(nameof(Score),"A live criterion already uses that name. Refresh and review the draft."); }
         }
-        else store.SetSettings("rubric-draft",values,UserId);
+        else { store.SetSettings("rubric-draft",values,UserId); audit.TryAppend(UserId,"admin","rubric.draft","rubric","draft","Rubric draft settings saved."); }
         return Back(nameof(Score),mode=="draft" ? "Rubric draft saved." : "Rubric published.");
     }
 
     [HttpPost]
     public IActionResult CancelSchedule(string kind,int id,bool overview)
-        => Back(overview ? nameof(Dashboard) : nameof(Schedules),id>0 && store.CancelSchedule(kind,id)
+        => Back(overview ? nameof(Dashboard) : nameof(Schedules),AuditSuccess(id>0 && store.CancelSchedule(kind,id),"schedule.cancel",kind,id.ToString(),"Schedule cancelled.")
             ? "Schedule cancelled." : "This schedule can no longer be cancelled.",overview ? "schedules" : null);
 
     [HttpPost]
     public IActionResult ReviewDocument(string kind,int id,string status)
-        => Back(nameof(Cv), id>0 && (kind is "cv" or "job") && (status is "Pending" or "Reviewed" or "Flagged")
-            && store.ReviewDocument(kind,id,status) ? "Review status updated." :
+        => Back(nameof(Cv), AuditSuccess(id>0 && (kind is "cv" or "job") && (status is "Pending" or "Reviewed" or "Flagged")
+            && store.ReviewDocument(kind,id,status),"document.review",kind,id.ToString(),"Review status set to "+status+".") ? "Review status updated." :
             "Document unavailable. A flagged job must be marked Reviewed before it can appear again.");
 
     [HttpGet]
@@ -212,7 +213,7 @@ public partial class AdminController
             sortOrder<0 || !SafeLink(href) || (kind=="announcement" && type is not ("info" or "warning")))
             return Back(nameof(Dashboard),"Check the content fields and use a local link.",tab);
         var item=new AdminContent(id,prefix+Guid.NewGuid().ToString("N"),title,body,active,sortOrder,href,type);
-        return Back(nameof(Dashboard),store.SaveContent(item,prefix,UserId) ? "Content saved." : "Content unavailable.",tab);
+        return Back(nameof(Dashboard),AuditSuccess(store.SaveContent(item,prefix,UserId),"content.save",kind,id.ToString(),"Site content saved.") ? "Content saved." : "Content unavailable.",tab);
     }
 
     [HttpPost]
@@ -222,7 +223,9 @@ public partial class AdminController
         href=Clean(href);
         if (message is null || message.Length>240 || !SafeLink(href) || audience is not ("all" or "admins"))
             return Back(nameof(Dashboard),"Enter a message and an optional local link.","content/broadcast");
-        return Back(nameof(Dashboard),$"Notification sent to {store.Broadcast(message,href,audience=="admins")} account(s).","content/broadcast");
+        var count=store.Broadcast(message,href,audience=="admins");
+        audit.TryAppend(UserId,"admin","content.broadcast","audience",audience,$"Notification created for {count} accounts.");
+        return Back(nameof(Dashboard),$"Notification sent to {count} account(s).","content/broadcast");
     }
 
     [HttpPost]
@@ -245,7 +248,7 @@ public partial class AdminController
                 "announcement" when id>0=>store.DeleteContent(id,"announcement:"),"job_description" when id>0=>store.DeleteContent(id,"job-description:"),
                 _=>false
             };
-            return Back(page,removed ? "Record removed from the list." : "Record unavailable.",fragment);
+            return Back(page,AuditSuccess(removed,"record.remove",kind,id.ToString(),"Record removed.") ? "Record removed from the list." : "Record unavailable.",fragment);
         }
         catch (SqlException error) when (error.Number==547)
         {
@@ -283,6 +286,7 @@ public partial class AdminController
                 if (previous.TryGet(key, out var value) && value is not null) values[key] = value;
         }
         store.SetSettings(scope,values,UserId);
+        audit.TryAppend(UserId,"admin","settings.save","settings",scope,"Platform settings saved.");
         return Back(page,"Settings saved.",fragment);
     }
 
@@ -314,6 +318,7 @@ public partial class AdminController
             path.Length>93 || (!enabled && (path is "/job seeker/auth.html" or "/job seeker/index.html" || reason is null || reason.Length>400)))
             return Back(nameof(SiteContent),"Select a workspace page and enter a reason.");
         store.SetContent("admin","access:"+path,path,enabled ? "" : reason!,!enabled,UserId);
+        audit.TryAppend(UserId,"admin","page.access","workspace_page",path,enabled?"Page access restored.":"Page disabled.");
         return Back(nameof(SiteContent),enabled ? "Page access restored." : "Page disabled.");
     }
 
@@ -326,6 +331,7 @@ public partial class AdminController
         if (mode is not ("draft" or "publish") || copy.Values.Any(text=>text.Length>200))
             return Back(nameof(SiteContent),"Use up to 200 characters per welcome message.");
         store.SaveWelcome(copy,UserId,mode=="publish");
+        audit.TryAppend(UserId,"admin",mode=="publish"?"welcome.publish":"welcome.draft","workspace_copy","all","Workspace welcome copy saved.");
         return Back(nameof(SiteContent),mode=="publish" ? "Workspace copy published." : "Workspace copy draft saved.");
     }
 

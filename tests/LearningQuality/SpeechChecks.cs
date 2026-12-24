@@ -20,9 +20,20 @@ static class SpeechChecks
             .GetMethod("SpeechOptions", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(speech, [text, language]));
         const string mixed = "كيف تستخدم TypeScript للتحقق من نوع بيانات API؟ أعط مثالًا بسيطًا.";
         var options = Options(mixed, "ar");
-        Check(options[0].GetProperty("Voice").GetString()!.Contains("Multilingual"), "Mixed Arabic questions use a multilingual voice for native English terms.");
-        Check(options.EnumerateArray().All(option => option.GetProperty("Text").GetString() == mixed), "Every voice attempt receives the entire question; English terms are never separate clips.");
-        Check(Options("حدّثنا عن موقف تعاونت فيه مع فريق.", "ar")[0].GetProperty("Voice").GetString() == "ar-SA-ZariyahNeural", "Pure Arabic questions use the standard Arabic voice.");
+        Check(options[0].GetProperty("Voice").GetString() == "ar-EG-SalmaNeural", "A native Arabic voice reads mixed questions first.");
+        var audioText = options[0].GetProperty("Text").GetString()!;
+        Check(audioText.Contains("تايب سكريبت") && audioText.Contains("إيه بي آي") && !System.Text.RegularExpressions.Regex.IsMatch(audioText, "[A-Za-z]"),
+            "Technical names are spelled the way they sound.");
+        Check(options.EnumerateArray().All(option => option.GetProperty("Text").GetString() == audioText), "Every voice attempt receives the entire question; English terms are never separate clips.");
+        string Spoken(string text) => System.Text.RegularExpressions.Regex.Replace(Options(text, "ar")[0].GetProperty("Text").GetString()!, "[\u064B-\u0652]", "");
+        Check(Spoken("ما الفرق بين INNER JOIN و LEFT JOIN في SQL Server؟") == "ما الفرق بين إنر جوين و لفت جوين في إس كيو إل سيرفر؟" &&
+            Spoken("ما دور DNS في .NET؟") == "ما دور دي إن إس في دوت نت؟" && Spoken("ما Kubernetes؟") == "ما Kubernetes؟",
+            "Multi-word terms and unlisted acronyms are spoken; unknown words are left alone.");
+        Check(Options("حدّثنا عن موقف تعاونت فيه مع فريق.", "ar")[0].GetProperty("Voice").GetString() == "ar-EG-SalmaNeural", "Pure Arabic questions use the Arabic voice.");
+        var vowelled = Options("حدّثنا عن مشروع عملت عليه. وكيف تعاملت مع فريقك؟", "ar")[0].GetProperty("Text").GetString()!;
+        Check(vowelled.Contains("عَمِلْتَ") && vowelled.Contains("وَكَيْفَ") && vowelled.Contains("فَرِيقكَ") &&
+            System.Text.RegularExpressions.Regex.Replace(vowelled, "[\u064B-\u0652]", "") == "حدثنا عن مشروع عملت عليه. وكيف تعاملت مع فريقك؟",
+            "The audio gets diacritics without any letter or word changing.");
         Check(Options("Describe your contribution.", "en")[0].GetProperty("Voice").GetString() == "en-US-JennyNeural", "The English interview voice is unchanged.");
         var arabicQuestions = typeof(PracticeQuestion).Assembly.GetType("SpeakUp.Models.ArabicPracticeQuestions")!;
         foreach (var name in new[] { "Hr", "Technical", "JobSpecific", "All" })
@@ -32,7 +43,7 @@ static class SpeechChecks
         }
         Check(!ArabicInterviewText.IsFormal("كيف بتستخدم TypeScript وشو الفرق؟") && ArabicInterviewText.IsFormal(mixed), "Colloquial generated interviewer wording is rejected while English tool names remain valid.");
         var journey = new CandidateJourney(true, 7, 3, 0, true, LatestScore: 50);
-        Check(journey.Step == CandidateJourneyStep.Apply && !journey.TrainingComplete && journey.NextPage.Contains("ai-training-plan"), "At 50%, opportunities unlock without falsely completing or removing training.");
+        Check(journey.Step == CandidateJourneyStep.Apply && !journey.TrainingComplete && journey.NextPage.Contains("/JobSeeker/AiTrainingPlan"), "At 50%, opportunities unlock without falsely completing or removing training.");
         Check((journey with { Unlocked = false, LatestScore = 49 }).Step == CandidateJourneyStep.Training, "Below 50%, unfinished training remains the next required step.");
         var row = new PracticeRow(7, "Developer", "technical", "completed", 100, DateTime.UtcNow, null, null, null, 15, 60, true);
         var development = DevelopmentTraining.For(new(row, new() { LanguageId = "en", TypeId = "technical" },
@@ -51,6 +62,13 @@ static class SpeechChecks
         Check(InterviewQuestionLogic.SpecificScenario("Contributed to sourcing: offer comparison and supplier compliance checks.", 0,
             new() { LanguageId = "ar" }) == "ما أول معلومة تقارنها بين عرضين من موردين؟",
             "The Arabic sourcing fallback asks a concrete question without quoting the English CV.");
+
+        var star = InterviewStar.Extract("عندما كنت في تدريبي تأخر المشروع. كانت مهمتي تنظيم الملفات. استخدمت قائمة مشتركة للمتابعة. تمكنا من التسليم في الموعد.");
+        Check(star is { Situation: not null, Task: not null, Action: not null, Result: not null }, "A formal Arabic answer yields all four STAR parts.");
+        var spoken = InterviewStar.Extract("لما كنا بتدريبي تأخر الشغل. كان لازم أرتب الملفات. سويت قائمة مشتركة للمتابعة. وبالآخر قدرنا نسلم على الموعد.");
+        Check(spoken is { Situation: not null, Task: not null, Action: not null, Result: not null }, "A colloquial Arabic answer yields all four STAR parts.");
+        Check(CvText.Terms("خبرة في العمل على قواعد البيانات التي تعتمد SQL") is var terms && terms.Contains("SQL") && !terms.Contains("التي") && !terms.Contains("العمل"),
+            "Arabic filler words do not crowd out skills.");
 
         var asrCalls = 0;
         var asrText = "I did notification, because it is easy to communicate";

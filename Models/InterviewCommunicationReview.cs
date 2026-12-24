@@ -39,7 +39,7 @@ public sealed record InterviewCommunicationReview(LanguageUseFeedback Language, 
                 : "The measured pauses were short. A transcript is needed to estimate speaking pace.";
 
         var language = languageFeedback ?? new LanguageUseFeedback("insufficient",
-            arabic ? "ما توفّرت عيّنة أو مراجعة لغوية كافية لتقدير مستوى اللغة في هذه المقابلة."
+            arabic ? "لم تتوفّر عيّنة أو مراجعة لغوية كافية لتقدير مستوى اللغة في هذه المقابلة."
                    : "There was not enough language evidence or review to assess your language in this interview.",
             arabic ? "جرّب إجابة تتضمّن مثالًا كاملًا ومفردات محددة." : "Try an answer that uses precise vocabulary and a complete example.");
         var communication = new InterviewCommunicationReview(language, delivery, samples.Length, pace, longestPause, pitchRange);

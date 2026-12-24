@@ -1,0 +1,5 @@
+.workspace-plans .plans-grid--role{grid-template-columns:repeat(2,minmax(0,1fr));max-width:1050px;margin-inline:auto;width:100%}
+.workspace-plans .plans-grid--role .plan-card{min-width:0}
+.workspace-plans .plans-grid--role .plan-feature{min-height:58px}
+.workspace-plans .plans-grid--role .plan-included{min-height:44px}
+@media(max-width:800px){.workspace-plans .plans-grid--role{grid-template-columns:1fr;max-width:570px}}

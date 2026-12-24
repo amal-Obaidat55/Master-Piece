@@ -111,7 +111,7 @@
       @if (Model.PreviousStarAnswers < PracticeComparison.MinimumStarAnswers || Model.LatestStarAnswers < PracticeComparison.MinimumStarAnswers)
       { <p>@T("Each interview needs at least two written or transcribed answers for a STAR percentage.", "يحتاج حساب نسبة STAR إلى إجابتين مكتوبتين أو مفرّغتين على الأقل في كل مقابلة.")</p> }
       @if (Model.DifferentSettings)
-      { <p>@T("No earlier interview matched the type, language, level and difficulty in your last 50 reports. These settings can affect the results.", "ما في مقابلة ضمن آخر ٥٠ تقرير بتطابق النوع واللغة والمستوى والصعوبة. اختلاف الإعدادات ممكن يأثر على النتيجة.")</p> }
+      { <p>@T("No earlier interview matched the type, language, level and difficulty in your last 50 reports. These settings can affect the results.", "لا توجد ضمن آخر ٥٠ تقريرًا مقابلة سابقة تطابق النوع واللغة والمستوى والصعوبة. قد يؤثر اختلاف الإعدادات في النتيجة.")</p> }
     </div>
   </div>
   </details>
@@ -121,7 +121,7 @@
   <div class="comparison__next-heading">
     <span class="comparison__icon"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg></span>
     <div>
-      <h3 class="panel__title" id="comparison-next">@T("What to practice next", "شو تتدرّب عليه بعدين؟")</h3>
+      <h3 class="panel__title" id="comparison-next">@T("What to practice next", "ما الذي تتدرّب عليه لاحقًا؟")</h3>
       @if (Model.Latest.Deadline is DateTime deadline)
       { <p class="small muted">@T("Real interview", "المقابلة الفعلية") · @DateLabel(deadline)</p> }
       @if (Model.Tips.Count > 0)

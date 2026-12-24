@@ -10,6 +10,16 @@ document.querySelectorAll('.user-menu__who strong, .user-chip__name').forEach(na
 document.querySelectorAll('.user-menu__who .muted').forEach(email => email.textContent = logoutForm.dataset.email);
 const initials = logoutForm.dataset.name.trim().split(/\s+/).slice(0,2).map(name => name.charAt(0)).join('');
 document.querySelectorAll('.user-chip .avatar').forEach(avatar => avatar.textContent = initials);
+if (logoutForm.dataset.planPlus === 'true') {
+  document.querySelectorAll('.user-chip').forEach(chip => {
+    chip.classList.add('user-chip--plus');
+    const badge = document.createElement('span');
+    badge.className = 'user-chip__plus-badge';
+    badge.textContent = 'PLUS';
+    chip.insertBefore(badge, chip.querySelector('svg'));
+    chip.setAttribute('aria-label', 'Account menu, Plus plan active');
+  });
+}
 
 const notices = document.querySelector('#workspace-notifications');
 const noticeList = document.querySelector('#notif-panel .notif__list');

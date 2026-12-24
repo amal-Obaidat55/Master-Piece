@@ -182,6 +182,7 @@ body:has(.coach-window[open]) { overflow: hidden; }
 .coach__bubble--user { align-self: flex-end; background: var(--brand-soft); }
 .coach__bubble p { margin: 0; white-space: pre-wrap; }
 .coach__bubble--streaming::after { content: '…'; display: inline-block; margin-block-start: 4px; }
+.coach__chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .coach__answer { text-align: start; }
 .coach__answer strong { display: block; font-weight: 750; }
 .coach__answer + .coach__answer { margin-block-start: 12px; }

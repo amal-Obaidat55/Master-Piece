@@ -260,7 +260,32 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         ], CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = remember });
         TempData["PageMessage"] = "Welcome, " + account.FirstName + ".";
-        if (account.Role == "job_seeker") TempData["CoachWelcome"] = true;
+        if (account.Role == "job_seeker")
+        {
+            TempData["CoachWelcome"] = true;
+            try
+            {
+                if (accounts.TryPresentSeekerPlans(account.Id))
+                    return RedirectToAction("Subscriptions", "JobSeeker", new { welcome = true });
+            }
+            catch (SqlException error)
+            {
+                // Plans are optional. A billing/onboarding outage must never block sign-in.
+                logger.LogWarning("Unable to present subscription introduction (SQL {Error}).",error.Number);
+            }
+        }
+        if(account.Role is "employer" or "expert")
+        {
+            try
+            {
+                if(accounts.TryPresentWorkspacePlans(account.Id,account.Role))
+                    return RedirectToAction("Subscriptions",account.Role=="employer"?"Employer":"Expert",new{welcome=true});
+            }
+            catch(SqlException error)
+            {
+                logger.LogWarning("Unable to present workspace plans (SQL {Error}).",error.Number);
+            }
+        }
         if (Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl!);
         return LocalRedirect(WorkspaceAccess.HomeForRole(account.Role) ?? "/");
     }

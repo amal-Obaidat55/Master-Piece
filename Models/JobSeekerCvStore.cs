@@ -133,7 +133,10 @@ public static class CvText
 {
     private static readonly HashSet<string> Common = new(
         ("with from your this that will our their role have work about into skills must would strong within other years " +
-        "experience looking candidate related using ability team required preferred help including").Split(' '), StringComparer.OrdinalIgnoreCase);
+        "experience looking candidate related using ability team required preferred help including " +
+        // Arabic filler words; without these they crowd real skills out of the term list.
+        "على إلى الى التي الذي الذين هذا هذه ذلك تلك كان كانت يكون تكون خلال بشكل أيضا أيضاً ضمن حيث عند بعد قبل مثل غير كما لدى لديه " +
+        "لديها يجب القدرة خبرة الخبرة مطلوب المطلوب العمل عمل فريق الفريق مهارات المهارات نبحث مرشح المرشح سنوات").Split(' '), StringComparer.OrdinalIgnoreCase);
 
     public static string[] Terms(string value) => Regex.Matches(value, @"[\p{L}][\p{L}\p{N}+#.-]{2,}")
         .Select(match => match.Value.TrimEnd('.', '-')).Where(term => term.Length >= 3 && !Common.Contains(term))

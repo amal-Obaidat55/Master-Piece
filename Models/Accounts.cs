@@ -104,6 +104,27 @@ public class Accounts(Database database)
                 profile.Transaction = transaction;
                 profile.ExecuteNonQuery();
             }
+            if (role == "job_seeker")
+            {
+                using var onboardingReady = Database.Command(connection, "SELECT CASE WHEN OBJECT_ID('dbo.SeekerPlanOnboarding','U') IS NULL THEN 0 ELSE 1 END");
+                onboardingReady.Transaction = transaction;
+                if ((int)onboardingReady.ExecuteScalar()! == 1)
+                {
+                    using var onboarding = Database.Command(connection, "INSERT dbo.SeekerPlanOnboarding(UserId) VALUES (@id)", ("@id", id));
+                    onboarding.Transaction = transaction;
+                    onboarding.ExecuteNonQuery();
+                }
+            }
+            if (role is "employer" or "expert")
+            {
+                using var workspaceReady=Database.Command(connection,"SELECT CASE WHEN OBJECT_ID('dbo.WorkspacePlanOnboarding','U') IS NULL THEN 0 ELSE 1 END");
+                workspaceReady.Transaction=transaction;
+                if((int)workspaceReady.ExecuteScalar()! == 1)
+                {
+                    using var onboarding=Database.Command(connection,"INSERT dbo.WorkspacePlanOnboarding(UserId,Role) VALUES(@id,@role)",("@id",id),("@role",role));
+                    onboarding.Transaction=transaction;onboarding.ExecuteNonQuery();
+                }
+            }
             transaction.Commit();
             return new Account(id, email, firstName, lastName, role, hash, active, requireEmailConfirmation);
         }
@@ -111,6 +132,38 @@ public class Accounts(Database database)
         {
             return null;
         }
+    }
+
+    // Atomically claim the optional plans introduction on the first successful sign-in.
+    // Existing accounts have no pending row, and other roles never get redirected.
+    public bool TryPresentSeekerPlans(int user)
+    {
+        using var connection = database.Open();
+        using var ready = Database.Command(connection, "SELECT CASE WHEN OBJECT_ID('dbo.SeekerPlanOnboarding','U') IS NOT NULL AND OBJECT_ID('dbo.SeekerSubscriptions','U') IS NOT NULL AND OBJECT_ID('dbo.SeekerSubscriptionPayments','U') IS NOT NULL AND OBJECT_ID('dbo.SeekerSubscriptionUsage','U') IS NOT NULL THEN 1 ELSE 0 END");
+        if ((int)ready.ExecuteScalar()! != 1) return false;
+        using var claim = Database.Command(connection, """
+            UPDATE o SET PresentedAt=SYSUTCDATETIME()
+            FROM dbo.SeekerPlanOnboarding o INNER JOIN dbo.Users u ON u.UserId=o.UserId
+            WHERE o.UserId=@user AND o.PresentedAt IS NULL AND u.Role='job_seeker' AND u.IsActive=1
+              AND (u.EmailConfirmationRequired=0 OR u.EmailConfirmedAt IS NOT NULL)
+            """, ("@user", user));
+        return claim.ExecuteNonQuery() == 1;
+    }
+
+    // Only accounts registered after the workspace migration receive this once-only optional introduction.
+    public bool TryPresentWorkspacePlans(int user,string role)
+    {
+        if(!WorkspaceSubscriptionPolicy.ValidRole(role))return false;
+        using var connection=database.Open();
+        using var ready=Database.Command(connection,"SELECT CASE WHEN OBJECT_ID('dbo.WorkspacePlanOnboarding','U') IS NOT NULL AND OBJECT_ID('dbo.WorkspaceSubscriptions','U') IS NOT NULL AND OBJECT_ID('dbo.WorkspaceSubscriptionPayments','U') IS NOT NULL THEN 1 ELSE 0 END");
+        if((int)ready.ExecuteScalar()! != 1)return false;
+        using var claim=Database.Command(connection,"""
+            UPDATE o SET PresentedAt=SYSUTCDATETIME()
+            FROM dbo.WorkspacePlanOnboarding o JOIN dbo.Users u ON u.UserId=o.UserId AND u.Role=o.Role
+            WHERE o.UserId=@user AND o.Role=@role AND o.PresentedAt IS NULL AND u.IsActive=1
+              AND (u.EmailConfirmationRequired=0 OR u.EmailConfirmedAt IS NOT NULL)
+            """,("@user",user),("@role",role));
+        return claim.ExecuteNonQuery()==1;
     }
 
     public List<AccountRow> List()
@@ -220,8 +273,20 @@ public class Accounts(Database database)
     public bool Delete(int id)
     {
         using var connection = database.Open();
-        using var command = Database.Command(connection, "DELETE FROM dbo.Users WHERE UserId = @id", ("@id", id));
-        return command.ExecuteNonQuery() == 1;
+        using var transaction = connection.BeginTransaction();
+        // The plan-onboarding marker of employers and experts has no cascade, so it goes first.
+        // Any other linked record still blocks the delete, and the rollback keeps the marker.
+        using var command = Database.Command(connection, """
+            IF OBJECT_ID('dbo.WorkspacePlanOnboarding','U') IS NOT NULL
+                EXEC sp_executesql N'DELETE dbo.WorkspacePlanOnboarding WHERE UserId=@user', N'@user int', @user=@id;
+            SET NOCOUNT ON;
+            DELETE FROM dbo.Users WHERE UserId = @id;
+            SELECT @@ROWCOUNT;
+            """, ("@id", id));
+        command.Transaction = transaction;
+        var deleted = (int)command.ExecuteScalar()! == 1;
+        transaction.Commit();
+        return deleted;
     }
 
     public DateTime? ReservePasswordReset(Account account)

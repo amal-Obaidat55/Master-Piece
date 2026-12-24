@@ -1,10 +1,24 @@
 @using System.Security.Claims
+@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.LinkTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
 @inject AdminStore Platform
 @inject JobSeekerStore Seeker
+@inject SeekerSubscriptionStore SeekerPlans
+@inject WorkspaceSubscriptionStore WorkspacePlans
 @if (User.Identity?.IsAuthenticated == true)
 {
+  var plusActive = false;
+  if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var planUserId))
+  {
+    try
+    {
+      if (User.IsInRole("job_seeker") && SeekerPlans.Ready()) plusActive = SeekerPlans.Membership(planUserId).IsPro(DateTime.UtcNow);
+      else if (User.IsInRole("employer") && WorkspacePlans.Ready()) plusActive = WorkspacePlans.HasActivePaid(planUserId, "employer");
+      else if (User.IsInRole("expert") && WorkspacePlans.Ready()) plusActive = WorkspacePlans.HasActivePaid(planUserId, "expert");
+    }
+    catch (Microsoft.Data.SqlClient.SqlException) { /* Plan decoration does not block the workspace. */ }
+  }
   <form id="session-logout" method="post" action="@Url.Action("Logout", "Account")" hidden
-        data-name="@User.Identity.Name" data-email="@User.FindFirstValue(ClaimTypes.Email)">
+        data-name="@User.Identity.Name" data-email="@User.FindFirstValue(ClaimTypes.Email)" data-plan-plus="@(plusActive ? "true" : "false")">
     @Html.AntiForgeryToken()
   </form>
   if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var id))
@@ -35,7 +49,8 @@
       <input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}{Context.Request.QueryString}")">
     </form>
   }
-  <script src="/js/account-session.js" defer></script>
+  <link rel="stylesheet" href="~/css/plus-chip.css" asp-append-version="true" />
+  <script src="~/js/account-session.js" asp-append-version="true" defer></script>
   if (ViewData["HideInterviewCoach"] is not true && User.IsInRole("job_seeker"))
   {
     @await Html.PartialAsync("~/Views/JobSeeker/_InterviewCoachLauncher.cshtml")

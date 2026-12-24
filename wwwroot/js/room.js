@@ -217,7 +217,7 @@ $('#btn-begin').addEventListener('click', async function () {
     const audio = await waitForQuestionSpeech(position);
     if (!audio) {
       this.disabled = false;
-      $('#begin-note').textContent = arabicInterview ? 'الصوت ما جهز. جرّب بدء المقابلة مرة ثانية.' : 'Audio is not ready. Try starting the interview again.';
+      $('#begin-note').textContent = arabicInterview ? 'الصوت غير جاهز. حاول بدء المقابلة مرة أخرى.' : 'Audio is not ready. Try starting the interview again.';
       showToast(arabicInterview ? 'ما ظهر السؤال لأن صوته ما جهز.' : 'The question stayed hidden because its audio was not ready.', 'bad');
       return;
     }
@@ -370,7 +370,7 @@ recBtn.addEventListener('click', async function () {
     voiceNotes.value = '';
     voiceNotes.readOnly = true;
     transcriptStatus.textContent = arabicInterview
-      ? localVoice ? 'رح يظهر نص مبدئي أثناء الحكي، وبنفرّغ التسجيل كامل بعد ما توقف.' : 'رح يظهر التفريغ بعد إيقاف التسجيل.'
+      ? localVoice ? 'سيظهر نص أولي أثناء كلامك، ثم نفرّغ التسجيل كاملًا بعد إيقافه.' : 'سيظهر التفريغ بعد إيقاف التسجيل.'
       : localVoice ? 'Your words will appear here as you speak.' : 'Your transcript will appear after recording.';
     audioReady = new Promise(resolve => {
       recorder.onstop = async () => {
@@ -389,7 +389,7 @@ recBtn.addEventListener('click', async function () {
           voiceNotes.value = transcript;
           transcriptStatus.textContent = arabicInterview
             ? finalTranscript ? 'راجع النص وعدّل أي كلمة لزم تصحيحها.'
-              : transcript ? 'ظهر نص مبدئي فقط. راجعه وكمّله قبل الإرسال.' : 'ما قدرنا نفرّغ الكلام بوضوح. بتقدر تكتب إجابتك هون.'
+              : transcript ? 'ظهر نص أولي فقط. راجعه وأكمله قبل الإرسال.' : 'تعذّر تفريغ الكلام بوضوح. يمكنك كتابة إجابتك هنا.'
             : transcript ? 'Edit the transcript if needed.' : 'No clear speech was transcribed. You can type what you said.';
         } finally {
           voiceNotes.readOnly = false;
@@ -703,7 +703,7 @@ async function nextQuestion(skip) {
     clearedAnswers.delete(current);
     showQuestion(current + 1);
   } catch {
-    showToast(arabicInterview ? 'السؤال التالي ما ظهر لأن صوته لسه ما جهز. جرّب مرة ثانية؛ إجابتك محفوظة.' : 'The next question stayed hidden until its audio is ready. Try again; your answer is saved.', 'bad');
+    showToast(arabicInterview ? 'لم يظهر السؤال التالي لأن صوته لم يجهز بعد. حاول مرة أخرى؛ إجابتك محفوظة.' : 'The next question stayed hidden until its audio is ready. Try again; your answer is saved.', 'bad');
     doneBtn.disabled = !typeMode && !hasRecording(current);
     questionTimer = setInterval(tickQuestion, 1000);
   } finally {

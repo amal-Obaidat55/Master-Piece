@@ -43,6 +43,11 @@
     const publicActions = document.querySelector('.siteHearderActions');
     if (toggle && topbar) topbar.after(toggle);
     else if (toggle && publicActions) publicActions.prepend(toggle);
+    else {
+      // Sign-in and plan pages: sit beside the page's own control instead of floating over it.
+      const neighbor = document.querySelector('.auth__top .theme-btn, .plans-back');
+      if (toggle && neighbor) neighbor.before(toggle);
+    }
 
     if (!phrases) return;
 
@@ -61,7 +66,9 @@
         return;
       }
 
-      if (node.nodeType !== Node.ELEMENT_NODE || node.closest(excluded)) return;
+      // A textarea's content is what the user typed, but its placeholder and label are interface text.
+      if (node.nodeType !== Node.ELEMENT_NODE || node.parentElement?.closest(excluded)
+        || (node.matches(excluded) && !node.matches('textarea:not([translate="no"])'))) return;
       for (const attr of attributes) {
         const original = node.getAttribute(attr);
         if (original === null) continue;
@@ -72,6 +79,7 @@
         const description = node.getAttribute('content');
         if (description) node.setAttribute('content', translate(description));
       }
+      if (node.matches('textarea')) return;
       const children = node instanceof HTMLTemplateElement ? node.content.childNodes : node.childNodes;
       children.forEach(localize);
     }

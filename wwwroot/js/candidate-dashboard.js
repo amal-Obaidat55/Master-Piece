@@ -81,7 +81,7 @@
   if (h1 && welcome) {
     const heading = arabic ? '\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062f\u0631\u064a\u0628' : 'Your practice dashboard';
     const subtitle = arabic
-      ? '\u0634\u0648\u0641 \u062a\u0642\u062f\u0645\u0643 \u0648\u0627\u0644\u0645\u0647\u0627\u0645 \u0627\u0644\u0642\u0627\u062f\u0645\u0629 \u0648\u0645\u0646 \u0648\u064a\u0646 \u062a\u0643\u0645\u0644.'
+      ? 'تابع تقدمك ومهامك القادمة وحدّد من أين تكمل.'
       : 'See what changed, what needs attention, and where to pick up.';
     h1.textContent = heading;
     welcome.textContent = subtitle;
@@ -107,7 +107,7 @@
     const choice = journey.querySelector('.preparation-choices');
     const nextStep = journey.querySelector('.journey-card__next');
     disclosure(journey.querySelector('.panel__body'),
-      arabic ? '\u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u062e\u0637\u0648\u0629 \u0627\u0644\u062c\u0627\u064a\u0629' : 'Next step details', [nextStep, choice]);
+      arabic ? 'تفاصيل الخطوة التالية' : 'Next step details', [nextStep, choice]);
     journey.querySelectorAll('.journey-card__step').forEach((step, index) => {
       step.dataset.studioStep = String(index + 1).padStart(2, '0');
     });

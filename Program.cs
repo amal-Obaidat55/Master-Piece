@@ -92,6 +92,13 @@ builder.Services.AddScoped<EmployerStore>();
 builder.Services.AddScoped<EmployerExperienceStore>();
 builder.Services.AddScoped<EmployerAiService>();
 builder.Services.AddScoped<JobSeekerStore>();
+builder.Services.AddScoped<SeekerSubscriptionStore>();
+builder.Services.AddScoped<WorkspaceSubscriptionStore>();
+builder.Services.AddHttpClient<JoPaccWorkspaceGateway>(client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddScoped<AdminLedgerStore>();
+builder.Services.AddScoped<AdminAuditStore>();
+builder.Services.AddHttpClient<JoPaccSubscriptionGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<PracticeReminderWorker>();
 
 var app = builder.Build();

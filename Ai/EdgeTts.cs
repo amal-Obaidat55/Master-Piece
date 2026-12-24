@@ -126,34 +126,55 @@ public sealed partial class EdgeTts(IConfiguration configuration, IHostEnvironme
             "ar-eg" => "ar-EG-SalmaNeural",
             "ar-sa" => "ar-SA-ZariyahNeural",
             "ar-ae" => "ar-AE-FatimaNeural",
-            _ when baseCode == "ar" => "ar-SA-ZariyahNeural",
+            _ when baseCode == "ar" => "ar-EG-SalmaNeural",
             _ when baseCode == "en" => "en-US-JennyNeural",
             _ => null
         });
         if (voice is null) return [];
         if (!UiLanguage.IsArabic(language)) return [new(question, voice, "+0%")];
 
-        var prepared = SpokenTechnicalTerm().Replace(question, match => match.Value.ToLowerInvariant() switch
-        {
-            "c#" => "C sharp",
-            "c++" => "C plus plus",
-            "asp.net" => "A S P dot net",
-            ".net" => "dot net",
-            "node.js" => "Node JS",
-            _ => match.Value
-        });
+        var prepared = ArabicPronunciation(ArabicSpeechTashkeel.Apply(question));
         var bilingualVoice = configuration["EdgeTts:ArabicMixedVoice"] ?? "en-US-AvaMultilingualNeural";
         var backupBilingual = configuration["EdgeTts:ArabicMixedFallbackVoice"] ?? "en-US-EmmaMultilingualNeural";
-        // One synthesis request for the entire utterance: multilingual voices switch languages internally.
-        // Never split English terms into separate clips, which introduces gaps or stops playback.
-        var selected = Regex.IsMatch(question, "[A-Za-z]")
-            ? new[] { bilingualVoice, backupBilingual, voice }
-            : new[] { voice, bilingualVoice, backupBilingual };
-        return selected.Distinct(StringComparer.OrdinalIgnoreCase).Select(name => new SpeechOption(prepared, name, "-3%")).ToArray();
+        // A native Arabic voice reads the whole question; multilingual voices are English speakers whose Arabic is
+        // much less clear, so they are only the fallback. Never split English terms into separate clips.
+        var rate = configuration["EdgeTts:ArabicRate"] ?? "-6%";
+        return new[] { voice, bilingualVoice, backupBilingual }.Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(name => new SpeechOption(prepared, name, rate)).ToArray();
+    }
+
+    // Arabic voices garble Latin technical terms, so the audio (not the text on screen) spells how they sound.
+    private static readonly Dictionary<string, string> SpokenTerms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ASP.NET"] = "إيه إس بي دوت نت", [".NET"] = "دوت نت", ["Node.js"] = "نود جي إس", ["C#"] = "سي شارب",
+        ["C++"] = "سي بلس بلس", ["JavaScript"] = "جافا سكريبت", ["TypeScript"] = "تايب سكريبت", ["Java"] = "جافا",
+        ["Python"] = "بايثون", ["React"] = "رياكت", ["Angular"] = "أنجيولار", ["HTML"] = "إتش تي إم إل",
+        ["CSS"] = "سي إس إس", ["SQL Server"] = "إس كيو إل سيرفر", ["SQL"] = "إس كيو إل", ["API"] = "إيه بي آي",
+        ["APIs"] = "إيه بي آيز", ["REST"] = "ريست", ["JSON"] = "جيسون", ["HTTP"] = "إتش تي تي بي",
+        ["HTTPS"] = "إتش تي تي بي إس", ["INNER JOIN"] = "إنَر جوين", ["LEFT JOIN"] = "لِفت جوين", ["JOIN"] = "جوين",
+        ["SELECT"] = "سيلِكت", ["WHERE"] = "وير", ["GROUP BY"] = "جروب باي", ["ORDER BY"] = "أوردر باي",
+        ["NULL"] = "نَل", ["Git"] = "غيت", ["GitHub"] = "غيت هَب", ["Docker"] = "دوكر", ["Azure"] = "آزور",
+        ["Linux"] = "لينُكس", ["Excel"] = "إكسِل", ["Entity Framework"] = "إنتيتي فريم وورك",
+        ["Framework"] = "فريم وورك", ["Frontend"] = "فرونت إند", ["Backend"] = "باك إند", ["Agile"] = "أجايل",
+        ["Scrum"] = "سكرَم", ["STAR"] = "ستار"
+    };
+
+    private static readonly Regex SpokenTechnicalTerm = new(@"(?<![A-Za-z0-9.])(?:" +
+        string.Join('|', SpokenTerms.Keys.OrderByDescending(term => term.Length).Select(term => Regex.Escape(term).Replace(@"\ ", @"\s+"))) +
+        @")(?![A-Za-z0-9+#]|\.[A-Za-z])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly string[] LetterNames =
+        "إيه بي سي دي إي إف جي إتش آي جيه كيه إل إم إن أو بي كيو آر إس تي يو في دبليو إكس واي زد".Split(' ');
+
+    private static string ArabicPronunciation(string question)
+    {
+        var spoken = SpokenTechnicalTerm.Replace(question, match => SpokenTerms[Regex.Replace(match.Value, @"\s+", " ")]);
+        // Any other short acronym is read letter by letter.
+        return Acronym().Replace(spoken, match => string.Join(' ', match.Value.Select(letter => LetterNames[letter - 'A'])));
     }
 
     private sealed record SpeechOption(string Text, string Voice, string Rate);
 
-    [GeneratedRegex(@"(?<![A-Za-z0-9.])(?:ASP\.NET|Node\.js|\.NET|C\+\+|C#)(?![A-Za-z0-9+#]|\.[A-Za-z])", RegexOptions.IgnoreCase)]
-    private static partial Regex SpokenTechnicalTerm();
+    [GeneratedRegex(@"(?<![A-Za-z0-9.])[A-Z]{2,4}(?![A-Za-z0-9+#]|\.[A-Za-z])")]
+    private static partial Regex Acronym();
 }

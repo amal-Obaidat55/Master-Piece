@@ -10,8 +10,8 @@ using SpeakUp.Models;
 namespace SpeakUp.Controllers;
 
 [Authorize(Roles = "employer")]
-public class EmployerController(JobStore jobs, Profiles profiles, AdminStore admin, EmployerStore employer,
-    EmployerExperienceStore experience, EmployerAiService employerAi) : SiteController
+public partial class EmployerController(JobStore jobs, Profiles profiles, AdminStore admin, EmployerStore employer,
+    EmployerExperienceStore experience, EmployerAiService employerAi) : WorkspaceSubscriptionControllerBase
 {
     private EmployerAccess? access;
     private EmployerAccess Access => access ??= employer.Access(UserId);
@@ -181,6 +181,15 @@ public class EmployerController(JobStore jobs, Profiles profiles, AdminStore adm
         if (candidate is null) return NotFound();
         var job = jobs.EmployerJob(Owner, candidate.JobId)!;
         var result = await employerAi.SummarizeCandidate(job, candidate, token);
+        if(result is not null)
+        {
+            try
+            {
+                var plans=HttpContext.RequestServices.GetRequiredService<WorkspaceSubscriptionStore>();
+                if(plans.Ready())plans.RecordAnalysis(Owner,WorkspaceSubscriptionPolicy.Employer,Guid.NewGuid().ToString("N"));
+            }
+            catch(Microsoft.Data.SqlClient.SqlException) { /* Usage reporting never blocks existing AI work. */ }
+        }
         return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
             : Json(new { result = result.Value.Output, model = result.Value.Model });
     }

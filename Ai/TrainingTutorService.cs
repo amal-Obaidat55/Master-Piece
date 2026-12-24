@@ -186,11 +186,15 @@ public sealed class TrainingTutorService(TrainingResearchService research, Ollam
                     """ + (interviewSkill
                         ? "\nASSESSMENT MODE: interview answer practice. For language goals assess written clarity and accurate terminology, not a coding implementation or pronunciation. Give all scenario details in the question. Voice measurements are handled separately by the platform."
                         : "\nASSESSMENT MODE: technical application. Ask for an explicit practical explanation or code matching the supplied goals and level.") + LanguageInstruction(language),
-                    new { language, goals = task.Objectives.Select((objective, index) => new { index, objective }),
-                        evidence = task.Description, context, reference, variation = Guid.NewGuid().ToString("N"), revision,
+                    new { language, goals = task.Objectives.Select((objective, index) => new { index, objective = WithoutQuestionNumbers(objective) }),
+                        evidence = WithoutQuestionNumbers(task.Description), context, reference, variation = Guid.NewGuid().ToString("N"), revision,
                         previousDraft = attempt > 0 ? LastDraft : null }, deadline.Token,
                     outputBudget: 2300, timeoutSeconds: 55, preferredModel: interviewSkill ? model.QuizModel : model.EvaluationModel);
-                if (generated?.Output is not { } lesson || !ValidLesson(lesson, task.Objectives.Length, reference, language))
+                var drafted = generated?.Output;
+                if (drafted is not null)
+                    drafted = drafted with { Analysis = WithoutQuestionNumbers(drafted.Analysis)!, Explanation = WithoutQuestionNumbers(drafted.Explanation)!,
+                        Scenario = WithoutQuestionNumbers(drafted.Scenario)!, Question = WithoutQuestionNumbers(drafted.Question)! };
+                if (generated is null || drafted is not { } lesson || !ValidLesson(lesson, task.Objectives.Length, reference, language))
                 {
                     Failure = generated is null ? "model-unavailable" : "verification";
                     logger.LogDebug("Training lesson validation rejected: criteria={Criteria}; quoteLength={Quote}; goals={Goals}.",
@@ -222,8 +226,8 @@ public sealed class TrainingTutorService(TrainingResearchService research, Ollam
                     """,
                     // Review the assigned lesson scope. Full CV/job text belongs in personalisation, not in a factual audit:
                     // it previously made the reviewer discard an explicit CSS goal just because the role mentioned SQL.
-                    new { language, goals = task.Objectives, level = context.Level, difficulty = context.Difficulty,
-                        lesson, evidence = task.Description, reference, supportedInputs = new[] { "text", "audio with server transcript" },
+                    new { language, goals = task.Objectives.Select(objective => WithoutQuestionNumbers(objective)), level = context.Level, difficulty = context.Difficulty,
+                        lesson, evidence = WithoutQuestionNumbers(task.Description), reference, supportedInputs = new[] { "text", "audio with server transcript" },
                         voiceChecks = LearningResources.ForTaskTopics(task).Any(topic => topic.Id == "delivery")
                             ? new[] { "server-measured duration", "server-measured pace", "server-measured pauses" } : [] }, deadline.Token,
                     outputBudget: 1900, timeoutSeconds: 45,
@@ -426,6 +430,12 @@ public sealed class TrainingTutorService(TrainingResearchService research, Ollam
         lesson.Criteria.Select(criterion => criterion.Goal).Distinct().Count() == goals && Text(lesson.SourceQuote, 30, 180) &&
         OfficialResourceService.Normalize(reference).Contains(OfficialResourceService.Normalize(lesson.SourceQuote), StringComparison.Ordinal) &&
         LanguageMatches(lesson.Explanation, language) && LanguageMatches(lesson.Question, language);
+
+    // Task descriptions say "question 4", which means nothing inside a lesson. The model copied it into the
+    // practice question, the check above rejected every draft, and preparation gave up after three attempts.
+    internal static string? WithoutQuestionNumbers(string? text) => text is null ? null : System.Text.RegularExpressions.Regex.Replace(text,
+        @"((?:الإجابة|إجابة|السؤال|سؤال|\banswer|\bquestion))\s*(?:رقم\s*)?#?\s*[0-9٠-٩]+", "$1",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     private static bool Text(string? value, int min, int max) => value?.Trim().Length >= min && value.Length <= max;
     private static string LanguageInstruction(string language) => language == "ar"

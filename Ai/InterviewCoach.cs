@@ -10,7 +10,8 @@ public sealed record CoachTurn(string? Question, string? Answer, string[]? Video
     string? ResourceLanguage = null);
 public sealed record CoachSection(string Heading, IReadOnlyList<string> Points);
 public sealed record CoachReply(string Answer, string Language, IReadOnlyList<TrainingVideo> Resources, IReadOnlyList<CoachSection> Sections,
-    string? VideoSearchUrl = null, string? ResourceLanguage = null, string? VideoTopic = null);
+    string? VideoSearchUrl = null, string? ResourceLanguage = null, string? VideoTopic = null,
+    string? PracticeQuestion = null, CoachMockState? Mock = null);
 
 public sealed partial class PracticeAi
 {
@@ -39,7 +40,7 @@ public sealed partial class PracticeAi
     public async Task<CoachReply?> Coach(string question, string preference, string defaultLanguage,
         IReadOnlyList<CoachTurn> history, CoachCandidateProfile candidate, bool wantsVideo, IReadOnlyList<string> planVideoUrls,
         CoachVideoSearch videoSearch, OfficialResourceService officialResources, CancellationToken token, Func<CoachSection, string, Task>? onSection = null,
-        TrainingResearchService? research = null)
+        TrainingResearchService? research = null, CoachSession? session = null)
     {
         var safeQuestion = RemoveContactDetails(question);
         var language = ExplicitReplyLanguage(question) ?? DetectCoachLanguage(question.Split('\n', 2)[0]) ?? DetectCoachLanguage(question)
@@ -51,10 +52,12 @@ public sealed partial class PracticeAi
         var starter = question.Trim().TrimEnd('.', '!', '?', '؟').TrimEnd().ToLowerInvariant();
         if (starter is "hi" or "hello" or "مرحبا" or "مرحبًا" or "مرحباً" or "أهلًا" or "أهلا" or "اهلا" or "السلام عليكم")
             return CoachScopeReply("about", language);
-        if (starter is "practice an interview question" or "درّبني على سؤال مقابلة" or "دربني على سؤال مقابلة")
-            return CoachStarter(language, "Practice question", "سؤال للتدريب",
-                "Tell me about a time you solved a problem with a team. What did you personally do, and what changed as a result?",
-                "احكيلي عن مشكلة حلّيتها مع فريق. شو عملت إنت تحديدًا، وشو تغيّر نتيجة تدخّلك؟");
+        var role = CoachProfileText(candidate.TargetRole, 100);
+        var mock = session?.Mock is { Question.Length: > 0 and <= 700 } active ? active : null;
+        if (IsMockStart(starter)) return StartCoachMock(language, role, session?.Asked);
+        if (mock is not null && IsMockStop(starter))
+            return await SummarizeCoachMock(mock.Language == "en" ? "en" : "ar", MockTurns(mock), null, token);
+        if (IsPracticeRequest(starter)) return CoachPractice(language, role, session?.Asked);
         if (starter is "explain the star method" or "اشرح طريقة star")
             return CoachStar(language);
         if (CvVideoRequest().IsMatch(question))
@@ -63,7 +66,7 @@ public sealed partial class PracticeAi
                 history.SelectMany(turn => turn.VideoUrls ?? []).Concat(planVideoUrls), MultipleVideos().IsMatch(question) ? 2 : 1, token);
             var practice = CoachStarter(language, "Practice with a CV video", "تدرّب مع فيديو عن السيرة الذاتية",
                 "Pick one bullet from your CV. Rewrite it as an action, what you worked on, and the outcome you can verify. Compare the original and revised versions after watching.",
-                "اختار نقطة من سيرتك. أعد صياغتها بفعل واضح، وبشو اشتغلت تحديدًا، وبالنتيجة اللي بتقدر تثبتها. بعد الفيديو قارن الصياغتين وشوف أي وحدة بتبيّن مساهمتك أسرع.");
+                "اختر نقطة من سيرتك الذاتية. أعد صياغتها بفعل واضح، وحدّد ما عملت عليه، والنتيجة التي تستطيع إثباتها. بعد الفيديو قارن بين الصياغتين: أيهما توضّح مساهمتك أسرع؟");
             return practice with { Resources = videos.Videos, VideoSearchUrl = videos.SearchUrl, ResourceLanguage = videoLanguage, VideoTopic = "cv" };
         }
         if (starter is "suggest a training video" or "اقترح فيديو للتدريب")
@@ -72,10 +75,12 @@ public sealed partial class PracticeAi
                 history.SelectMany(turn => turn.VideoUrls ?? []).Concat(planVideoUrls), 1, token);
             var exercise = CoachStarter(language, "Practice with the video", "تدرّب مع الفيديو",
                 "Pause at the first interview question and answer aloud before comparing your answer with the example.",
-                "وقّف الفيديو عند أول سؤال مقابلة، وجاوب بصوتك قبل ما تقارن إجابتك بالمثال.");
+                "أوقف الفيديو عند أول سؤال مقابلة، وأجب بصوتك قبل أن تقارن إجابتك بالمثال.");
             return exercise with { Resources = selection.Videos, VideoSearchUrl = selection.SearchUrl,
                 ResourceLanguage = language, VideoTopic = "interview-basics" };
         }
+        // Anything else typed during a practice interview is the answer to the open question.
+        if (mock is not null && !wantsVideo) return await AnswerCoachMock(mock, question, role, session?.Asked, token);
         var recent = history.TakeLast(6).ToArray();
         var requestedTopic = LearningResources.Match(question);
         var codingQuestion = requestedTopic is { InterviewSkill: false } || Regex.IsMatch(safeQuestion,
@@ -131,7 +136,8 @@ public sealed partial class PracticeAi
         var area = result?.Output.Area;
         if (area is "about" or "clarify" or "outside") return CoachScopeReply(area, language);
         if (!IsCareerArea(area)) return null;
-        var sections = NormalizeCoachSections(result?.Output.Sections);
+        var sections = NormalizeCoachSections(result?.Output.Sections,
+            string.Join(' ', history.TakeLast(6).Select(turn => turn.Question).Append(question)));
         var answer = CoachPlainText(sections);
         if (answer.Length == 0) return null;
 
@@ -146,7 +152,7 @@ public sealed partial class PracticeAi
             if (videos.Videos.Count == 0)
             {
                 var fallback = language == "ar"
-                    ? "ما لقيت فيديو متحقق مطابق للموضوع واللغة. الرابط التالي للبحث، وليس توصية بفيديو محدّد."
+                    ? "لم أجد فيديو موثوقًا يطابق الموضوع واللغة. الرابط التالي للبحث، وليس توصية بفيديو محدّد."
                     : "No verified video matched the topic and language. The following link is a search, not a recommendation of a specific video.";
                 sections = [.. sections, new CoachSection(language == "ar" ? "البحث عن فيديو" : "Find a video", [fallback])];
                 answer = CoachPlainText(sections);
@@ -169,7 +175,7 @@ public sealed partial class PracticeAi
             if (resources.Count == 0)
             {
                 sections = [.. sections, new CoachSection(language == "ar" ? "مصدر التعلّم" : "Learning source",
-                    [language == "ar" ? "ما قدرت أتحقق من درس مطابق لهالطلب. للكود بنفضّل W3Schools، وإذا الموضوع مش مغطّى بنستخدم توثيق الأداة الرسمي. حدّد اسم الأداة والمفهوم حتى نختار مصدر دقيق."
+                    [language == "ar" ? "لم أتمكن من التحقق من درس يطابق هذا الطلب. في البرمجة نفضّل W3Schools، وإذا لم يغطِّ الموضوع نستخدم التوثيق الرسمي للأداة. حدّد اسم الأداة والمفهوم حتى نختار مصدرًا دقيقًا."
                         : "I could not verify a matching lesson. Coding uses W3Schools first, then the tool's official documentation. Specify the tool and concept for a precise match."] )];
                 answer = CoachPlainText(sections);
             }
@@ -204,6 +210,13 @@ public sealed partial class PracticeAi
         return IsCareerArea(area) ? NormalizeCoachSections(sections) : [];
     }
 
+    // The model still writes results such as "cut errors by 30%" into sample answers despite being told not to.
+    // A percentage the candidate never mentioned becomes a blank for them to fill with a true one.
+    private static string HideInventedFigures(string point, string said) =>
+        System.Text.RegularExpressions.Regex.Replace(point, @"\d+(?:[.,٫]\d+)?\s*[%٪]", figure =>
+            said.Contains(figure.Value, StringComparison.Ordinal) ? figure.Value
+                : UiLanguage.HasArabicLetters(point) ? "[النسبة]" : "[percentage]");
+
     private static CoachReply CoachStarter(string language, string heading, string arabicHeading, string point, string arabicPoint)
     {
         CoachSection[] sections = [new(language == "ar" ? arabicHeading : heading, [language == "ar" ? arabicPoint : point])];
@@ -214,9 +227,9 @@ public sealed partial class PracticeAi
     {
         CoachSection[] sections = language == "ar" ?
         [
-            new("طريقة STAR", ["الموقف: احكِ وين صارت القصة وليش كانت مهمة. المهمة: وضّح شو كان مطلوب منك. الإجراء: اشرح شو عملت إنت وليش. النتيجة: احكي شو تغيّر، وإذا عندك رقم موثوق اذكره."]),
-            new("مثال افتراضي", ["كان موعد تسليم مشروع الفريق قريب، وملفاتنا كانت موزّعة. كان دوري أوحّد النسخة النهائية. عملت قائمة بالملفات الناقصة ووزّعت مسؤولية مراجعتها، وبعدها راجعت النسخة النهائية مع الفريق. سلّمنا نسخة واحدة بالموعد."]),
-            new("جرّبها", ["اختار موقف حقيقي من شغل أو جامعة أو تطوّع. احكِ الإجابة خلال دقيقة، وخلي أغلب الوقت للخطوات اللي أخذتها شخصيًا."])
+            new("طريقة STAR", ["الموقف: اذكر أين حدثت القصة ولماذا كانت مهمة. المهمة: وضّح ما كان مطلوبًا منك. الإجراء: اشرح ما فعلته أنت ولماذا. النتيجة: اذكر ما تغيّر، وأضف رقمًا موثوقًا إن وُجد."]),
+            new("مثال افتراضي", ["اقترب موعد تسليم مشروع الفريق وكانت ملفاتنا متفرّقة. كان دوري توحيد النسخة النهائية. أعددت قائمة بالملفات الناقصة ووزّعت مسؤولية مراجعتها، ثم راجعت النسخة النهائية مع الفريق. سلّمنا نسخة واحدة في الموعد."]),
+            new("جرّبها", ["اختر موقفًا حقيقيًا من العمل أو الجامعة أو التطوّع. قدّم إجابتك خلال دقيقة، وخصّص معظم الوقت للخطوات التي اتخذتها شخصيًا."])
         ] :
         [
             new("The STAR method", ["Situation: give the context. Task: say what you owned. Action: explain what you personally did and why. Result: describe what changed. Use a number if you can verify it."]),
@@ -226,11 +239,14 @@ public sealed partial class PracticeAi
         return new(CoachPlainText(sections), language, [], sections);
     }
 
-    private static CoachSection[] NormalizeCoachSections(IReadOnlyList<CoachSection?>? sections) => (sections ?? [])
+    private static CoachSection[] NormalizeCoachSections(IReadOnlyList<CoachSection?>? sections, string said = "") => (sections ?? [])
         .OfType<CoachSection>()
         .Select(section => new CoachSection(CleanCoachText(section.Heading, 80),
-            (section.Points ?? []).Select(point => CleanCoachText(point, 720)).Where(point => point.Length > 0).Take(4).ToArray()))
-        .Where(section => section.Heading.Length > 0 && section.Points.Count > 0)
+            (section.Points ?? []).Select(point => HideInventedFigures(CleanCoachText(point, 720), said)).Where(point => point.Length > 0).Take(4).ToArray()))
+        .Where(section => section.Points.Count > 0)
+        // The model sometimes leaves a heading empty; the advice under it is still worth showing.
+        .Select(section => section.Heading.Length > 0 ? section
+            : section with { Heading = UiLanguage.HasArabicLetters(section.Points[0]) ? "نصيحة" : "Advice" })
         .Take(5).ToArray();
 
     private static string CleanCoachText(string? text, int maximum) =>
@@ -262,11 +278,11 @@ public sealed partial class PracticeAi
         var arabic = language == "ar";
         var answer = (area, arabic) switch
         {
-            ("clarify", true) => "شو الجزء اللي بدك مساعدة فيه برحلتك المهنية؟ مثلًا، السيرة، مقابلة، أو متابعة طلب توظيف.",
+            ("clarify", true) => "ما الجزء الذي تحتاج إلى مساعدة فيه في رحلتك المهنية؟ مثلًا: السيرة الذاتية، أو مقابلة، أو متابعة طلب توظيف.",
             ("clarify", false) => "Which part of your job search would you like help with? For example, your CV, an interview, or following up on an application.",
-            ("about", true) => "أهلًا! بقدر أساعدك بالسيرة والتقديم، تدريب المقابلات، خطة التدريب، البحث عن عمل، والتحضير لجلسة مع خبير.",
+            ("about", true) => "أهلًا! أستطيع مساعدتك في السيرة الذاتية والتقديم، والتدريب على المقابلات، وخطة التدريب، والبحث عن عمل، والتحضير لجلسة مع خبير.",
             ("about", false) => "Hi! I can help with CVs and applications, interview practice, training plans, job searches, and preparing for an expert session.",
-            (_, true) => "هالطلب خارج نطاق SpeakUp. بقدر أساعدك بالسيرة والتقديم، المقابلات، التدريب، البحث عن عمل، أو التحضير لجلسة مع خبير.",
+            (_, true) => "هذا الطلب خارج نطاق SpeakUp. أستطيع مساعدتك في السيرة الذاتية والتقديم، والمقابلات، والتدريب، والبحث عن عمل، والتحضير لجلسة مع خبير.",
             _ => "This request is outside SpeakUp’s scope. I can help with CVs and applications, interviews, training, job searches, or preparing for an expert session."
         };
         return new(answer, language, [], []);

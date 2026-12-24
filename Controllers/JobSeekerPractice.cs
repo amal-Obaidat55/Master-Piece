@@ -435,12 +435,14 @@ public partial class JobSeekerController
             var review = await ai.Evaluate(room, answers, HttpContext.RequestAborted, rubric, previousTopics, reviewerNotes);
             if (review is null)
                 return Go(nameof(InterviewRoom), "AI review is temporarily unavailable. Your answers are saved and you can retry.", id);
-            if (rubric.Length == 0)
-                review = review with { Summary = (UiLanguage.IsArabic(room.Settings.LanguageId)
-                    ? "استُخدم التقييم القياسي للمقابلة لعدم توفر معايير منشورة صالحة. "
-                    : "Standard interview scoring was used because no valid published rubric is available. ") + review.Summary };
-            return seeker.CompleteReview(UserId, room, review)
-                ? Go(nameof(Report), interview: id)
+            var completed = seeker.CompleteReview(UserId, room, review);
+            if (completed)
+            {
+                RecordSubscriptionUsage(SeekerAiFeature.Interview, $"interview:{id}");
+                if (review.Training.Count > 0 || (review.RubricScore ?? review.Answers.Select(answer => answer.Score).Average()) >= 50)
+                    RecordSubscriptionUsage(SeekerAiFeature.TrainingPlan, $"training:{id}");
+            }
+            return completed ? Go(nameof(Report), interview: id)
                 : Go(nameof(InterviewRoom), "This session changed. Check its current status.", id);
         }
         finally { RunningReviews.TryRemove(id, out _); }

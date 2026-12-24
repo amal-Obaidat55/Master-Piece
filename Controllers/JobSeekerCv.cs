@@ -122,6 +122,8 @@ public partial class JobSeekerController
             JobPostingUrl = researchRequest.JobPostingUrl
         };
         var analysis = seeker.SaveAnalysis(UserId, resumeId, job, title, description, result.Review, result.Model);
+        if (analysis > 0)
+            RecordSubscriptionUsage(SeekerAiFeature.CvAnalysis, $"cv:{analysis}");
         return analysis == 0 ? CvError("This CV is unavailable.")
             : RedirectToAction(nameof(CvAnalyzer), new { analysis, application });
     }

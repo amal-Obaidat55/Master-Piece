@@ -1,0 +1,237 @@
+@model SeekerSubscriptionPage
+@{
+    var now = DateTime.UtcNow;
+    var welcome = ViewData["PlansWelcome"] is true;
+    var checkoutOpen = Model.TrialCheckout || Model.Selected is not null;
+    var pro = Model.Membership.IsPro(now);
+    var paid = Model.Membership.PaidThrough > now;
+    var trialActive = !paid && Model.Membership.TrialEnds > now;
+    var currentPlan = paid ? "Pro" : trialActive ? "Trial" : "Free";
+    var currentUntil = paid ? Model.Membership.PaidThrough : trialActive ? Model.Membership.TrialEnds : null;
+    var trial = SeekerSubscriptionPolicy.CanStartTrial(Model.Membership.TrialStarted, Model.Membership.PaidThrough, now);
+    var demoTrial = SeekerSubscriptionPolicy.DemoTrialAllowed(Model.DemoAvailable,Model.SandboxReady);
+    var features = new[] {
+        (SeekerAiFeature.Interview, "AI mock interviews", "Practice for real interviews", "M4 5h16v11H9l-5 4z"),
+        (SeekerAiFeature.CvAnalysis, "CV analysis", "Improve your CV for a role", "M6 3h9l3 3v15H6zM14 3v5h4M9 12h6M9 16h6"),
+        (SeekerAiFeature.LinkedInAnalysis, "LinkedIn analysis", "Research companies and roles", "M4 4h16v16H4zM8 10v6M8 7.5v.1M11 16v-6m0 2c1-3 5-3 5 1v3"),
+        (SeekerAiFeature.TrainingPlan, "AI training plans", "Get a targeted learning roadmap", "M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11")
+    };
+    var message = TempData["SubscriptionMessage"] as string;
+    var trialActivated = TempData["TrialActivated"] is true;
+    string DateLabel(DateTime? date) => date is DateTime value ? value.ToString("dd MMM yyyy") : "—";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plans &amp; subscriptions - SpeakUp</title>
+    <link rel="icon" href="/images/speakup-icon-v2.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/seeker-subscriptions.css?v=checkout-only-6" />
+</head>
+<body class="plans-page @(checkoutOpen ? "plans-page--checkout" : "")" data-background="b">
+<div class="background-canvas" aria-hidden="true"><div class="background-ring ring-one"></div><div class="background-ring ring-two"></div><div class="background-glow glow-one"></div><div class="background-glow glow-two"></div><div class="background-star star-one">&#10022;</div><div class="background-star star-two">&#10023;</div></div>
+<header class="plans-nav">
+    <a class="plans-logo" href="@Url.Action("Dashboard","JobSeeker")"><img src="/images/speakup-mark-v2.webp" alt="" />SpeakUp</a>
+    <a class="plans-back" href="@Url.Action(checkoutOpen ? "Subscriptions" : "Dashboard","JobSeeker")"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg> @(checkoutOpen ? "Back to plans" : welcome ? "Skip for now" : "Back to dashboard")</a>
+</header>
+<main class="plans-shell">
+    @if(checkoutOpen && message is not null){<div class="plans-message" role="status">@message</div>}
+    @if(!checkoutOpen)
+    {
+    <section class="plans-heading">
+        <div class="plans-eyebrow">@(welcome ? "WELCOME TO SPEAKUP" : "PLANS FOR JOB SEEKERS")</div>
+        <h1>@(welcome ? "Choose how you want to get started." : "Invest in your next opportunity.")</h1>
+        <p>@(welcome ? "Start free or explore Pro. You can always change your plan later." : "Build confidence, sharpen your CV and prepare for the role you want.")</p>
+    </section>
+    @if(message is not null){ <div class="plans-message" role="status">@message</div> }
+    <div class="plans-notice" role="status"><strong>Current plan: @currentPlan · Active</strong>@if(currentUntil is not null){<span> · Valid until @DateLabel(currentUntil)</span>}</div>
+    <div class="plans-trial-banner">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z" fill="currentColor" stroke="none"/></svg>
+        <strong>7-day free Pro trial</strong><span>Local test card simulation. No automatic renewal.</span>
+        <small>@(pro ? "PRO ACTIVE" : "NEW MEMBERS")</small>
+    </div>
+    @if(!Model.StorageReady){<p class="plans-notice">Preview only: the subscription database migration is not installed. All existing features remain open.</p>}
+    else {<p class="plans-notice"><span class="plans-live-dot"></span> Testing mode: all AI features remain available without limits. @(Model.SandboxReady ? "JoPACC Sandbox enabled; no real payments." : "JoPACC connection is disabled.")</p>}
+    <section class="plans-grid plans-grid--three" aria-label="Subscription plans">
+        @foreach(var isPro in new[]{false,true})
+        {
+            <article class="plan-card @(isPro ? "plan-card--pro" : "")">
+                <div class="plan-rings" aria-hidden="true"></div>
+                <div class="plan-top">
+                    <div><span class="plan-tag">@(isPro ? "RECOMMENDED" : "STARTER")</span><h2>@(isPro ? "Pro" : "Free")</h2></div>
+                    <div class="plan-price"><strong>@(isPro ? SeekerSubscriptionPolicy.MonthlyPrice.ToString("0") : "0") JOD</strong><span>/ month</span></div>
+                </div>
+                <p class="plan-description">@(isPro ? "Monthly AI allowance for your next role." : "Monthly AI allowance to get started.")</p>
+                <div class="plan-features">
+                @foreach(var feature in features)
+                {
+                    <div class="plan-feature">
+                        <span class="plan-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@feature.Item4"/></svg></span>
+                        <span class="plan-feature-text"><strong>@feature.Item2</strong><small>@feature.Item3</small></span>
+                        <span class="plan-count" title="Monthly allowance">@SeekerSubscriptionPolicy.Limit(feature.Item1,isPro)</span>
+                    </div>
+                }
+                </div>
+                <p class="plan-included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> Interview reports · Unlimited job applications</p>
+                <div class="plan-actions">
+                @if(!isPro)
+                {
+                    <a class="plan-button" href="@Url.Action("Dashboard","JobSeeker")">@(welcome ? "Continue with Free" : pro ? "Continue to dashboard" : "Get started free")</a>
+                    <small>@(!pro ? "Current plan · Active" : "Free forever")</small>
+                }
+                else
+                {
+                    @if(trial)
+                    {
+                        <form method="get" action="@Url.Action("Subscriptions","JobSeeker")">
+                            <input type="hidden" name="trialCheckout" value="true" />
+                            <button class="plan-button plan-button--accent" type="submit" disabled="@(!Model.StorageReady)">Start 7-day free trial</button>
+                        </form>
+                        <small>Fictional card preview · 0 JOD today</small>
+                    }
+                    else
+                    {
+                        <div class="plan-status">@(pro ? "Pro is active" : "Free trial already used")@(Model.Membership.TrialEnds > now ? " · Trial ends " + DateLabel(Model.Membership.TrialEnds) : "")</div>
+                    }
+                    @if(paid){<div class="plan-status" role="status"><strong>Current plan · Active</strong><br />Valid until @DateLabel(Model.Membership.PaidThrough)</div>}
+                    else{<form method="post" action="@Url.Action("CreateSubscriptionCheckout","JobSeeker")">@Html.AntiForgeryToken()<input type="hidden" name="product" value="@SeekerSubscriptionPolicy.MonthlyProduct" />
+                        <button type="submit" class="plan-checkout-link" disabled="@(!Model.StorageReady || !Model.DemoAvailable)">@(trialActive ? "Upgrade Trial to paid Pro" : Model.SandboxReady ? "Pay with CliQ (Sandbox)" : $"Subscribe for {SeekerSubscriptionPolicy.MonthlyPrice:0} JOD/month")</button>
+                    </form>}
+                }
+                </div>
+            </article>
+            @if(!isPro)
+            {
+                <article class="plan-card plan-card--single">
+                    <div class="plan-top"><div><span class="plan-tag">PAY AS YOU GO</span><h2>Single Interview</h2></div><div class="plan-price"><strong>@SeekerSubscriptionPolicy.SingleInterviewPrice.ToString("0") JOD</strong><span>/ interview</span></div></div>
+                    <p class="plan-description">A focused practice session when you need it.</p>
+                    <div class="plan-features">
+                        <div class="plan-feature"><span class="plan-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="plan-feature-text"><strong>AI mock interview</strong><small>One additional practice session</small></span><span class="plan-count">1</span></div>
+                        <div class="plan-feature"><span class="plan-icon"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h5"/></svg></span><span class="plan-feature-text"><strong>Performance feedback</strong><small>Review your interview results</small></span><span class="plan-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span></div>
+                        <div class="plan-feature"><span class="plan-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg></span><span class="plan-feature-text"><strong>Arabic &amp; English</strong><small>Choose your interview language</small></span><span class="plan-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span></div>
+                        <div class="plan-feature"><span class="plan-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM12 6v12"/></svg></span><span class="plan-feature-text"><strong>No subscription</strong><small>One-time purchase</small></span><span class="plan-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span></div>
+                    </div>
+                    <p class="plan-included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> No monthly commitment</p>
+                    <div class="plan-actions">
+                        <form method="post" action="@Url.Action("CreateSubscriptionCheckout","JobSeeker")">
+                            @Html.AntiForgeryToken()<input type="hidden" name="product" value="@SeekerSubscriptionPolicy.InterviewProduct" />
+                            <button class="plan-button plan-button--accent" type="submit" disabled="@(!Model.StorageReady || !Model.DemoAvailable)">Get one interview</button>
+                        </form>
+                        <small>@SeekerSubscriptionPolicy.SingleInterviewPrice.ToString("0") JOD one-time</small>
+                        @if(Model.Membership.InterviewCredits>0){<small>@Model.Membership.InterviewCredits test interview credit(s) available</small>}
+                    </div>
+                </article>
+            }
+        }
+    </section>
+    <div class="plans-footnote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Your first training journey and past reports stay accessible.</span><small>Expert sessions priced separately</small></div>
+    }
+    @if(Model.TrialCheckout && Model.Selected is null)
+    {
+        <section class="plans-checkout plans-checkout--polished" id="trial-checkout" aria-labelledby="trial-title">
+            <div class="checkout-stepper" aria-label="Trial progress">
+                <span class="checkout-step is-complete"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></b><span>Choose plan</span></span>
+                <i aria-hidden="true"></i>
+                <span class="checkout-step @((trialActivated && Model.Membership.TrialEnds > now) ? "is-complete" : "is-current")"><b>2</b><span>Local test preview</span></span>
+                <i aria-hidden="true"></i>
+                <span class="checkout-step @((trialActivated && Model.Membership.TrialEnds > now) ? "is-complete" : "")"><b>3</b><span>Trial active</span></span>
+            </div>
+            <div class="checkout-header">
+                <div><p class="plans-eyebrow">7-DAY PRO TRIAL</p><h2 id="trial-title">Start your local test trial</h2><p>The fictional card is a browser preview only. No payment method is verified and no automatic renewal is set.</p></div>
+                <div class="checkout-summary checkout-summary--highlight"><span class="checkout-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="13" rx="2"/><path d="M8 6V4m8 2V4M4 10h16m-11 5 2 2 4-4"/></svg></span><div><small>DUE TODAY</small><strong>0.00 JOD</strong><span>7 days of Pro</span></div><span class="checkout-summary-tag">NO CHARGE</span></div>
+            </div>
+            <div class="checkout-timeline"><div><span class="checkout-timeline-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2 6 6 3-6 2-2 7-3-7-6-2 6-3z"/></svg></span><div><strong>Today</strong><small>Start your 7-day Pro trial</small></div></div><span class="checkout-timeline-line" aria-hidden="true"></span><div><span class="checkout-timeline-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><strong>After 7 days</strong><small>Choose whether to subscribe</small></div></div></div>
+            @if(trialActivated && Model.Membership.TrialEnds > now)
+            {
+                <div class="demo-receipt"><span class="demo-receipt-check"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><div><h3>Trial activated!</h3><p>Your test card was accepted by the local simulation. Pro is active until @DateLabel(Model.Membership.TrialEnds).</p><strong>0.00 JOD charged</strong><small>TEST MODE · No charge or automatic renewal.</small></div></div>
+            }
+            else if(Model.StorageReady && trial && demoTrial)
+            {
+                <div class="trial-demo-note checkout-test-note" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19zM12 9v4m0 3h.01"/></svg><div><strong>Test mode only</strong><span>Enter the supplied fictional test card details. Never enter a real card.</span></div></div>
+                <form class="trial-card-form" data-demo-card-form data-demo-kind="trial" method="post" action="@Url.Action("StartSubscriptionTrial","JobSeeker")" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    @await Html.PartialAsync("~/Views/JobSeeker/_DemoCardFields.cshtml")
+                    <button class="plan-button plan-button--accent" type="submit" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6zM8.5 12l2 2 5-5"/></svg> Start 7-day local trial <span aria-hidden="true" class="checkout-btn-arrow">&#8594;</span></button>
+                    <small class="demo-secure-note"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> 0 JOD today · No actual card data is submitted.</small>
+                </form>
+            }
+            else if(!trial)
+            {
+                <p>Your trial has already been used or Pro is active.</p>
+            }
+            else
+            {
+                <p class="trial-demo-note">Real card verification is not connected. A trial cannot be activated until an approved card-verification provider is available.</p>
+            }
+            <a href="@Url.Action("Subscriptions","JobSeeker")" class="plans-back">Back to plans</a>
+        </section>
+    }
+    @if(Model.Selected is { } selected)
+    {
+        <section class="plans-checkout plans-checkout--polished" id="checkout" aria-labelledby="checkout-title">
+            <div class="checkout-stepper" aria-label="Checkout progress">
+                <span class="checkout-step is-complete"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></b><span>Choose plan</span></span><i aria-hidden="true"></i>
+                <span class="checkout-step @(selected.Status is "demo_confirmed" or "sandbox_confirmed" ? "is-complete" : "is-current")"><b>2</b><span>Test payment</span></span><i aria-hidden="true"></i>
+                <span class="checkout-step @(selected.Status is "demo_confirmed" or "sandbox_confirmed" ? "is-complete" : "")"><b>3</b><span>@(selected.IsSingleInterview ? "Interview available" : "Pro active")</span></span>
+            </div>
+            <div class="checkout-header">
+                <div><p class="plans-eyebrow">TEST CHECKOUT</p><h2 id="checkout-title">@selected.ProductName</h2><p>@(selected.IsSingleInterview ? "One additional AI mock interview. No subscription or automatic renewal." : "One month of Pro. No automatic renewal.")</p></div>
+                <div class="checkout-summary checkout-summary--highlight"><span class="checkout-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-14 5h5"/></svg></span><div><small>TEST TOTAL</small><strong>@selected.Amount.ToString("0.00") @selected.Currency</strong><span>@(selected.Mode == "demo" ? "Local simulation" : "JoPACC CliQ Sandbox")</span></div><span class="checkout-summary-tag">@selected.Status.Replace('_',' ')</span></div>
+            </div>
+            @if(!selected.IsSingleInterview && paid && (selected.Status is "created" or "awaiting_confirmation"))
+            {
+                <p class="plans-notice" role="status">Current plan: Pro · Active until @DateLabel(Model.Membership.PaidThrough). This older checkout cannot start another payment.</p>
+            }
+            else if(selected.Status=="created" && selected.Amount!=SeekerSubscriptionPolicy.Price(selected.Product))
+            {
+                <p class="plans-notice">The price changed. Return to plans to open a new checkout.</p>
+            }
+            else if(selected.Status=="created" && selected.Mode=="demo" && Model.DemoAvailable)
+            {
+                <div class="trial-demo-note checkout-test-note" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19zM12 9v4m0 3h.01"/></svg><div><strong>Test mode only</strong><span>Use the supplied fictional test card. No actual money will be transferred.</span></div></div>
+                <form class="trial-card-form" data-demo-card-form data-demo-kind="payment" autocomplete="off" method="post" action="@Url.Action("SubmitSubscriptionPayment","JobSeeker")">
+                    @Html.AntiForgeryToken()<input type="hidden" name="payment" value="@selected.Id"/>
+                    @await Html.PartialAsync("~/Views/JobSeeker/_DemoCardFields.cshtml")
+                    <button class="plan-button plan-button--accent" type="submit" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-14 5h5"/></svg> Pay @selected.Amount.ToString("0.00") @selected.Currency (test) <span aria-hidden="true" class="checkout-btn-arrow">&#8594;</span></button>
+                    <small class="demo-secure-note"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> One-time simulated payment · No automatic renewal.</small>
+                </form>
+            }
+            else if(selected.Status=="created" && selected.Mode=="sandbox" && Model.SandboxReady)
+            {
+                <div class="trial-demo-note checkout-test-note" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19zM12 9v4m0 3h.01"/></svg><div><strong>CliQ sandbox test</strong><span>The fictional card stays in this browser. Only the test amount, JOD currency and an anonymous order reference go to JoPACC.</span></div></div>
+                <form class="trial-card-form" data-demo-card-form data-demo-kind="sandbox" autocomplete="off" method="post" action="@Url.Action("SubmitSubscriptionPayment","JobSeeker")">
+                    @Html.AntiForgeryToken()<input type="hidden" name="payment" value="@selected.Id"/>
+                    @await Html.PartialAsync("~/Views/JobSeeker/_DemoCardFields.cshtml")
+                    <button class="plan-button plan-button--accent" type="submit" disabled>Start @selected.Amount.ToString("0.00") @selected.Currency CliQ sandbox request <span aria-hidden="true" class="checkout-btn-arrow">&#8594;</span></button>
+                    <small class="demo-secure-note">Fictional card preview only · Confirm the sandbox result in a separate step.</small>
+                </form>
+            }
+            @if(selected.Status=="awaiting_confirmation" && Model.SandboxReady && (selected.IsSingleInterview || !paid))
+            {
+                <form method="post" action="@Url.Action("ConfirmSubscriptionPayment","JobSeeker")">@Html.AntiForgeryToken()<input type="hidden" name="payment" value="@selected.Id"/>
+                    <p>JoPACC accepted initiation. Confirm the sandbox transaction separately.</p><button class="plan-button plan-button--accent" type="submit">Confirm sandbox payment</button>
+                </form>
+            }
+            @if(selected.Status is "demo_confirmed" or "sandbox_confirmed"){
+                <div class="demo-receipt"><span class="demo-receipt-check"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><div><h3>Test payment successful!</h3>@if(selected.IsSingleInterview){<p>Current plan: @currentPlan · Active@if(currentUntil is not null){<text> until @DateLabel(currentUntil)</text>}. One test interview credit was added. You have @Model.Membership.InterviewCredits available. This purchase did not activate Pro.</p>}
+                else{<p>Current plan: @currentPlan · Active@if(currentUntil is not null){<text> until @DateLabel(currentUntil)</text>}. This receipt records a completed monthly test payment.</p>}<strong>@selected.Amount.ToString("0.00") @selected.Currency simulated</strong><small>TEST MODE · No real money received.</small></div></div>
+            }
+            @if(selected.Status is "uncertain" or "initiating" or "confirming"){<p class="plans-notice">Test outcome pending or uncertain. Do not submit again. No subscription is activated unless the test confirmation is verified.</p>}
+            <a href="@Url.Action("Subscriptions","JobSeeker")" class="plans-back">Back to plans</a>
+        </section>
+    }
+    @if(!checkoutOpen && Model.Payments.Count>0){
+        <section class="plans-history"><h2>Test payment history</h2>
+            @foreach(var item in Model.Payments){
+                <a href="@Url.Action("Subscriptions","JobSeeker",new{payment=item.Id})"><span><strong>@item.ProductName</strong><small>@DateLabel(item.CreatedAt) · @item.Mode</small></span><strong>@item.Amount.ToString("0.00") @item.Currency</strong><span class="plan-history-status">@item.Status.Replace('_',' ')</span></a>
+            }
+        </section>
+    }
+</main>
+<script src="/js/seeker-demo-checkout.js" asp-append-version="true"></script>
+</body>
+</html>

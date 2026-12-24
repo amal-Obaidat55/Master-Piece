@@ -12,12 +12,16 @@
   const log = coach.querySelector('[data-coach-log]');
   const status = coach.querySelector('[data-coach-status]');
   const history = [];
+  const asked = [];
+  let mock = null;
+  let messages = [];
+  const storageKey = 'interview-coach-chat:' + coach.dataset.coachUser;
   let language = coach.dataset.defaultLanguage;
   const copy = {
     en: {
       title: 'Interview Coach', intro: 'Ask about CVs, interviews, training, job searches, or preparing for an expert session.',
       question: 'Question for the coach', placeholder: 'Ask about an interview or paste part of your CV…',
-      practice: 'Practice an interview question', star: 'Explain the STAR method', video: 'Suggest a training video',
+      practice: 'Practice an interview question', mock: 'Start a short mock interview', reset: 'New chat', example: 'Give me an example', shorter: 'Make it shorter', askMe: 'Ask me a question', stop: 'End the interview', star: 'Explain the STAR method', video: 'Suggest a training video',
       send: 'Send', close: 'Close chat', expand: 'Expand chat', restore: 'Restore chat size',
       pending: 'Thinking…', error: 'Could not send the question. Try again.',
       unavailable: 'The coach couldn’t finish this reply. You can retry your question here.', retry: 'Retry question', refresh: 'Refresh this page to renew your session, then try again.', guide: 'Read the guide', search: 'Search for more videos on YouTube',
@@ -26,11 +30,11 @@
     ar: {
       title: 'مدرّب المقابلات', intro: 'اسأل عن السيرة، المقابلات، التدريب، البحث عن عمل، أو التحضير لجلسة مع خبير.',
       question: 'سؤال للمدرّب', placeholder: 'اسأل عن مقابلة أو الصق جزء من سيرتك…',
-      practice: 'درّبني على سؤال مقابلة', star: 'اشرح طريقة STAR', video: 'اقترح فيديو للتدريب',
-      send: 'إرسال', close: 'إغلاق المحادثة', expand: 'تكبير المحادثة', restore: 'إرجاع المحادثة لحجمها',
-      pending: 'جاري التفكير…', error: 'تعذّر إرسال السؤال. جرّب مرة ثانية.',
-      unavailable: 'تعذّر على المدرّب إكمال الرد. بتقدر تعيد المحاولة من هون.', retry: 'إعادة المحاولة', refresh: 'حدّث الصفحة لتجديد الجلسة، وبعدين جرّب مرة ثانية.', guide: 'اقرأ الدليل', search: 'ابحث عن فيديوهات إضافية على يوتيوب',
-      signIn: 'سجّل دخول بحساب الباحث عن عمل حتى تستخدم المساعد.'
+      practice: 'درّبني على سؤال مقابلة', mock: 'ابدأ مقابلة قصيرة', reset: 'محادثة جديدة', example: 'أعطني مثالًا', shorter: 'اختصرها', askMe: 'اسألني سؤالًا', stop: 'أنهِ المقابلة', star: 'اشرح طريقة STAR', video: 'اقترح فيديو للتدريب',
+      send: 'إرسال', close: 'إغلاق المحادثة', expand: 'تكبير المحادثة', restore: 'إعادة المحادثة إلى حجمها',
+      pending: 'جارٍ التفكير…', error: 'تعذّر إرسال السؤال. حاول مرة أخرى.',
+      unavailable: 'تعذّر على المدرّب إكمال الرد. يمكنك إعادة المحاولة من هنا.', retry: 'إعادة المحاولة', refresh: 'حدّث الصفحة لتجديد الجلسة، ثم حاول مرة أخرى.', guide: 'اقرأ الدليل', search: 'ابحث عن فيديوهات إضافية على يوتيوب',
+      signIn: 'سجّل الدخول بحساب الباحث عن عمل حتى تستخدم المساعد.'
     }
   };
   const direction = language => language === 'ar' ? 'rtl' : 'ltr';
@@ -167,10 +171,21 @@
   }
 
   updateLanguage();
+  restore();
 
   coach.querySelector('[data-coach-starters]').addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || send.disabled) return;
+    if (button.dataset.coachReset !== undefined) {
+      history.length = asked.length = 0;
+      messages = [];
+      mock = null;
+      failedTurn = null;
+      log.replaceChildren();
+      save();
+      input.focus();
+      return;
+    }
     input.value = button.textContent;
     form.requestSubmit();
   });
@@ -250,6 +265,47 @@
     bubble.append(block);
   }
 
+  function save() {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({ language, history, asked, mock, messages: messages.slice(-30) }));
+    } catch { /* The chat still works without browser storage; it just will not survive a reload. */ }
+  }
+
+  function showChips() {
+    log.querySelector('.coach__chips')?.remove();
+    const row = document.createElement('div');
+    row.className = 'coach__chips';
+    row.dir = direction(language);
+    for (const name of mock ? ['stop'] : ['example', 'shorter', 'askMe']) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'btn btnOutline btn--sm';
+      chip.textContent = copy[language][name];
+      chip.addEventListener('click', () => {
+        if (send.disabled) return;
+        input.value = chip.textContent;
+        form.requestSubmit();
+      });
+      row.append(chip);
+    }
+    log.append(row);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function restore() {
+    let saved;
+    try { saved = JSON.parse(sessionStorage.getItem(storageKey)); } catch { return; }
+    if (!saved || !Array.isArray(saved.messages) || !saved.messages.length) return;
+    language = saved.language === 'ar' ? 'ar' : 'en';
+    history.push(...saved.history ?? []);
+    asked.push(...saved.asked ?? []);
+    mock = saved.mock ?? null;
+    messages = saved.messages;
+    updateLanguage();
+    for (const message of messages) appendBubble(message.text, message.fromUser, message.language, message.details);
+    showChips();
+  }
+
   input.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
@@ -288,7 +344,10 @@
     const question = input.value.trim();
     if (!question || send.disabled) return;
     input.value = '';
+    log.querySelector('.coach__chips')?.remove();
     appendBubble(question, true);
+    messages.push({ text: question, fromUser: true });
+    save();
     ask(question);
   });
 
@@ -306,7 +365,7 @@
       const response = await fetch(form.action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/x-ndjson', 'RequestVerificationToken': form.elements.__RequestVerificationToken.value },
-        body: JSON.stringify({ question, language, history: history.slice(-6) })
+        body: JSON.stringify({ question, language, history: history.slice(-6), asked: asked.slice(-60), mock })
       });
       if (response.status === 503) error = 'unavailable';
       if (response.status === 400) error = 'refresh';
@@ -326,11 +385,22 @@
       updateLanguage();
       streamingBubble?.remove();
       appendBubble(result.answer, false, result.language, result);
+      const { resources = [], sections = [], videoSearchUrl, resourceLanguage } = result;
+      messages.push({ text: result.answer, fromUser: false, language: result.language, details: { resources, sections, videoSearchUrl, resourceLanguage } });
+      if (result.practiceQuestion) asked.push(result.practiceQuestion);
+      if (result.mock) {
+        // Keep the answered question with its feedback so the summary can cover the whole interview.
+        const turns = mock?.turns ?? [];
+        if (mock && result.mock.step > turns.length + 1) turns.push({ question: mock.question, answer: question.slice(0, 1200), note: sections[0]?.points?.[0] ?? '' });
+        mock = result.mock.done ? null : { language: result.language, question: result.mock.question, turns: result.mock.step === 1 ? [] : turns };
+      }
       replyUntil = Date.now() + 3000;
       const videoUrls = result.videoSearchUrl ? [...result.resources.map(resource => resource.url), result.videoSearchUrl] : [];
       history.push({ question: question.slice(0, 1200), answer: result.answer.slice(0, 1600), videoUrls, videoTopic: result.videoTopic, resourceLanguage: result.resourceLanguage });
       if (history.length > 6) history.shift();
       status.textContent = '';
+      save();
+      showChips();
     } catch {
       streamingBubble?.remove();
       status.textContent = '';

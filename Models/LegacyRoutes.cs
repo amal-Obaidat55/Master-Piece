@@ -6,6 +6,8 @@ public static class LegacyRoutes
     private static readonly Dictionary<string, string> Get = new(StringComparer.OrdinalIgnoreCase)
     {
         ["/Admin/admin-content.html"] = "/Admin/SiteContent",
+        ["/Admin/admin-payments.html"] = "/Admin/SandboxPayments",
+        ["/Admin/admin-audit.html"] = "/Admin/AuditLog",
         ["/Admin/admin-cv.html"] = "/Admin/Cv",
         ["/Admin/admin-interviews.html"] = "/Admin/Interviews",
         ["/Admin/admin-options.html"] = "/Admin/Options",

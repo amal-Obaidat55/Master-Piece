@@ -1,4 +1,5 @@
 @model bool
+@using System.Security.Claims
 @{
   var language = UiLanguage.Current(Context);
   var arabic = language == "ar";
@@ -6,7 +7,7 @@
   var close = arabic ? "إغلاق المحادثة" : "Close chat";
   var expand = arabic ? "تكبير المحادثة" : "Expand chat";
 }
-<section class="panel coach" aria-labelledby="coach-title" data-coach data-default-language="@language"
+<section class="panel coach" aria-labelledby="coach-title" data-coach data-coach-user="@User.FindFirstValue(ClaimTypes.NameIdentifier)" data-default-language="@language"
          dir="@(arabic ? "rtl" : "ltr")" lang="@language" translate="no">
   <header class="coach__head@(Model ? "" : " seeker-page-head seeker-page-head--coach")">
     <span class="coach__avatar">@await Html.PartialAsync("~/Views/JobSeeker/_CoachRobot.cshtml", false)</span>
@@ -29,7 +30,7 @@
       }
       else
       {
-        <span class="seeker-page-head__label">SpeakUp / Interview Coach</span><h1 class="h1" id="coach-title" data-coach-copy="title">@title</h1>
+        <span class="seeker-page-head__label">@(arabic ? "SpeakUp / مدرّب المقابلات" : "SpeakUp / Interview Coach")</span><h1 class="h1" id="coach-title" data-coach-copy="title">@title</h1>
       }
       <p class="muted" data-coach-copy="intro">@(arabic ? "اسأل عن السيرة، المقابلات، التدريب، البحث عن عمل، أو التحضير لجلسة مع خبير." : "Ask about CVs, interviews, training, job searches, or preparing for an expert session.")</p>
     </div>
@@ -38,6 +39,8 @@
     <button class="btn btnOutline btn--sm" type="button" data-coach-copy="practice">@(arabic ? "درّبني على سؤال مقابلة" : "Practice an interview question")</button>
     <button class="btn btnOutline btn--sm" type="button" data-coach-copy="star">@(arabic ? "اشرح طريقة STAR" : "Explain the STAR method")</button>
     <button class="btn btnOutline btn--sm" type="button" data-coach-copy="video">@(arabic ? "اقترح فيديو للتدريب" : "Suggest a training video")</button>
+    <button class="btn btnOutline btn--sm" type="button" data-coach-copy="mock">@(arabic ? "ابدأ مقابلة قصيرة" : "Start a short mock interview")</button>
+    <button class="btn btnGhost btn--sm" type="button" data-coach-copy="reset" data-coach-reset>@(arabic ? "محادثة جديدة" : "New chat")</button>
   </div>
   <div class="coach__log" role="log" aria-live="polite" aria-labelledby="coach-title" data-coach-log></div>
   <form class="coach__form" method="post" action="@Url.Action("AskInterviewCoach", "JobSeeker")" data-no-loading>

@@ -10,7 +10,7 @@ using SpeakUp.Models;
 namespace SpeakUp.Controllers;
 
 [Authorize(Roles = "admin")]
-public partial class AdminController(Accounts accounts, AdminStore store, IWebHostEnvironment environment) : SiteController
+public partial class AdminController(Accounts accounts, AdminStore store, AdminAuditStore audit, IWebHostEnvironment environment) : SiteController
 {
     [HttpGet]
     public IActionResult Index() => RedirectToAction(nameof(Dashboard));
@@ -72,6 +72,28 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
     [HttpGet]
     public IActionResult Schedules() => PageView("admin-schedules",
         new AdminConfiguration<AdminSchedule>(store.Schedules(), store.Settings("schedule")));
+
+    [HttpGet]
+    public IActionResult SandboxPayments(string? status,string? from,string? to,int p,string? role,int sp,[FromServices] AdminLedgerStore ledger)
+    {
+        Response.Headers.CacheControl="private, no-store";
+        return PageView("admin-payments",ledger.Payments(status,LedgerDate(from),LedgerDate(to),p,role,sp));
+    }
+
+    [HttpGet]
+    public IActionResult AuditLog(string? action,string? outcome,string? q,string? from,string? to,int p)
+    {
+        Response.Headers.CacheControl="private, no-store";
+        return PageView("admin-audit",audit.Events(action,outcome,q,LedgerDate(from),LedgerDate(to),p));
+    }
+
+    private static DateTime? LedgerDate(string? value) => DateTime.TryParseExact(value,"yyyy-MM-dd",CultureInfo.InvariantCulture,
+        DateTimeStyles.None,out var date)?date:null;
+    private bool AuditSuccess(bool changed,string action,string type,string id,string summary)
+    {
+        if(changed)audit.TryAppend(UserId,"admin",action,type,id,summary);
+        return changed;
+    }
 
     [HttpGet]
     public IActionResult Cv() => CvSettingsPage("admin-cv");
@@ -226,9 +248,10 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
 
         try
         {
-            var saved = id == 0
-                ? accounts.Register(email, name, password!, null, role, status == "active") is not null
-                : accounts.Edit(id, email, name, role, status == "active");
+            var created = id == 0 ? accounts.Register(email, name, password!, null, role, status == "active") : null;
+            var saved = id == 0 ? created is not null : accounts.Edit(id, email, name, role, status == "active");
+            AuditSuccess(saved,id==0?"user.create":"user.update","user",(created?.Id??id).ToString(),
+                "Account role "+role+"; status "+status+".");
             return Users(saved ? "User saved." : "User unavailable or email already in use.");
         }
         catch (SqlException error) when (error.Number is 2601 or 2627)
@@ -241,18 +264,19 @@ public partial class AdminController(Accounts accounts, AdminStore store, IWebHo
     [HttpPost]
     public IActionResult ChangeStatus(int id, bool active)
     {
-        if (id == UserId) return Users("You can’t change your own account status here.");
-        return Users(accounts.SetActive(id, active) ? "Account status updated." : "User unavailable.");
+        if (id == UserId) { audit.TryAppend(UserId,"admin","user.status","user",id.ToString(),"Self status change blocked.",outcome:"failed"); return Users("You can’t change your own account status here."); }
+        return Users(AuditSuccess(accounts.SetActive(id, active),"user.status","user",id.ToString(),
+            active?"Account activated.":"Account suspended.") ? "Account status updated." : "User unavailable.");
     }
 
     [Authorize(Roles = "admin")]
     [HttpPost]
     public IActionResult Delete(int id)
     {
-        if (id == UserId) return Users("You can’t delete your own account here.");
+        if (id == UserId) { audit.TryAppend(UserId,"admin","user.delete","user",id.ToString(),"Self deletion blocked.",outcome:"failed"); return Users("You can’t delete your own account here."); }
         try
         {
-            return Users(accounts.Delete(id) ? "Account deleted." : "User unavailable.");
+            return Users(AuditSuccess(accounts.Delete(id),"user.delete","user",id.ToString(),"Account deleted.") ? "Account deleted." : "User unavailable.");
         }
         catch (SqlException error) when (error.Number == 547)
         {

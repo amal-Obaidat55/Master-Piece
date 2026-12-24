@@ -43,15 +43,15 @@ public sealed partial record InterviewStar(string? Situation, string? Task, stri
     [GeneratedRegex(@"^(?:as a result|the outcome|(?:وفي|في) النهاية|وبالآخر|بالنهاية)[\s,:،.]*$", RegexOptions.IgnoreCase)]
     private static partial Regex MarkerOnly();
 
-    [GeneratedRegex(@"^\s*(?:situation|context|الموقف|السياق)\s*:|\b(?:during|at the time|when (?:our team|I joined|I was|we were)|while working|in my last|at my (?:last|previous))\b|أثناء|وقتها|وقت ما|بمشروع|في مشروع|خلال (?:مشروع|تدريبي|عملي)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:situation|context|الموقف|السياق)\s*:|\b(?:during|at the time|when (?:our team|I joined|I was|we were)|while working|in my last|at my (?:last|previous))\b|أثناء|وقتها|وقت ما|عندما كنت|حين كنت|لما كنت|لما كنا|بتدريبي|بشغلي|بمشروع|في مشروع|في وظيفتي|خلال (?:مشروع|تدريبي|عملي|دراستي)", RegexOptions.IgnoreCase)]
     private static partial Regex SituationCue();
 
-    [GeneratedRegex(@"^\s*(?:task|goal|المهمة|الهدف)\s*:|\b(?:my (?:role|task|assignment|responsibility)|our goal|I was (?:responsible|asked|assigned|tasked)|I needed to)\b|كان (?:دوري|المطلوب|الهدف|علي)|مسؤوليتي|انطلب مني|طُلب مني|المهمة كانت", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:task|goal|المهمة|الهدف)\s*:|\b(?:my (?:role|task|assignment|responsibility)|our goal|I was (?:responsible|asked|assigned|tasked)|I needed to)\b|كان(?:ت)? (?:دوري|المطلوب|الهدف|علي|مهمتي|مسؤوليتي)|كنت (?:مسؤول|مكلّ?ف)|مهمتي|مسؤوليتي|انطلب مني|طُلب مني|طلب مني|طلبوا مني|كان لازم|المطلوب مني|شغلتي كانت|المهمة كانت", RegexOptions.IgnoreCase)]
     private static partial Regex TaskCue();
 
-    [GeneratedRegex(@"^\s*(?:action|الإجراء)\s*:|\bI\s+(?:(?:then|personally)\s+)?(?:designed|built|implemented|led|tested|rewrote|changed|organized|debugged|created|decided|wrote|used|coordinated|added|fixed|refactored|reviewed)\b|(?:^|[\s،])(?:ف?قمت|طوّ?رت|نفّ?ذت|صمّ?مت|كتبت|اختبرت|عملت|نظّ?مت|عدّ?لت)(?=[\s،])", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:action|الإجراء)\s*:|\bI\s+(?:(?:then|personally)\s+)?(?:designed|built|implemented|led|tested|rewrote|changed|organized|debugged|created|decided|wrote|used|coordinated|added|fixed|refactored|reviewed)\b|(?:^|[\s،])[وف]?(?:قمت|طوّ?رت|نفّ?ذت|صمّ?مت|كتبت|اختبرت|عملت|نظّ?مت|عدّ?لت|استخدمت|بنيت|أنشأت|حلّ?لت|تواصلت|رتّ?بت|أضفت|أصلحت|راجعت|قرّ?رت|اقترحت|وزّ?عت|جمعت|سوّ?يت|اشتغلت|زبّ?طت|ضبطت|صلّ?حت|حطّ?يت|خلّ?يت|غيّ?رت|ضفت|شفت|سألت|حكيت)(?=[\s،.]|$)", RegexOptions.IgnoreCase)]
     private static partial Regex ActionCue();
 
-    [GeneratedRegex(@"^\s*(?:result|outcome|النتيجة)\s*:|\b(?:as a result|the outcome|we achieved|resulted in|(?:we|this|that) (?:reduced|increased|improved|cut)|we delivered|(?:errors|defects|latency|response time) (?:dropped|fell|improved))\b|نتيجة (?:لذلك|هذا)|(?:في |وفي )?النهاية|وبالآخر|بالنهاية|قلّ?لنا|انخفض|تحسّ?ن|نجحنا", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:result|outcome|النتيجة)\s*:|\b(?:as a result|the outcome|we achieved|resulted in|(?:we|this|that) (?:reduced|increased|improved|cut)|we delivered|(?:errors|defects|latency|response time) (?:dropped|fell|improved))\b|نتيجة (?:لذلك|هذا)|(?:في |وفي )?النهاية|وبالآخر|بالنهاية|والنتيجة|أدّ?ى (?:ذلك )?إلى|تمكّ?ن(?:ت|ا)|قلّ?لنا|انخفض|ارتفع|تحسّ?ن|نجحنا|قدرنا|خلّ?صنا|(?<![\p{L}])[وف]?نزل (?:ال)?(?:وقت|عدد)|[وف]?صار(?:ت)? (?:ال\p{L}+ )?(?:أسرع|أسهل|أحسن)", RegexOptions.IgnoreCase)]
     private static partial Regex ResultCue();
 }

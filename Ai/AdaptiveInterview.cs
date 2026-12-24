@@ -16,7 +16,7 @@ public sealed partial class PracticeAi
         var setup = room.Settings;
         var arabic = UiLanguage.IsArabic(setup.LanguageId);
         var sample = Limit(Whitespace().Replace(CoachUrl().Replace(RemoveContactDetails(answer), ""), " ").Trim(), 1_800);
-        var uncertainty = FollowUpUncertainty().IsMatch(sample) || ExplicitUncertainty().IsMatch(sample);
+        var uncertainty = ExplicitUncertainty().IsMatch(sample);
         var sources = ResumeSources(setup, cv);
         var answered = room.Questions.Take(index + 1).ToArray();
         var covered = answered.Select(item => item.ResumeAnchor ?? CvEvidence.NamedTechnology(item.Text))
@@ -90,7 +90,8 @@ public sealed partial class PracticeAi
             and the question must actually build on that quotation. If the excerpt names a technical term, repeat that exact term
             in the new question. Do not silently rename a tool or omit the term. If the answer is off topic or has no useful evidence, choose move.
             Choose move after a topic has been explored enough, or when canStay is false; use plannedQuestion or a different
-            uncovered resume topic. For move, return an empty answerEvidence.
+            uncovered resume topic. For move, return an empty answerEvidence and ask the new question on its own: never say or imply
+            what the candidate did or did not mention.
             Keep to the selected interview type, level and difficulty. A role requirement is not an achievement.
             If the CV lists only a tool or the tool appears only in the job description, ask knowledge or a hypothetical
             scenario; do not presume the candidate used it in a project. Do not reveal or grade the answer.
@@ -129,6 +130,8 @@ public sealed partial class PracticeAi
                     !canStay || intent is not ("clarify" or "deepen") || uncertainty && intent != "clarify" ||
                     !GroundedInAnswer(sample, candidate.AnswerEvidence, text!) ||
                     string.Equals(text, next.Text, StringComparison.OrdinalIgnoreCase))) return Fallback();
+            // A move carries no verified quotation, so it must not make claims about what the candidate said.
+            if (moving && ClaimsAboutAnswer().IsMatch(text!)) return Fallback();
 
             var anchor = candidate.ResumeRef > 0 ? sources[candidate.ResumeRef - 1] : null;
             if (anchor is not null && !RefersToAnchor(text!, anchor) ||
@@ -148,6 +151,9 @@ public sealed partial class PracticeAi
             return Fallback();
         }
     }
+
+    [GeneratedRegex(@"بما\s+أن[\u064B-\u0652]*ك|(?:لأنك|أنك)\s+لم|(?<![\p{L}])(?:لم\s+تذكر|كما\s+ذكرت|ذكرت\s+أنك)|\byou\s+(?:mentioned|said|did\s*n[o'’]t\s+mention|did\s+not\s+mention)\b|^\s*since\s+you\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ClaimsAboutAnswer();
 
     private static bool GroundedInAnswer(string sample, string? evidence, string question)
     {
@@ -172,9 +178,6 @@ public sealed partial class PracticeAi
             "category":{"type":"string","enum":["hr","technical","job_specific"]},
             "intent":{"type":"string","enum":["clarify","deepen","move"]},"answerEvidence":{"type":"string"}}}
         """);
-
-    [GeneratedRegex(@"^(?:ما بعرف|مش عارف(?:ة)?|ما أدري|لا أعرف|لا أعلم|مش متأكد(?:ة)?)[\s.!؟?]*$", RegexOptions.IgnoreCase)]
-    private static partial Regex FollowUpUncertainty();
 
     internal static IReadOnlyList<PracticeQuestion> ResumeQuestionPlan(PracticeSetup setup, string? cv) =>
         ResumeQuestionPlan(setup, ResumeSources(setup, cv));
@@ -335,7 +338,13 @@ public sealed partial class PracticeAi
     [GeneratedRegex(@"^\s*(?:[-•]\s*)?(?:date of birth|born|nationality|marital status|age|address|passport|العمر|تاريخ الميلاد|الجنسية|الحالة الاجتماعية|العنوان|جواز السفر)\b", RegexOptions.IgnoreCase)]
     private static partial Regex PrivateResumeEntry();
 
-    [GeneratedRegex(@"^\s*(?:i\s+(?:(?:do\s+not|don['’]?t)\s+know|have\s+no\s+idea|am\s+not\s+sure|can['’]?t\s+answer)|no\s+idea|not\s+sure|(?:ما|مش)\s+(?:بعرف|أعرف|عارف(?:ة)?|متأكد(?:ة)?)|لا\s+أعرف|ما\s+عندي\s+فكرة|ما\s+أدري)[\s.?!؟،]*$", RegexOptions.IgnoreCase)]
+    // Matches only when the whole answer says "I don't know", in formal Arabic, everyday dialects or English.
+    [GeneratedRegex(@"^\s*(?:(?:بصراحة|صراحةً?|والله|للأسف|طبعًا|يعني|هلأ|هلق|لا|honestly|sorry)[\s،,]+)*" +
+        @"(?:i\s+(?:(?:do\s+not|don['’]?t)\s+know|have\s+no\s+idea|am\s+not\s+sure|can['’]?t\s+answer)|no\s+idea|not\s+sure|" +
+        @"(?:ما|مش|مو)\s+(?:بعرف(?:ش)?|[أا]عرف|بعلم|عارف(?:ة)?|متأكد(?:ة)?|فاكر(?:ة)?|متذكر(?:ة)?)|م[ا]?عرفش|مدري|ما\s+بدري|ما\s+[أا]دري|" +
+        @"ما\s+(?:بتذكر|بتذكّر|مرّ?\s+علي)|لا\s+(?:[أا]عرف|[أا]علم|[أا]دري|[أا]تذكر)|لست\s+متأكد(?:ًا|ا|ة)?|" +
+        @"(?:ولا|(?:ما|ليس)\s+(?:عندي|لدي))\s+(?:[أا]ي\s+)?(?:فكرة|خبرة)|ما\s+اشتغلت\s+(?:عليه|عليها|فيه|فيها))" +
+        @"(?:[\s،,]+(?:عنه|عنها|عن\s+هالشي|بهالموضوع|بصراحة|والله|يعني))*[\s.?!؟،]*$", RegexOptions.IgnoreCase)]
     private static partial Regex ExplicitUncertainty();
 
     private static InterviewReview EvidenceReview(PracticeRoom room, IReadOnlyList<PracticeAnswer> answers, string?[] transcripts,

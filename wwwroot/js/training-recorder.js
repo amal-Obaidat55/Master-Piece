@@ -9,7 +9,7 @@ window.SpeakUpTrainingRecorder = class {
     if (this.recorder?.state === 'recording') { this.recorder.stop(); return; }
     const ar = this.language() === 'ar';
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      this.status.textContent = ar ? 'التسجيل مش متاح بهذا المتصفح. استخدم متصفح يدعم الميكروفون على HTTPS أو localhost.' : 'Recording needs a supported browser on HTTPS or localhost.';
+      this.status.textContent = ar ? 'التسجيل غير متاح في هذا المتصفح. استخدم متصفحًا يدعم الميكروفون على HTTPS أو localhost.' : 'Recording needs a supported browser on HTTPS or localhost.';
       return;
     }
     this.reset();
@@ -34,9 +34,9 @@ window.SpeakUpTrainingRecorder = class {
           this.url = URL.createObjectURL(blob);
           this.playback.src = this.url;
           this.playback.hidden = false;
-          this.status.textContent = ar ? 'التسجيل جاهز. ابعته للمراجعة أو سجّل مرة ثانية.' : 'Recording ready. Submit it for feedback or record again.';
+          this.status.textContent = ar ? 'التسجيل جاهز. أرسله للمراجعة أو سجّل مرة أخرى.' : 'Recording ready. Submit it for feedback or record again.';
         } catch {
-          this.status.textContent = ar ? 'تعذّر تجهيز التسجيل. جرّب تسجّل مرة ثانية.' : 'Could not prepare the recording. Record again.';
+          this.status.textContent = ar ? 'تعذّر تجهيز التسجيل. حاول التسجيل مرة أخرى.' : 'Could not prepare the recording. Record again.';
         } finally {
           if (generation === this.generation) { this.busy = false; this.button.disabled = false; this.button.textContent = ar ? 'سجّل إجابتك' : 'Record answer'; this.changed(); }
         }

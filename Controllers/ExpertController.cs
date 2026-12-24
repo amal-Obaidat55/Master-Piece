@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace SpeakUp.Controllers;
 
-public partial class ExpertController(Profiles profiles, AdminStore admin, ExpertStore experts, JobSeekerStore seeker) : SiteController
+public partial class ExpertController(Profiles profiles, AdminStore admin, ExpertStore experts, JobSeekerStore seeker) : WorkspaceSubscriptionControllerBase
 {
     [HttpGet]
     public IActionResult Index() => RedirectToAction(nameof(Dashboard));

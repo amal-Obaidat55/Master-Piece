@@ -43,3 +43,9 @@ html[dir="rtl"] :where(.tnum, [type="email"], [type="tel"], [type="url"], [type=
   direction: ltr;
   unicode-bidi: isolate;
 }
+
+/* Plan pages: keep the language button beside the back link. */
+.platform-language:has(+ .plans-back) {
+  margin-inline-start: auto;
+  margin-inline-end: 12px;
+}

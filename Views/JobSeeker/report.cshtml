@@ -181,7 +181,7 @@
       @if (Model.Scores.Any(item => item.Name == "Accuracy and completeness"))
       {
         <p class="small muted">@(UiLanguage.IsArabic(UiLanguage.Current(Context))
-            ? "تقييم الإجابة يركّز على صحتها وارتباطها بالسؤال. التفاصيل والترتيب بينحسبوا لما يكونوا مطلوبين."
+            ? "تقييم الإجابة يركّز على صحتها وارتباطها بالسؤال. ويُحتسب التفصيل والترتيب عندما يتطلبهما السؤال."
             : "Answer grades prioritize correctness and relevance. Detail and structure count when the question calls for them.")</p>
       }
       <p class="prose muted">@Model.Summary</p>

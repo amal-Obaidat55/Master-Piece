@@ -217,7 +217,7 @@
           <section>
             <h2>Training schedule</h2>
             @if (next is not null)
-            { <p class="small muted" translate="no">@T("Train with your AI coach, practise realistic answers and get feedback. Technical tasks also include a lesson-based quiz.", "تدرّب مع مدرّبك الذكي على مواقف وإجابات فعلية وخذ ملاحظات عليها. مهام الكود معها كمان كويز مبني على المصادر.")</p> }
+            { <p class="small muted" translate="no">@T("Train with your AI coach, practise realistic answers and get feedback. Technical tasks also include a lesson-based quiz.", "تدرّب مع مدرّبك الذكي على مواقف وإجابات فعلية واحصل على ملاحظات عليها. وتتضمن المهام البرمجية أيضًا اختبارًا قصيرًا مبنيًا على المصادر.")</p> }
             <div class="timeline">
               @foreach (var item in tasks)
               {
@@ -302,7 +302,7 @@
             </div>
           </div>
           @if (Model.History.Count == 0) {
-            <div class="panel__body"><p class="muted">@T("Your interview reports and training plans will appear here after your first practice.","بعد أول مقابلة تدريبية، بتلاقي هون تقاريرك وخطط التدريب المرتبطة فيها.")</p>
+            <div class="panel__body"><p class="muted">@T("Your interview reports and training plans will appear here after your first practice.","ستظهر هنا تقارير مقابلاتك وخطط التدريب بعد أول مقابلة تدريبية.")</p>
             <a class="link" href="@(journey.HasCv ? "/JobSeeker/InterviewSetup" : "/JobSeeker/CvAnalyzer")">@(journey.HasCv ? T("Start a practice interview","ابدأ مقابلة تدريبية") : T("Analyze your CV","حلّل سيرتك الذاتية"))</a></div>
           }
           @foreach (var group in Model.History.GroupBy(plan => plan.Date is DateTime date ? (DateTime?)TrainingSchedule.CalendarDate(DateTime.SpecifyKind(date, DateTimeKind.Utc)) : null))
@@ -393,19 +393,19 @@
         <div data-tutor-feedback class="training-tutor__feedback" hidden aria-live="polite"></div>
         <section data-tutor-practice hidden>
           <h3 data-tutor-question class="h3"></h3>
-          <p class="small muted" data-tutor-voice-note hidden>@T("Delivery practice needs a recording. Aim for a clear 30–60 second answer with pauses between ideas. Text-only practice cannot verify pace.", "تدريب الإلقاء يحتاج تسجيل. جرّب إجابة واضحة من ٣٠–٦٠ ثانية، والوقفات بين الأفكار. النص لحاله ما بيقيس وتيرة الكلام.")</p>
+          <p class="small muted" data-tutor-voice-note hidden>@T("Delivery practice needs a recording. Aim for a clear 30–60 second answer with pauses between ideas. Text-only practice cannot verify pace.", "تدريب الإلقاء يحتاج إلى تسجيل. قدّم إجابة واضحة مدتها ٣٠–٦٠ ثانية مع وقفات بين الأفكار. النص المكتوب وحده لا يقيس وتيرة الكلام.")</p>
           <div class="training-tutor__record"><button class="btn btnOutline btn--sm" type="button" data-tutor-record>@T("Record answer", "سجّل إجابتك")</button><span role="status" data-tutor-record-status></span><audio controls data-tutor-record-playback hidden></audio></div>
-          <label for="training-practice-answer">@T("Your answer — write what you would say or code in the interview", "إجابتك — اكتب شو رح تحكي أو تكتب كود بالمقابلة")</label>
+          <label for="training-practice-answer">@T("Your answer — write what you would say or code in the interview", "إجابتك — اكتب ما ستقوله أو الكود الذي ستكتبه في المقابلة")</label>
           <textarea class="input training-tutor__answer" id="training-practice-answer" name="answer" minlength="20" maxlength="6000" rows="7" required dir="auto"></textarea>
           <p class="training-tutor__review-status" data-tutor-review-status role="status" aria-live="polite" hidden></p>
         </section>
       </div>
       <div class="modal__foot">
         <button class="btn btnGhost" type="button" data-tutor-close>@T("Close", "إغلاق")</button>
-        <button class="btn btnOutline" type="button" data-tutor-quiz hidden>@T("Take the skill quiz", "ابدأ كويز المهارة")</button>
+        <button class="btn btnOutline" type="button" data-tutor-quiz hidden>@T("Take the skill quiz", "ابدأ اختبار المهارة")</button>
         <button class="btn btnAccent" type="submit" data-tutor-check hidden>@T("Review my answer", "راجع إجابتي")</button>
         <button class="btn btnAccent" type="button" data-tutor-next hidden>@T("Practise the follow-up", "تدرّب على سؤال المتابعة")</button>
-        <button class="btn btnAccent" type="button" data-tutor-retry hidden>@T("Try again", "حاول مرة ثانية")</button>
+        <button class="btn btnAccent" type="button" data-tutor-retry hidden>@T("Try again", "حاول مرة أخرى")</button>
       </div>
     </form>
   </dialog>

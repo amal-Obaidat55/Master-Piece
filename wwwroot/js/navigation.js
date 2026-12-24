@@ -19,13 +19,13 @@
       ['/Employer/InterviewManagement', 'Interview Management', 'i-calendar'], ['/Employer/InterviewCalendar', 'Interview Calendar', 'i-calendar'],
       ['/Employer/HiringInsights', 'Hiring Insights', 'i-dashboard'], ['/Employer/Messages', 'Candidate Messages', 'i-bell'],
       ['/Employer/Notifications', 'Notifications', 'i-bell'],
-      ['/Employer/Settings', 'Settings', 'i-shield']
+      ['/Employer/Settings', 'Settings', 'i-shield'], ['/Employer/Subscriptions', 'Plans', 'i-bolt']
     ],
     expert: [
       ['/Expert/Dashboard', 'Overview', 'i-dashboard'], ['/Expert/Sessions', 'My sessions', 'i-calendar'],
       ['/Expert/ManageSessions', 'Manage sessions', 'i-plus'],
       ['/Expert/Availability', 'Availability', 'i-clock'], ['/Expert/Account', 'My profile', 'i-user'],
-      ['/Expert/Reviews', 'Reviews & earnings', 'i-check-circle']
+      ['/Expert/Reviews', 'Reviews & earnings', 'i-check-circle'], ['/Expert/Subscriptions', 'Plans', 'i-bolt']
     ]
   };
   const employerIcons = {
@@ -41,7 +41,8 @@
     '/Employer/HiringInsights': '<path d="M4 4v16h16M8 16v-4m4 4V8m4 8V5m4 11v-7"/>',
     '/Employer/Messages': '<path d="M20 11a7 7 0 0 1-7 7H8l-4 3v-5a7 7 0 0 1 4-12h5a7 7 0 0 1 7 7ZM8 10h8m-8 3h5"/>',
     '/Employer/Notifications': '<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21a2 2 0 0 0 4 0"/>',
-    '/Employer/Settings': '<path d="M4 6h6m4 0h6M4 12h2m4 0h10m-16 6h10m4 0h2"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>'
+    '/Employer/Settings': '<path d="M4 6h6m4 0h6M4 12h2m4 0h10m-16 6h10m4 0h2"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
+    '/Employer/Subscriptions': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/>'
   };
   const audience = document.body.dataset.shell === 'admin' ? 'admin' : ['candidate', 'employer', 'expert'].includes(document.body.dataset.audience) ? document.body.dataset.audience : 'candidate';
   const nav = document.querySelector('.sidebar .side-nav');

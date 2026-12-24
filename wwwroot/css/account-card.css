@@ -1,0 +1,75 @@
+/* Scoped presentation for the email-code view. */
+.account-card-page {
+  display:grid; grid-template-columns:minmax(0,1fr); place-items:center;
+  min-height:100vh; min-height:100svh; padding:24px 16px;
+  background:radial-gradient(ellipse at 50% 17%,color-mix(in srgb,var(--hl) 12%,var(--bg)),var(--bg) 60%);
+}
+.account-card {
+  width:min(100%, 560px); margin:0; padding:16px 16px 22px;
+  border:1px solid color-mix(in srgb,var(--line) 72%,transparent); border-radius:24px; background:var(--surface);
+  box-shadow:0 18px 42px -16px rgba(62,34,111,.25),0 3px 10px -5px rgba(62,34,111,.11);
+}
+.account-card-banner {
+  position:relative; isolation:isolate; overflow:hidden; border-radius:17px;
+  min-height:124px; display:grid; place-items:center;
+  background:linear-gradient(135deg,#faf5ff,#f3e6fb 48%,#efdafb);
+}
+.account-card-banner:before {
+  content:""; position:absolute; inset:44% -20% -75% -8%; z-index:-1;
+  border-radius:50% 48% 0 0; transform:rotate(-10deg);
+  background:linear-gradient(105deg,#efcef9,#e9dcfa 70%,#f6efff);
+}
+.account-card-brand {
+  position:absolute; inset-inline-start:16px; top:14px; z-index:2;
+  display:flex; align-items:center; gap:6px; color:#1b062c; font-family:var(--font-display);
+  font-weight:800; font-size:20px; text-decoration:none; line-height:1;
+}
+.account-card-brand img {width:29px;height:29px;object-fit:contain}
+.account-card-art {display:block; width:158px;height:108px;object-fit:contain; margin:14px 0 0; filter:drop-shadow(0 5px 6px rgba(106,37,152,.10))}
+.account-card-intro {text-align:center; padding:0 9px}
+.account-card-kicker {margin:0 0 6px; color:#9b39b1; font-size:11px; font-weight:800; letter-spacing:.12em}
+.account-card-intro h1 {font-size:clamp(26px,4.8vw,37px); line-height:1.12; letter-spacing:-.035em; margin:0 0 8px}
+.account-card-intro .muted {font-size:14px;line-height:1.5;margin:0}
+.account-card--verify > :not(.account-card-banner) {margin-inline:16px}
+.account-card--verify > .account-card-intro {margin-inline:0}
+.account-card .account-card-button {
+  font-size:15px; min-height:45px; height:auto; width:auto; padding:11px 24px;
+  border-radius:999px; box-shadow:0 4px 0 #3b0a60; display:flex; justify-content:center; gap:10px;
+}
+.account-card .account-card-button:hover {transform:translateY(-1px);box-shadow:0 5px 0 #3b0a60,0 9px 16px rgba(100,28,155,.15)}
+.account-card .account-card-button:active {transform:translateY(2px);box-shadow:0 2px 0 #3b0a60}
+.account-arrow {font-size:19px; line-height:1}
+[dir="rtl"] .account-arrow {transform:scaleX(-1)}
+.account-card--verify > .small {font-size:12px;line-height:1.5;margin-top:2px}
+.account-otp-field .field__label {text-align:center;font-size:12px;color:var(--text-2)}
+.account-otp {position:relative;width:min(100%,392px);margin:auto;}
+.account-otp-boxes {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.account-otp-boxes span {
+  display:grid;place-items:center; min-width:0; aspect-ratio:1/.98;
+  border:1.5px solid color-mix(in srgb,var(--line) 72%,#9074b6);border-radius:12px;
+  font-size:25px;font-weight:700;background:var(--surface);color:var(--text);
+  transition:border-color .15s,box-shadow .15s,background .15s;
+}
+.account-otp-boxes span.is-filled {background:color-mix(in srgb,var(--brand) 6%,var(--surface));border-color:color-mix(in srgb,var(--brand) 38%,var(--line))}
+.account-otp:focus-within .account-otp-boxes span.is-current {border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 16%,transparent)}
+.account-otp.has-boxes > input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:text;padding:0;font-size:16px}
+html[data-theme="dark"] .account-card-banner {background:linear-gradient(140deg,#352349,#302749)}
+html[data-theme="dark"] .account-card-banner:before {background:linear-gradient(105deg,#4f3263,#332748)}
+html[data-theme="dark"] .account-card-brand {color:#f2e6ff}
+html[data-theme="dark"] .account-card-kicker {color:#edc1ef}
+html[data-theme="dark"] .account-card {box-shadow:0 18px 42px -16px rgba(0,0,0,.55)}
+@media(max-width:480px) {
+  .account-card-page {padding:12px}
+  .account-card {padding:12px 12px 18px;border-radius:19px}
+  .account-card--verify > :not(.account-card-banner) {margin-inline:4px}
+  .account-card-banner {min-height:110px}
+  .account-card-brand {font-size:17px;inset-inline-start:9px;top:10px}
+  .account-card-brand img {width:23px;height:23px}
+  .account-card-art {width:132px;height:95px;margin-top:16px}
+  .account-otp-boxes {gap:6px}
+  .account-otp-boxes span {border-radius:9px;font-size:19px}
+  .account-card--verify {--gap:16px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  .account-card,.account-card * {animation:none!important;transition:none!important}
+}

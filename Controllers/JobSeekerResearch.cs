@@ -44,6 +44,8 @@ public partial class JobSeekerController
         {
             keyword, found = !string.IsNullOrWhiteSpace(cv) && EmployerText.MentionsSkill(cv, keyword)
         });
+        if (cvOnly)
+            RecordSubscriptionUsage(SeekerAiFeature.LinkedInAnalysis, $"research:{Guid.NewGuid():N}");
         return Json(new { research, keywords, cvChecked = !string.IsNullOrWhiteSpace(cv) });
     }
 }
