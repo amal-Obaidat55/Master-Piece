@@ -48,6 +48,8 @@ Three questions. Pick an answer and click it.
 
 > 😅 Lovely family. The interviewer still doesn't know why you are in the room. **Try another one.**
 
+<img src="docs/images/answer-bad.svg" alt="Interviewer interest drops" width="420">
+
 </details>
 <details>
 <summary><b>B</b> &nbsp;"I'm a junior developer. I built a booking app for my graduation project, and I want to work on products people use every day."</summary>
@@ -55,12 +57,16 @@ Three questions. Pick an answer and click it.
 
 > 🎉 **You're in.** Who you are, one piece of proof, and why you are here. Ten seconds.
 
+<img src="docs/images/answer-good.svg" alt="Interviewer interest goes up" width="420">
+
 </details>
 <details>
 <summary><b>C</b> &nbsp;"It's all in my CV."</summary>
 <br>
 
 > 🥶 The room just got colder. **Try another one.**
+
+<img src="docs/images/answer-bad.svg" alt="Interviewer interest drops" width="420">
 
 </details>
 
@@ -72,6 +78,8 @@ Three questions. Pick an answer and click it.
 
 > 🥱 They have heard it four times today. **Try another one.**
 
+<img src="docs/images/answer-bad.svg" alt="Interviewer interest drops" width="420">
+
 </details>
 <details>
 <summary><b>B</b> &nbsp;"Honestly? Mornings."</summary>
@@ -79,12 +87,16 @@ Three questions. Pick an answer and click it.
 
 > 😂 Points for honesty. No points for the job. **Try another one.**
 
+<img src="docs/images/answer-bad.svg" alt="Interviewer interest drops" width="420">
+
 </details>
 <details>
 <summary><b>C</b> &nbsp;"I used to say yes to everything. Now I ask for the deadline first, and I miss far fewer."</summary>
 <br>
 
 > 🎉 **You're in.** A real weakness, what you changed, and what got better.
+
+<img src="docs/images/answer-good.svg" alt="Interviewer interest goes up" width="420">
 
 </details>
 
@@ -98,6 +110,8 @@ Three questions. Pick an answer and click it.
 
 > 🤨 ولا مرة؟ الأغلب ما رح يصدّقوا. **جرّب غيرها.**
 
+<img src="docs/images/answer-bad.svg" alt="Interviewer interest drops" width="420">
+
 </details>
 <details>
 <summary>ب. &nbsp;«تأخر المشروع أسبوع، فقسمت الشغل على الفريق وسلّمنا بالموعد.»</summary>
@@ -105,12 +119,16 @@ Three questions. Pick an answer and click it.
 
 > 🎉 **نجحت.** موقف، وشو عملت، وشو كانت النتيجة. وعادي تحكيها بلهجتك.
 
+<img src="docs/images/answer-good.svg" alt="Interviewer interest goes up" width="420">
+
 </details>
 <details>
 <summary>ج. &nbsp;«مديري السابق كان هو الموقف الصعب.»</summary>
 <br>
 
 > 😬 ممكن يكون صحيح، بس مش هون. **جرّب غيرها.**
+
+<img src="docs/images/answer-bad.svg" alt="Interviewer interest drops" width="420">
 
 </details>
 
@@ -133,6 +151,8 @@ Got all three? The real interviewer in SpeakUp asks follow-up questions.
 To unlock the last step you need a completed CV analysis and a score of 50% or more. Below that, follow the training plan and go again.
 
 ## Features
+
+<img src="docs/images/features.svg" alt="SpeakUp reads your CV against the job, asks and listens, scores every answer, and helps companies find the right match." width="100%">
 
 <table>
 <tr>
@@ -174,6 +194,12 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 
 ## Screenshots
 
+<img src="docs/images/tour.svg" alt="A moving tour of the real screens: home, trainee dashboard, CV analyzer, interview setup, report, employer and expert dashboards." width="100%">
+
+<details>
+<summary><b>See every screen up close</b></summary>
+<br>
+
 <table>
 <tr>
 <td width="50%"><img src="docs/images/home.jpg" alt="Home page"><br><sub><b>Home</b></sub></td>
@@ -183,13 +209,6 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 <td><img src="docs/images/cv-analyzer.jpg" alt="CV analyzer"><br><sub><b>CV analyzer</b></sub></td>
 <td><img src="docs/images/interview-setup.jpg" alt="Interview setup"><br><sub><b>Interview setup</b></sub></td>
 </tr>
-</table>
-
-<details>
-<summary><b>See six more screens</b></summary>
-<br>
-
-<table>
 <tr>
 <td width="50%"><img src="docs/images/report.jpg" alt="Interview report"><br><sub><b>Interview report</b></sub></td>
 <td width="50%"><img src="docs/images/training-history.jpg" alt="Training history"><br><sub><b>Training history</b></sub></td>
@@ -208,9 +227,11 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 
 ## Tech stack
 
+<img src="docs/images/stack.svg" alt=".NET 10, ASP.NET Core MVC, C#, SQL Server, Razor, JavaScript, three.js, Ollama, Qwen, whisper.cpp, Edge-TTS, PdfPig, MailKit, JoPACC sandbox" width="100%">
+
 | Layer | Technology |
 |---|---|
-| Web | C#, ASP.NET Core MVC (.NET 10), Razor, HTML, CSS, JavaScript |
+| Web | C#, ASP.NET Core MVC (.NET 10), Razor, HTML, CSS, JavaScript, three.js |
 | Data | SQL Server, `Microsoft.Data.SqlClient` with parameterized SQL |
 | AI | Ollama (Qwen models); OpenAI optional |
 | Speech | Edge-TTS for the interviewer voice, whisper.cpp for transcription |
@@ -220,6 +241,8 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 <img src="docs/images/architecture.svg" alt="System architecture: browser, MVC controllers and services, connected to SQL Server, local AI services and optional integrations." width="100%">
 
 ## Quick start
+
+<img src="docs/images/terminal.svg" alt="A terminal starting SpeakUp" width="100%">
 
 You need the **.NET 10 SDK**, **SQL Server** and a modern browser. Prepare the database with the SQL scripts listed in the [setup guide](docs/SETUP.md), then run:
 

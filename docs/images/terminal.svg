@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" role="img" aria-label="A terminal starting SpeakUp"><style>
+text{font-family:Consolas,Menlo,'DejaVu Sans Mono',monospace;font-size:26px}
+.type{animation:type 9s steps(35) infinite}@keyframes type{0%,6%{transform:translateX(0)}32%,100%{transform:translateX(546px)}}
+@keyframes o0{0%,38%{opacity:0}38.5%,97%{opacity:1}100%{opacity:0}}.o0{animation:o0 9s infinite}@keyframes o1{0%,50%{opacity:0}50.5%,97%{opacity:1}100%{opacity:0}}.o1{animation:o1 9s infinite}@keyframes o2{0%,60%{opacity:0}60.5%,97%{opacity:1}100%{opacity:0}}.o2{animation:o2 9s infinite}
+.blink{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}@media(prefers-reduced-motion:reduce){*{animation:none!important}.type{transform:translateX(546px)}}</style>
+<rect width="1000" height="330" rx="24" fill="#1b062c"/><rect width="1000" height="52" rx="24" fill="#2b0e43"/><rect y="28" width="1000" height="24" fill="#2b0e43"/><circle cx="34" cy="26" r="8" fill="#ff7b72"/><circle cx="60" cy="26" r="8" fill="#f2c14e"/><circle cx="86" cy="26" r="8" fill="#4cc38a"/>
+<text x="36" y="108" fill="#c084f5">&gt;</text><text x="68" y="108" fill="#fff" textLength="546" lengthAdjust="spacingAndGlyphs">dotnet run --project SpeakUp.csproj</text>
+<g class="type"><rect x="66" y="80" width="586" height="40" fill="#1b062c"/><rect class="blink" x="69" y="84" width="14" height="30" fill="#edc1ef"/></g>
+<text class="o0" x="36" y="164" fill="#a99bc0">Building…</text><text class="o1" x="36" y="214" fill="#7ee2b8">Now listening on: http://localhost:5050</text><text class="o2" x="36" y="264" fill="#fff3c2">Lights on. Walk in.</text></svg>
