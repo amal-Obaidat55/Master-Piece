@@ -20,11 +20,7 @@ Mess up here, so you don't mess up there.
 
 </div>
 
-<div dir="rtl">
-
-> **SpeakUp AI** منصة تساعد الطلاب والباحثين عن عمل على التحضير للمقابلات: تحليل السيرة الذاتية، ومقابلة تجريبية بالعربية أو الإنجليزية (وتفهم العامية)، وتقييم وخطة تدريب، ثم التواصل مع الخبراء والتقديم على الوظائف.
-
-</div>
+> **SpeakUp AI** helps students and job seekers prepare for interviews. Get your CV analyzed, take a mock interview in English or Arabic (everyday Arabic works too), and receive a score with a training plan. Then connect with experts and apply for jobs.
 
 ---
 
