@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معاينة صفحة الدخول — SpeakUp</title>
+<link rel="stylesheet" href="preview.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body data-idea="stage">
+  <canvas id="view" aria-hidden="true"></canvas>
+  <canvas id="beam" aria-hidden="true"></canvas>
+
+  <main class="login">
+    <form id="form" autocomplete="off" novalidate>
+      <img class="logo" src="../../wwwroot/images/speakup-mark-v2.webp" alt="SpeakUp" width="44" height="44">
+      <h1 data-text="title"></h1>
+      <p class="lead" data-text="lead"></p>
+      <label class="field" data-field="email"><span>البريد الإلكتروني</span>
+        <input id="email" type="email" dir="ltr" placeholder="you@example.com" autocomplete="off"></label>
+      <label class="field" data-field="pass"><span>كلمة المرور</span>
+        <input id="pass" type="password" dir="ltr" placeholder="••••••••" autocomplete="new-password"></label>
+      <button class="go" type="submit"><span data-text="button"></span></button>
+      <p class="status" role="status"></p>
+    </form>
+  </main>
+
+  <section class="welcome" aria-live="polite"><h2 data-text="welcome"></h2><p data-text="welcomeSub"></p></section>
+
+  <nav class="bar" aria-label="أدوات المعاينة">
+    <div class="tabs"><button data-idea="stage" type="button">المسرح</button><button data-idea="room" type="button">غرفة المقابلة</button></div>
+    <button class="act act--main" data-play="ok" type="button">شغّل دخول ناجح</button>
+    <button class="act" data-play="bad" type="button">شغّل كلمة مرور غلط</button>
+    <button class="act" data-play="reset" type="button">من الأول</button>
+  </nav>
+  <p class="notice" hidden>تعذّر تشغيل المشهد ثلاثي الأبعاد. تأكد من الاتصال بالإنترنت ومن دعم WebGL في المتصفح.</p>
+  <script type="module" src="preview.js"></script>
+</body>
+</html>
