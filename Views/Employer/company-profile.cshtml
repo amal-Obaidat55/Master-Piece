@@ -157,7 +157,8 @@
                 <h2 id="company-details-title">Company details</h2>
                 <p>Share the basics candidates want to know.</p>
               </div></div>
-              <div class="form-grid"><label>Company name<input name="name" maxlength="200" value="@Model.Name" required readonly="@(!canEdit)"></label><label>Website<input
+              <div class="form-grid"><label>Company name<input name="name" maxlength="200" value="@Model.Name" required readonly="@(!canEdit)"></label><label>Company email<input
+                type="email" name="contactEmail" maxlength="255" value="@Model.ContactEmail" readonly="@(!canEdit)"></label><label>Website<input
                 type="url" name="website" maxlength="500" value="@Model.Website" readonly="@(!canEdit)"></label><label>Industry<select name="industry" disabled="@(!canEdit)">
                 @if (!string.IsNullOrWhiteSpace(Model.Industry) && Model.Industry is not ("Software & Technology" or "Finance" or "Healthcare"))
                 {

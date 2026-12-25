@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/shell.css">
   <link rel="stylesheet" href="../css/auth.css">
+  <link rel="stylesheet" href="../css/auth-motion.css?v=9">
+  <!script type="importmap">{ "imports": { "three": "@Url.Content("~/lib/three/three.module.min.js")" } }</!script>
   <script>
     document.documentElement.classList.add('js');
     try {
@@ -27,22 +29,7 @@
   <div class="auth">
     <aside class="auth__side">
       <a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a>
-      <div class="auth__pitch">
-        <h2 class="display auth__title">Practice until it feels easy.</h2>
-        <ul class="auth__points">
-          <li><svg class="icon" aria-hidden="true">
-              <use href="#i-mic" />
-            </svg> Answer interview questions out loud</li>
-          <li><svg class="icon" aria-hidden="true">
-              <use href="#i-file" />
-            </svg> Match your CV to the job description</li>
-          <li><svg class="icon" aria-hidden="true">
-              <use href="#i-spark" />
-            </svg> Get AI feedback after every session</li>
-        </ul>
-      </div>
-      <span class="auth__shape auth__ringShape"></span>
-      <span class="auth__shape auth__dotShape"></span>
+      <canvas class="auth__scene" aria-hidden="true"></canvas>
     </aside>
 
     <main class="auth__main" id="main">
@@ -68,94 +55,185 @@
         <form id="form-login" class="stack auth__form" method="post" action="@Url.Action("Login", "Account")" novalidate style="--gap:18px">
           @Html.AntiForgeryToken()
           <input type="hidden" name="returnUrl" value="@Context.Request.Query["ReturnUrl"]">
-          <div>
-            <h1 class="h2 auth__h">Welcome back</h1>
-            <p class="muted">Log in to continue your practice.</p>
-          </div>
-          <div class="field">
-            <label class="field__label" for="l-email">Email</label>
-            <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                <use href="#i-mail" />
-              </svg><input class="input" id="l-email" name="email" type="email" autocomplete="email" required
-                placeholder="you@example.com"></div>
-          </div>
-          <div class="field">
-            <div class="row between"><label class="field__label" for="l-pass">Password</label><button class="link small"
-                type="button" data-mode="forgot">Forgot password?</button></div>
-            <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                <use href="#i-lock" />
-              </svg><input class="input" id="l-pass" name="password" type="password" autocomplete="current-password"
-                required data-msg="Enter your password.">
-              <button class="iconBtn input-action" type="button" data-toggle-pass aria-label="Show password"><svg
-                  class="icon" aria-hidden="true">
-                  <use href="#i-eye" />
-                </svg></button>
+          @* Step 1: the account type decides what waits behind the door. *@
+          <section class="stack signup-step" data-login-step="1" style="--gap:14px">
+            <div>
+              <h1 class="h2 auth__h" tabindex="-1">Welcome back</h1>
+              <p class="muted">Which account are you logging in to?</p>
             </div>
-          </div>
-          <label class="check"><input type="checkbox" name="remember" checked>Keep me logged in</label>
-          <button class="btn btn--primary lagreBtn btn--block" type="submit">Log in</button>
+            <button class="who" type="button" data-role="job_seeker"><span class="who__icon"><svg class="icon" aria-hidden="true"><use href="#i-mic" /></svg></span>
+              <span><strong>Trainee</strong><span class="muted small">Your interviews and training plan</span></span></button>
+            <button class="who" type="button" data-role="employer"><span class="who__icon"><svg class="icon" aria-hidden="true"><use href="#i-building" /></svg></span>
+              <span><strong>Hiring company</strong><span class="muted small">Your jobs and candidates</span></span></button>
+            <button class="who" type="button" data-role="expert"><span class="who__icon"><svg class="icon" aria-hidden="true"><use href="#i-spark" /></svg></span>
+              <span><strong>Expert</strong><span class="muted small">Your sessions and trainees</span></span></button>
+          </section>
+          <section class="stack signup-step" data-login-step="2" hidden style="--gap:18px">
+            <div>
+              <h1 class="h2 auth__h" tabindex="-1">Welcome back</h1>
+              <p class="muted"><span id="l-role"></span> · <button class="link" type="button" data-login-back>Change account type</button></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="l-email">Email</label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true">
+                  <use href="#i-mail" />
+                </svg><input class="input" id="l-email" name="email" type="email" autocomplete="email" required
+                  placeholder="you@example.com"></div>
+            </div>
+            <div class="field">
+              <div class="row between"><label class="field__label" for="l-pass">Password</label><button class="link small"
+                  type="button" data-mode="forgot">Forgot password?</button></div>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true">
+                  <use href="#i-lock" />
+                </svg><input class="input" id="l-pass" name="password" type="password" autocomplete="current-password"
+                  required data-msg="Enter your password.">
+                <button class="iconBtn input-action" type="button" data-toggle-pass aria-label="Show password"><svg
+                    class="icon" aria-hidden="true">
+                    <use href="#i-eye" />
+                  </svg></button>
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" name="remember" checked>Keep me logged in</label>
+            <button class="btn btn--primary lagreBtn btn--block" type="submit">Log in</button>
+          </section>
           <p class="center muted small">New here? <button class="link" type="button" data-mode="signup">Create an
               account</button></p>
         </form>
 
-        <form id="form-signup" class="stack auth__form" method="post" action="@Url.Action("Signup", "Account")" novalidate hidden style="--gap:18px">
+        <form id="form-signup" class="stack auth__form" method="post" action="@Url.Action("Signup", "Account")" novalidate hidden style="--gap:18px"
+          data-role="@(TempData["SignupRole"] as string)">
           @Html.AntiForgeryToken()
-          @{ var signupRole = TempData["SignupRole"] as string; }
           <input type="hidden" name="returnUrl" value="@Context.Request.Query["ReturnUrl"]">
-          <div>
-            <h1 class="h2 auth__h">Create your account</h1>
-            <p class="muted">It takes a minute. No card needed.</p>
-          </div>
-          <div class="field">
-            <label class="field__label" for="s-name">Full name</label>
-            <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                <use href="#i-user" />
-              </svg><input class="input" id="s-name" name="name" type="text" autocomplete="name" required minlength="2"
-                maxlength="80" placeholder="Your name"></div>
-          </div>
-          <div class="field">
-            <label class="field__label" for="s-email">Email</label>
-            <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                <use href="#i-mail" />
-              </svg><input class="input" id="s-email" name="email" type="email" autocomplete="email" required
-                placeholder="you@example.com"></div>
-          </div>
-          <div class="field">
-            <label class="field__label" for="s-pass">Password</label>
-            <div class="input-wrap"><svg class="icon" aria-hidden="true">
-                <use href="#i-lock" />
-              </svg><input class="input" id="s-pass" name="password" type="password" autocomplete="new-password"
-                required minlength="8" placeholder="At least 8 characters">
-              <button class="iconBtn input-action" type="button" data-toggle-pass aria-label="Show password"><svg
-                  class="icon" aria-hidden="true">
-                  <use href="#i-eye" />
-                </svg></button>
+          <input type="hidden" name="role" value="">
+
+          @* Step 1: who is signing up. The answer decides what waits behind the door. *@
+          <section class="stack signup-step" data-step="1" style="--gap:14px">
+            <div>
+              <h1 class="h2 auth__h" tabindex="-1">Who is this account for?</h1>
+              <p class="muted">We only ask for what your account needs.</p>
             </div>
-            <div class="strength" id="strength" data-level="0" aria-live="polite"><i></i><i></i><i></i><i></i><span
-                class="small faint" id="strength-label">Use 8+ characters with letters and numbers.</span></div>
-          </div>
-          <div class="field">
-            <label class="field__label" for="s-role">Account type</label>
-            <select class="select" id="s-role" name="role" required data-msg="Choose your account type.">
-              <option value="">Choose one</option>
-              <option value="job_seeker" selected="@(signupRole == "job_seeker")">Job seeker</option>
-              <option value="employer" selected="@(signupRole == "employer")">Employer</option>
-              <option value="expert" selected="@(signupRole == "expert")">Expert</option>
-            </select>
-          </div>
-          <div class="field" id="s-goal-field" hidden="@(signupRole != "job_seeker")">
-            <label class="field__label" for="s-goal">What are you preparing for?<span
-                class="opt">Optional</span></label>
-            <select class="select" id="s-goal" name="goal" disabled="@(signupRole != "job_seeker")">
-              <option value="">Choose one</option>
-              <option value="1">Technical Interview</option>
-              <option value="2">Behavioral Interview</option>
-              <option value="3">General Interview</option>
-            </select>
-          </div>
-          <label class="check"><input type="checkbox" name="terms" required
-              data-msg="Accept the terms to create your account.">I agree to the terms of use and privacy policy</label>
-          <button class="btn btn--primary lagreBtn btn--block" type="submit">Create account</button>
+            <button class="who" type="button" data-role="job_seeker"><span class="who__icon"><svg class="icon" aria-hidden="true"><use href="#i-mic" /></svg></span>
+              <span><strong>Trainee</strong><span class="muted small">I want to practise interviews and get ready for a job.</span></span></button>
+            <button class="who" type="button" data-role="employer"><span class="who__icon"><svg class="icon" aria-hidden="true"><use href="#i-building" /></svg></span>
+              <span><strong>Hiring company</strong><span class="muted small">We want to post jobs and meet the right candidates.</span></span></button>
+            <button class="who" type="button" data-role="expert"><span class="who__icon"><svg class="icon" aria-hidden="true"><use href="#i-spark" /></svg></span>
+              <span><strong>Expert</strong><span class="muted small">I want to coach people and share my experience.</span></span></button>
+          </section>
+
+          @* Step 2: one panel per account type; the other two are disabled, so they are never sent. *@
+          <section class="stack signup-step" data-step="2" hidden style="--gap:16px">
+            <div class="signup-panel stack" data-for="job_seeker" hidden style="--gap:16px">
+              <div>
+                <h1 class="h2 auth__h" tabindex="-1">What are you aiming for?</h1>
+                <p class="muted">We set up the interview room around your goal.</p>
+              </div>
+            <div class="field">
+              <label class="field__label" for="s-desired">Job you want<span class="opt">Optional</span></label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-file" /></svg><input class="input" id="s-desired" name="desiredRole" type="text" maxlength="150" autocomplete="organization-title" placeholder="For example: accountant"></div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="s-goal">What are you preparing for?<span class="opt">Optional</span></label>
+              <select class="select" id="s-goal" name="goal">
+                <option value="">Choose one</option>
+                <option value="1">Technical Interview</option>
+                <option value="2">Behavioral Interview</option>
+                <option value="3">General Interview</option>
+              </select>
+            </div>
+            </div>
+            <div class="signup-panel stack" data-for="employer" hidden style="--gap:16px">
+              <div>
+                <h1 class="h2 auth__h" tabindex="-1">Tell us about your company</h1>
+                <p class="muted">We use this to set up your company profile.</p>
+              </div>
+              <div class="stack" id="company-fields" style="--gap:16px">
+            <div class="field">
+              <label class="field__label" for="s-company">Company name</label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-building" /></svg><input class="input" id="s-company" name="companyName" type="text" required minlength="2" maxlength="200" autocomplete="organization" data-msg="Enter your company name."></div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="s-company-email">Company email</label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-mail" /></svg><input class="input" id="s-company-email" name="companyEmail" type="email" required maxlength="255" dir="ltr" placeholder="hr@example.com" data-msg="Enter a valid company email."></div>
+            </div>
+              <div class="signup-pair">
+            <div class="field">
+              <label class="field__label" for="s-industry">Industry<span class="opt">Optional</span></label>
+              <select class="select" id="s-industry" name="industry">
+                <option value="">Choose one</option>
+                @foreach (var industry in SignupDetails.Industries) { <option value="@industry">@industry</option> }
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="s-size">Company size<span class="opt">Optional</span></label>
+              <select class="select" id="s-size" name="companySize">
+                <option value="">Choose one</option>
+                @foreach (var size in SignupDetails.Sizes) { <option value="@size">@size</option> }
+              </select>
+            </div>
+              </div>
+              </div>
+              <label class="check"><input type="checkbox" name="joiningTeam" id="s-joining">My company is already on SpeakUp and will invite me</label>
+            </div>
+            <div class="signup-panel stack" data-for="expert" hidden style="--gap:16px">
+              <div>
+                <h1 class="h2 auth__h" tabindex="-1">Tell us about your experience</h1>
+                <p class="muted">Trainees see this on your profile when they choose an expert.</p>
+              </div>
+            <div class="field">
+              <label class="field__label" for="s-title">Professional title</label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-spark" /></svg><input class="input" id="s-title" name="title" type="text" required minlength="2" maxlength="200" autocomplete="organization-title" placeholder="For example: HR manager" data-msg="Enter your professional title."></div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="s-organization">Where do you work?<span class="opt">Optional</span></label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-building" /></svg><input class="input" id="s-organization" name="organization" type="text" maxlength="200" autocomplete="organization"></div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="s-experience">Years of experience</label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-check-circle" /></svg><input class="input" id="s-experience" name="experience" type="number" required min="0" max="80" step="1" inputmode="numeric" data-msg="Enter your years of experience, from 0 to 80."></div>
+            </div>
+            </div>
+            <div class="signup-actions"><button class="btn btnOutline lagreBtn" type="button" data-step-back>Back</button>
+              <button class="btn btn--primary lagreBtn" type="submit">Next</button></div>
+          </section>
+
+          @* Step 3: the person who will log in. *@
+          <section class="stack signup-step" data-step="3" hidden style="--gap:16px">
+            <div>
+              <h1 class="h2 auth__h" tabindex="-1">Now, your own login</h1>
+              <p class="muted" id="s-account-lead">You will log in with this email.</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="s-name">Full name</label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><input class="input" id="s-name" name="name" type="text" autocomplete="name" required minlength="2"
+                maxlength="80" placeholder="Your name"></div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="s-email">Your email</label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-mail" /></svg><input class="input" id="s-email" name="email" type="email" autocomplete="email" required
+                placeholder="you@example.com"></div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="s-pass">Password</label>
+              <div class="input-wrap"><svg class="icon" aria-hidden="true">
+                  <use href="#i-lock" />
+                </svg><input class="input" id="s-pass" name="password" type="password" autocomplete="new-password"
+                  required minlength="8" placeholder="At least 8 characters">
+                <button class="iconBtn input-action" type="button" data-toggle-pass aria-label="Show password"><svg
+                    class="icon" aria-hidden="true">
+                    <use href="#i-eye" />
+                  </svg></button>
+              </div>
+              <div class="strength" id="strength" data-level="0" aria-live="polite"><i></i><i></i><i></i><i></i><span
+                  class="small faint" id="strength-label">Use 8+ characters with letters and numbers.</span></div>
+            </div>
+            <label class="check"><input type="checkbox" name="terms" required
+                data-msg="Accept the terms to create your account.">I agree to the terms of use and privacy policy</label>
+            <div class="signup-actions"><button class="btn btnOutline lagreBtn" type="button" data-step-back>Back</button>
+              <button class="btn btn--primary lagreBtn" type="submit">Create account</button></div>
+          </section>
+
+          <div class="signup-steps" id="signup-steps" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="sr-only" id="signup-status" role="status"></p>
           <p class="center muted small">Already have an account? <button class="link" type="button"
               data-mode="login">Log in</button></p>
         </form>
@@ -201,6 +279,10 @@
     <symbol id="i-alert" viewBox="0 0 24 24">
       <path d="M12 4 2.8 20h18.4z" />
       <path d="M12 10v4.5M12 17.4v.2" />
+    </symbol>
+    <symbol id="i-building" viewBox="0 0 24 24">
+      <path d="M5 21V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 5v16M15 10h2.5A1.5 1.5 0 0 1 19 11.500V21M3 21h18" />
+      <path d="M8.500 8h3M8.500 12h3M8.500 16h3" />
     </symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9" />
@@ -262,7 +344,9 @@
   {
     <span id="auth-error" data-message="@error" hidden></span>
   }
-  <script src="../js/auth.js"></script>
+  <script src="../js/auth.js?v=3"></script>
+  <script src="../js/auth-motion.js?v=7"></script>
+  <script type="module" src="@Url.Content("~/js/auth-room.js")?v=4"></script>
   <script src="../js/route-reveal.js"></script>
 </body>
 

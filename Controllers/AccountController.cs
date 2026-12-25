@@ -20,6 +20,31 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
     [EnableRateLimiting("authentication")]
     public async Task<IActionResult> Login(string? email, string? password, string? remember,string? returnUrl)
     {
+        return Outcome(await CheckLogin(email, password, remember, returnUrl));
+    }
+
+    /// <summary>The login page animates the outcome itself, so it gets data instead of a redirect.
+    /// Messages set for the destination page stay unread until the browser opens it.</summary>
+    private IActionResult Outcome(IActionResult result)
+    {
+        if (!AnimatedLogin) return result;
+        return result switch
+        {
+            RedirectToActionResult { ActionName: nameof(Login) } when TempData["AuthError"] is string error => Json(new { error }),
+            ViewResult { ViewName: CodePage } page => Json(new { redirect = CodePageUrl(page) }),
+            RedirectToActionResult next => Json(new { redirect = Url.Action(next.ActionName, next.ControllerName, next.RouteValues), role = signedInRole }),
+            LocalRedirectResult next => Json(new { redirect = Url.Content(next.Url), role = signedInRole }),
+            _ => Json(new { reload = true })
+        };
+    }
+
+    /// <summary>Lets the login page show the place that belongs to the account, whatever was chosen there.</summary>
+    private string? signedInRole;
+
+    private bool AnimatedLogin => Request.Headers["X-Speakup-Login"] == "1";
+
+    private async Task<IActionResult> CheckLogin(string? email, string? password, string? remember, string? returnUrl)
+    {
         email = email?.Trim();
         if (!ValidEmail(email) || string.IsNullOrEmpty(password) || password.Length > 128)
             return Error("login", "Enter a valid email and password.",returnUrl);
@@ -28,7 +53,8 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
             var account = accounts.Find(email!);
             if (account is null || !account.Active || !accounts.MatchesPassword(account, password))
                 return Error("login", "The email or password is incorrect.",returnUrl);
-            if (account.NeedsEmailConfirmation) return await SendConfirmation(account, returnUrl);
+            // The confirmation step is a page of its own: let the form post normally to reach it.
+            if (account.NeedsEmailConfirmation) return AnimatedLogin ? new EmptyResult() : await SendConfirmation(account, returnUrl);
             return await SignIn(account, remember == "on",returnUrl);
         }
         catch (SqlException error)
@@ -40,7 +66,12 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
 
     [HttpPost]
     [EnableRateLimiting("registration")]
-    public async Task<IActionResult> Signup(string? name, string? email, string? password, string? terms, string? role, int? goal,string? returnUrl)
+    public async Task<IActionResult> Signup(string? name, string? email, string? password, string? terms, string? role, int? goal,
+        SignupDetails details, string? returnUrl) =>
+        Outcome(await CreateAccount(name, email, password, terms, role, goal, details, returnUrl));
+
+    private async Task<IActionResult> CreateAccount(string? name, string? email, string? password, string? terms, string? role, int? goal,
+        SignupDetails details, string? returnUrl)
     {
         if (role is not ("job_seeker" or "employer" or "expert"))
             return Error("signup","Choose a valid account type.",returnUrl);
@@ -50,6 +81,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         if (!ValidEmail(email) || name is null || name.Length is < 2 or > 80
             || password is null || password.Length is < 8 or > 128 || terms != "on")
             return SignupError("Check your name, email, password and acceptance of the terms.");
+        if (details.Check(role) is string problem) return SignupError(problem);
         try
         {
             var registration = admin.Settings("general");
@@ -59,7 +91,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
             if (!delivery.Ready)
                 return SignupError(Text("Account email is temporarily unavailable. Try again later.", "بريد تأكيد الحساب غير متاح حالياً. حاول لاحقاً."));
             var preparationGoal = role == "job_seeker" && goal is >= 1 and <= 3 ? goal : null;
-            var account = accounts.Register(email!, name, password, preparationGoal, role, requireEmailConfirmation: true);
+            var account = accounts.Register(email!, name, password, preparationGoal, role, requireEmailConfirmation: true, details: details);
             if (account is null) return SignupError("An account already exists for this email.");
             if (account.NeedsEmailConfirmation) return await SendConfirmation(account, SignupReturnUrl(role, returnUrl));
             return await SignIn(account,remember:false,SignupReturnUrl(role,returnUrl));
@@ -108,7 +140,27 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
             return Notice(Text("Your email is confirmed. You can now log in.", "تم تأكيد بريدك الإلكتروني. يمكنك تسجيل الدخول الآن."), returnUrl);
         ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : "";
         ViewData["ConfirmationError"] = Text("That code is invalid or expired. Log in again to request a new code.", "الرمز غير صحيح أو انتهت صلاحيته. سجّل الدخول مجدداً لطلب رمز جديد.");
-        return View("~/Views/JobSeeker/confirm-email-code.cshtml", email ?? "");
+        return View(CodePage, email ?? "");
+    }
+
+    private const string CodePage = "~/Views/JobSeeker/confirm-email-code.cshtml";
+
+    private string? CodePageUrl(ViewResult page)
+    {
+        TempData["CodeEmail"] = page.Model as string;
+        TempData["CodeNotice"] = ViewData["ConfirmationNotice"] as string;
+        return Url.Action(nameof(ConfirmEmailCode), new { returnUrl = ViewData["ReturnUrl"] as string is { Length: > 0 } next ? next : null });
+    }
+
+    /// <summary>The code page an animated sign-up walks into. The email stays in the protected TempData cookie, not the address.</summary>
+    [HttpGet]
+    public IActionResult ConfirmEmailCode(string? returnUrl)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (TempData.Peek("CodeEmail") is not string email) return RedirectToAction(nameof(Login));
+        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : "";
+        ViewData["ConfirmationNotice"] = TempData.Peek("CodeNotice") as string;
+        return View(CodePage, email);
     }
 
     private IActionResult InvalidConfirmation() => Notice(Text(
@@ -125,7 +177,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         if (challenge is null)
         {
             ViewData["ConfirmationNotice"] = Text("Check your inbox. You can request another code after one minute.", "تحقّق من بريدك. يمكنك طلب رمز جديد بعد دقيقة.");
-            return View("~/Views/JobSeeker/confirm-email-code.cshtml", account.Email);
+            return View(CodePage, account.Email);
         }
         var subject = Text("Your SpeakUp confirmation code", "رمز تأكيد حسابك على SpeakUp");
         var message = Text($"Hi {account.FirstName},\n\nYour SpeakUp confirmation code is {challenge.Code}. It expires in 24 hours. If you did not create an account, ignore this message.",
@@ -135,7 +187,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         ViewData["ConfirmationNotice"] = sent
             ? Text("We sent a 6-digit code to your email. Enter it below to activate your account.", "أرسلنا رمزاً من ٦ أرقام إلى بريدك. أدخله أدناه لتفعيل حسابك.")
             : Text("We couldn’t send the code. Log in again in a minute to retry.", "تعذّر إرسال الرمز. سجّل الدخول مجدداً بعد دقيقة لإعادة المحاولة.");
-        return View("~/Views/JobSeeker/confirm-email-code.cshtml", account.Email);
+        return View(CodePage, account.Email);
     }
 
     private string EmailCodeCard(string name, string code)
@@ -259,6 +311,7 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
             new Claim(ClaimTypes.Role, account.Role)
         ], CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = remember });
+        signedInRole = account.Role;
         TempData["PageMessage"] = "Welcome, " + account.FirstName + ".";
         if (account.Role == "job_seeker")
         {

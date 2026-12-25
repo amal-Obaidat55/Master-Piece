@@ -19,6 +19,8 @@ IF COL_LENGTH('dbo.Companies', 'CompanyValues') IS NULL
     ALTER TABLE dbo.Companies ADD CompanyValues NVARCHAR(300) NULL;
 IF COL_LENGTH('dbo.Companies', 'UpdatedAt') IS NULL
     ALTER TABLE dbo.Companies ADD UpdatedAt DATETIME2 NULL;
+IF COL_LENGTH('dbo.Companies', 'ContactEmail') IS NULL
+    ALTER TABLE dbo.Companies ADD ContactEmail NVARCHAR(255) NULL;
 IF COL_LENGTH('dbo.ExpertProfiles', 'SessionMinutes') IS NULL
     ALTER TABLE dbo.ExpertProfiles ADD SessionMinutes INT NULL;
 IF COL_LENGTH('dbo.Users', 'EmailConfirmationRequired') IS NULL

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.Data.SqlClient;
 
 namespace SpeakUp.Models;
 
@@ -6,6 +7,9 @@ public class CompanyProfile
 {
     [Required, StringLength(200)]
     public string Name { get; set; } = "";
+
+    [EmailAddress, StringLength(255)]
+    public string? ContactEmail { get; set; }
 
     [Url, StringLength(500)]
     public string? Website { get; set; }
@@ -58,11 +62,20 @@ public class ExpertProfile
 
 public class Profiles(Database database)
 {
+    /// <summary>False until the current Sql/MvcSetup.sql has run on this database.</summary>
+    internal static bool HasCompanyEmail(SqlConnection connection, SqlTransaction? transaction = null)
+    {
+        using var command = Database.Command(connection, "SELECT CASE WHEN COL_LENGTH('dbo.Companies', 'ContactEmail') IS NULL THEN 0 ELSE 1 END");
+        command.Transaction = transaction;
+        return (int)command.ExecuteScalar()! == 1;
+    }
+
     public CompanyProfile Company(int user)
     {
         using var connection = database.Open();
-        using var command = Database.Command(connection, """
-            SELECT TOP (1) Name, Website, Industry, CompanySize, Location, Description, CompanyValues, UpdatedAt
+        var email = HasCompanyEmail(connection) ? "ContactEmail" : "CAST(NULL AS NVARCHAR(255))";
+        using var command = Database.Command(connection, $"""
+            SELECT TOP (1) Name, Website, Industry, CompanySize, Location, Description, CompanyValues, UpdatedAt, {email}
             FROM dbo.Companies WHERE OwnerUserId = @user ORDER BY CompanyId
             """, ("@user", user));
         using var reader = command.ExecuteReader();
@@ -70,7 +83,7 @@ public class Profiles(Database database)
         {
             Name = reader.GetString(0), Website = Text(1), Industry = Text(2), Size = Text(3),
             Location = Text(4), Description = Text(5), Values = Text(6),
-            Updated = reader.IsDBNull(7) ? null : reader.GetDateTime(7)
+            Updated = reader.IsDBNull(7) ? null : reader.GetDateTime(7), ContactEmail = Text(8)
         } : new CompanyProfile();
 
         string? Text(int index) => reader.IsDBNull(index) ? null : reader.GetString(index);
@@ -102,7 +115,16 @@ public class Profiles(Database database)
             SELECT 1;
             """, ("@user", user), ("@name", company.Name.Trim()), ("@website", company.Website), ("@industry", company.Industry),
             ("@size", company.Size), ("@location", company.Location), ("@description", company.Description), ("@values", company.Values));
-        return (int)command.ExecuteScalar()! == 1;
+        if ((int)command.ExecuteScalar()! != 1) return false;
+        if (HasCompanyEmail(connection))
+        {
+            using var contact = Database.Command(connection, """
+                UPDATE dbo.Companies SET ContactEmail = @email
+                WHERE CompanyId = (SELECT TOP (1) CompanyId FROM dbo.Companies WHERE OwnerUserId = @user ORDER BY CompanyId)
+                """, ("@user", user), ("@email", company.ContactEmail));
+            contact.ExecuteNonQuery();
+        }
+        return true;
     }
 
     public ExpertProfile Expert(int user)

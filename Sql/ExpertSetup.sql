@@ -4,6 +4,15 @@ GO
 IF COL_LENGTH('dbo.ExpertProfiles', 'AvailabilityTimeZone') IS NULL
     ALTER TABLE dbo.ExpertProfiles ADD AvailabilityTimeZone VARCHAR(80) NULL;
 
+-- Expert profiles are written in Arabic too.
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.ExpertProfiles') AND name='Headline' AND system_type_id=167)
+BEGIN
+    ALTER TABLE dbo.ExpertProfiles ALTER COLUMN Headline NVARCHAR(200) NULL;
+    ALTER TABLE dbo.ExpertProfiles ALTER COLUMN Organization NVARCHAR(200) NULL;
+    ALTER TABLE dbo.ExpertProfiles ALTER COLUMN Location NVARCHAR(150) NULL;
+    ALTER TABLE dbo.ExpertProfiles ALTER COLUMN Bio NVARCHAR(MAX) NULL;
+END;
+
 IF COL_LENGTH('dbo.ExpertBookings', 'Focus') IS NULL
     ALTER TABLE dbo.ExpertBookings ADD Focus NVARCHAR(120) NULL;
 

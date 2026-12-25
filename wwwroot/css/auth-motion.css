@@ -1,0 +1,68 @@
+/* Login page: the side panel is a window onto the interview room (js/auth-room.js). */
+.auth__side,html[data-theme="dark"] .auth__side{background:#17101f;animation:none}
+.auth{overflow:clip} /* the scene is wider than its panel */
+.auth__side{z-index:3;overflow:visible;clip-path:inset(0);transition:clip-path 1.1s cubic-bezier(.7,0,.2,1)}
+.auth__side::before,.auth__side::after{display:none}
+.auth__side .brand{text-shadow:0 1px 14px #000a;transition:opacity .4s}
+.auth__scene{position:absolute;z-index:0;left:50%;top:50%;translate:-50% -50%;max-width:none;display:block;opacity:0;transition:opacity .9s ease,transform 1.1s cubic-bezier(.7,0,.2,1)}
+.has-room .auth__scene{opacity:1}
+
+@media(min-width:769px){
+  .auth__side{position:sticky;top:0;align-self:start;height:100vh;height:100dvh}
+  /* Sign up moves the room to the other side. */
+  .auth--swapped{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
+  .auth--swapped .auth__side{order:2}
+}
+@media(min-width:769px) and (max-width:1240px){.auth--swapped{grid-template-columns:minmax(0,6fr) minmax(0,4fr)}}
+
+/* Phones: the door is above the form. */
+@media(max-width:768px){
+  .auth__side{display:block;height:34vh;min-height:210px;padding:0}
+  .auth__side .brand{display:none}
+  .auth__main{position:relative;z-index:4;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--bg)}
+}
+
+/* The door opened: the panel uncovers the whole window and the camera walks in. */
+.is-in-room{overflow:hidden}
+.is-in-room .auth__side{z-index:5;clip-path:inset(var(--room-clip))}
+.is-in-room .theme-btn{visibility:hidden}
+.is-in-room .auth__side .brand{opacity:0}
+.is-in-room .auth__scene{transform:translate(var(--room-x),var(--room-y))}
+.auth__curtain{position:fixed;inset:0;z-index:10;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .35s ease}
+.auth__curtain.is-on{opacity:1}
+
+/* Everything in a form arrives one after the other. */
+.auth__form > *{animation:auth-field-in .5s cubic-bezier(.2,.75,.25,1) both}
+.auth__form > :nth-child(4){animation-delay:.07s}
+.auth__form > :nth-child(5){animation-delay:.14s}
+.auth__form > :nth-child(6){animation-delay:.21s}
+.auth__form > :nth-child(7){animation-delay:.28s}
+.auth__form > :nth-child(8){animation-delay:.35s}
+.auth__form > :nth-child(9){animation-delay:.42s}
+.auth__form > :nth-child(n+10){animation-delay:.49s}
+
+@media(prefers-reduced-motion:reduce){
+  .auth__side,.auth__scene,.auth__curtain{transition:none}
+  .auth__form > *{animation:none}
+}
+
+/* Sign up, step by step. */
+.auth__form h1:focus{outline:none}
+.signup-step > *,.signup-panel > *,#company-fields > *{animation:auth-field-in .45s cubic-bezier(.2,.75,.25,1) both}
+.signup-step > :nth-child(3){animation-delay:.07s}
+.signup-step > :nth-child(4){animation-delay:.14s}
+.signup-step > :nth-child(5){animation-delay:.21s}
+.who{display:flex;align-items:center;gap:16px;width:100%;padding:18px;text-align:start;color:var(--text);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r-m);cursor:pointer;transition:border-color .2s,background-color .2s,transform .2s}
+.who:hover,.who:focus-visible,.who.is-on{border-color:var(--brand);background:var(--brand-soft)}
+.who:active{transform:scale(.99)}
+.who strong{display:block;font-size:1.08rem;margin-block-end:2px}
+.who__icon{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:12px;color:var(--on-btn);background:var(--btn)}
+.who__icon .icon{width:22px;height:22px}
+.signup-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.signup-pair .field{min-width:0}
+.signup-actions{display:grid;grid-template-columns:auto 1fr;gap:12px}
+.signup-steps{display:flex;justify-content:center;gap:8px}
+.signup-steps i{width:26px;height:5px;border-radius:5px;background:var(--line);transition:background-color .3s}
+.signup-steps i.is-on{background:var(--brand)}
+@media(max-width:420px){.signup-pair{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.signup-step > *,.signup-panel > *,#company-fields > *{animation:none}}

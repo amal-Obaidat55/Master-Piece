@@ -74,7 +74,7 @@ public class Accounts(Database database)
     }
 
     public Account? Register(string email, string name, string password, int? goal,
-        string role = "job_seeker", bool active = true, bool requireEmailConfirmation = false)
+        string role = "job_seeker", bool active = true, bool requireEmailConfirmation = false, SignupDetails? details = null)
     {
         var names = name.Split(' ', 2, StringSplitOptions.TrimEntries);
         var firstName = names[0];
@@ -94,15 +94,30 @@ public class Accounts(Database database)
             var id = (int)insert.ExecuteScalar()!;
             var addProfile = role switch
             {
-                "job_seeker" => "INSERT dbo.JobSeekerProfiles (UserId, PreparationGoal) VALUES (@id, @goal)",
-                "expert" => "INSERT dbo.ExpertProfiles (UserId) VALUES (@id)",
+                "job_seeker" => "INSERT dbo.JobSeekerProfiles (UserId, PreparationGoal, DesiredRole) VALUES (@id, @goal, @desired)",
+                "expert" => "INSERT dbo.ExpertProfiles (UserId, Headline, Organization, YearsExperience) VALUES (@id, @title, @organization, @experience)",
+                "employer" when details is { CreatesCompany: true, CompanyName: not null } => """
+                    INSERT dbo.Companies (OwnerUserId, Name, Industry, CompanySize, UpdatedAt)
+                    VALUES (@id, @company, @industry, @size, SYSUTCDATETIME())
+                    """,
                 _ => null
             };
             if (addProfile is not null)
             {
-                using var profile = Database.Command(connection, addProfile, ("@id", id), ("@goal", goal));
+                using var profile = Database.Command(connection, addProfile, ("@id", id), ("@goal", goal),
+                    ("@desired", details?.DesiredRole), ("@title", details?.Title), ("@organization", details?.Organization),
+                    ("@experience", details?.Experience), ("@company", details?.CompanyName), ("@industry", details?.Industry),
+                    ("@size", details?.CompanySize));
                 profile.Transaction = transaction;
                 profile.ExecuteNonQuery();
+            }
+            if (role == "employer" && details is { CreatesCompany: true, CompanyEmail: not null }
+                && Profiles.HasCompanyEmail(connection, transaction))
+            {
+                using var contact = Database.Command(connection, "UPDATE dbo.Companies SET ContactEmail = @contact WHERE OwnerUserId = @id",
+                    ("@id", id), ("@contact", details.CompanyEmail));
+                contact.Transaction = transaction;
+                contact.ExecuteNonQuery();
             }
             if (role == "job_seeker")
             {

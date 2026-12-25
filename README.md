@@ -1,10 +1,11 @@
 <div align="center">
 
-<img src="docs/images/banner.png" alt="SpeakUp AI — Walk in ready" width="100%">
+<img src="docs/images/hero.svg" alt="SpeakUp AI. Walk in ready. A nervous interview answer turns into a clear one, in English and in Arabic." width="100%">
 
 # SpeakUp AI
 
-**AI-powered interview practice, career preparation and recruitment — in Arabic and English.**
+**Interview practice, career preparation and recruitment, in Arabic and English.**<br>
+Mess up here, so you don't mess up there.
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-7526DC)
@@ -29,7 +30,97 @@
 
 ## Contents
 
-[The problem](#the-problem) · [How it works](#how-it-works) · [Features](#features) · [Screenshots](#screenshots) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Tests](#tests) · [Project files](#project-files) · [Limitations](#limitations-and-next-steps)
+[Step inside](#step-inside) · [Can you pass?](#can-you-pass) · [The problem](#the-problem) · [How it works](#how-it-works) · [Features](#features) · [Screenshots](#screenshots) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Tests](#tests) · [Project files](#project-files) · [Limitations](#limitations-and-next-steps)
+
+## Step inside
+
+On SpeakUp, signing up furnishes a room.
+
+<img src="docs/images/room.webp" alt="Recording of the sign-up page: as the company details are typed, its office fills with desks behind the glass door, then the lights come on and the door opens." width="100%">
+
+That is the real page, not a mock-up. Every field you complete moves something in. A trainee gets an interview room, a company gets an office with its name on the wall, and an expert gets a study with certificates. Finish the form and the lights come on.
+
+## Can you pass?
+
+Three questions. Pick an answer and click it.
+
+**1. "Tell me about yourself."**
+
+<details>
+<summary><b>A</b> &nbsp;"Well, I was born in Irbid, and I have two brothers…"</summary>
+<br>
+
+> 😅 Lovely family. The interviewer still doesn't know why you are in the room. **Try another one.**
+
+</details>
+<details>
+<summary><b>B</b> &nbsp;"I'm a junior developer. I built a booking app for my graduation project, and I want to work on products people use every day."</summary>
+<br>
+
+> 🎉 **You're in.** Who you are, one piece of proof, and why you are here. Ten seconds.
+
+</details>
+<details>
+<summary><b>C</b> &nbsp;"It's all in my CV."</summary>
+<br>
+
+> 🥶 The room just got colder. **Try another one.**
+
+</details>
+
+**2. "What is your biggest weakness?"**
+
+<details>
+<summary><b>A</b> &nbsp;"I'm a perfectionist."</summary>
+<br>
+
+> 🥱 They have heard it four times today. **Try another one.**
+
+</details>
+<details>
+<summary><b>B</b> &nbsp;"Honestly? Mornings."</summary>
+<br>
+
+> 😂 Points for honesty. No points for the job. **Try another one.**
+
+</details>
+<details>
+<summary><b>C</b> &nbsp;"I used to say yes to everything. Now I ask for the deadline first, and I miss far fewer."</summary>
+<br>
+
+> 🎉 **You're in.** A real weakness, what you changed, and what got better.
+
+</details>
+
+<div dir="rtl">
+
+**3. «احكيلي عن موقف صعب واجهته بالشغل.»**
+
+<details>
+<summary>أ. &nbsp;«الحمد لله ما واجهت إشي صعب.»</summary>
+<br>
+
+> 🤨 ولا مرة؟ الأغلب ما رح يصدّقوا. **جرّب غيرها.**
+
+</details>
+<details>
+<summary>ب. &nbsp;«تأخر المشروع أسبوع، فقسمت الشغل على الفريق وسلّمنا بالموعد.»</summary>
+<br>
+
+> 🎉 **نجحت.** موقف، وشو عملت، وشو كانت النتيجة. وعادي تحكيها بلهجتك.
+
+</details>
+<details>
+<summary>ج. &nbsp;«مديري السابق كان هو الموقف الصعب.»</summary>
+<br>
+
+> 😬 ممكن يكون صحيح، بس مش هون. **جرّب غيرها.**
+
+</details>
+
+</div>
+
+Got all three? The real interviewer in SpeakUp asks follow-up questions.
 
 ## The problem
 
@@ -41,7 +132,9 @@
 
 ## How it works
 
-![The five steps from uploading a CV to connecting with experts and jobs. A completed CV analysis and a score of 50% or more unlock the last step; below that, follow the training plan and practise again.](docs/images/journey.png)
+<img src="docs/images/journey.svg" alt="The five steps: upload your CV, see the gaps, practise, get your score, then meet experts and apply for jobs. A score below 50% leads back to training and practice." width="100%">
+
+To unlock the last step you need a completed CV analysis and a score of 50% or more. Below that, follow the training plan and go again.
 
 ## Features
 
@@ -94,9 +187,16 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 <td><img src="docs/images/cv-analyzer.jpg" alt="CV analyzer"><br><sub><b>CV analyzer</b></sub></td>
 <td><img src="docs/images/interview-setup.jpg" alt="Interview setup"><br><sub><b>Interview setup</b></sub></td>
 </tr>
+</table>
+
+<details>
+<summary><b>See six more screens</b></summary>
+<br>
+
+<table>
 <tr>
-<td><img src="docs/images/report.jpg" alt="Interview report"><br><sub><b>Interview report</b></sub></td>
-<td><img src="docs/images/training-history.jpg" alt="Training history"><br><sub><b>Training history</b></sub></td>
+<td width="50%"><img src="docs/images/report.jpg" alt="Interview report"><br><sub><b>Interview report</b></sub></td>
+<td width="50%"><img src="docs/images/training-history.jpg" alt="Training history"><br><sub><b>Training history</b></sub></td>
 </tr>
 <tr>
 <td><img src="docs/images/employer.jpg" alt="Employer dashboard"><br><sub><b>Employer</b></sub></td>
@@ -107,6 +207,8 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 <td><img src="docs/images/plans.jpg" alt="Subscription plans"><br><sub><b>Plans (test mode)</b></sub></td>
 </tr>
 </table>
+
+</details>
 
 ## Tech stack
 
@@ -119,7 +221,7 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 | Documents and email | PdfPig, Word export, MailKit |
 | Payments | JoPACC sandbox, development only |
 
-![System architecture](docs/images/architecture.png)
+<img src="docs/images/architecture.svg" alt="System architecture: browser, MVC controllers and services, connected to SQL Server, local AI services and optional integrations." width="100%">
 
 ## Quick start
 
@@ -185,9 +287,9 @@ deploy/        container deployment files
 - Speech transcription can mishear words.
 - Next: production hosting and security review, accessibility and device testing, user feedback study.
 
----
-
 <div align="center">
+
+<img src="docs/images/footer.svg" alt="A shaky voice becoming a steady one" width="100%">
 
 **Amal Obaidat** · Graduation project · Orange Coding Academy, Irbid
 
