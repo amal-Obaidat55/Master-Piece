@@ -34,9 +34,17 @@ On SpeakUp, signing up furnishes a room.
 
 <img src="docs/images/room.webp" alt="Recording of the sign-up page: as the company details are typed, its office fills with desks behind the glass door, then the lights come on and the door opens." width="100%">
 
-That is the real page, not a mock-up. Every field you complete moves something in. A trainee gets an interview room, a company gets an office with its name on the wall, and an expert gets a study with certificates. Finish the form and the lights come on.
+That is the real page, not a mock-up. Every field you complete moves something in. Finish the form and the lights come on.
+
+**Three accounts, three rooms:**
+
+<img src="docs/images/doors.svg" alt="The three real rooms fill with furniture and light up: an interview room for a trainee, an office with the company's name, and a study full of books for an expert." width="100%">
+
+<img src="docs/images/divider.svg" alt="" width="100%">
 
 ## Can you pass?
+
+<img src="docs/images/board.svg" alt="A departures board flips through common interview questions and ends with: you have practised, walk in." width="100%">
 
 Three questions. Pick an answer and click it.
 
@@ -138,17 +146,27 @@ Got all three? The real interviewer in SpeakUp asks follow-up questions.
 
 ## The problem
 
+<img src="docs/images/pulse.svg" alt="A racing heartbeat before practice becomes a calm one after it." width="100%">
+
 | Who | What is hard today |
 |---|---|
 | **Job seekers** | Limited interview practice and unclear CV gaps |
 | **Employers** | Screening candidates takes time |
 | **Career experts** | Scattered bookings and little context about progress |
 
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## How it works
 
 <img src="docs/images/journey.svg" alt="The five steps: upload your CV, see the gaps, practise, get your score, then meet experts and apply for jobs. A score below 50% leads back to training and practice." width="100%">
 
 To unlock the last step you need a completed CV analysis and a score of 50% or more. Below that, follow the training plan and go again.
+
+**What practice looks like:**
+
+<img src="docs/images/interview.svg" alt="A short mock interview: the interviewer asks a question, the spoken answer appears as text, it gets a score, and a follow-up question comes back." width="100%">
+
+<img src="docs/images/divider.svg" alt="" width="100%">
 
 ## Features
 
@@ -192,6 +210,8 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 </tr>
 </table>
 
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## Screenshots
 
 <img src="docs/images/tour.svg" alt="A moving tour of the real screens: home, trainee dashboard, CV analyzer, interview setup, report, employer and expert dashboards." width="100%">
@@ -225,6 +245,8 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 
 </details>
 
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## Tech stack
 
 <img src="docs/images/stack.svg" alt=".NET 10, ASP.NET Core MVC, C#, SQL Server, Razor, JavaScript, three.js, Ollama, Qwen, whisper.cpp, Edge-TTS, PdfPig, MailKit, JoPACC sandbox" width="100%">
@@ -239,6 +261,8 @@ Users and access, question bank, scoring rubric, content, schedules, platform se
 | Payments | JoPACC sandbox, development only |
 
 <img src="docs/images/architecture.svg" alt="System architecture: browser, MVC controllers and services, connected to SQL Server, local AI services and optional integrations." width="100%">
+
+<img src="docs/images/divider.svg" alt="" width="100%">
 
 ## Quick start
 
@@ -299,7 +323,11 @@ deploy/        container deployment files
 | [Setup guide](docs/SETUP.md) | Database, AI, speech, email and configuration |
 | [Technical notes](docs/TECHNICAL-NOTES.md) | Training, quizzes, speech and workspace behaviour |
 
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## Limitations and next steps
+
+<img src="docs/images/next.svg" alt="The road ahead: production hosting, security review, device and accessibility tests, and a user study." width="100%">
 
 - This is a development demonstration with no public deployment yet.
 - Payments are test only, and usage limits are not enforced.
@@ -308,10 +336,8 @@ deploy/        container deployment files
 
 <div align="center">
 
-<img src="docs/images/footer.svg" alt="A shaky voice becoming a steady one" width="100%">
+<img src="docs/images/finale.webp" alt="Glass doors open and the camera walks into an office with the name Amal Obaidat glowing on the wall. Your turn. Turn interview anxiety into confidence." width="100%">
 
 **Amal Obaidat** · Graduation project · Orange Coding Academy, Irbid
-
-*Turn interview anxiety into confidence.*
 
 </div>
