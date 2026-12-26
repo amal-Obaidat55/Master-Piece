@@ -12,6 +12,9 @@ public partial class AdminController
         var general = store.Settings("general");
         var platform = store.Settings("platform");
         ViewData["GeneralSupportEmail"] = general.Get("supportEmail");
+        ViewData["GeneralSettings"] = general;
+        ViewData["GeneralOptions"] = store.Options();
+        ViewData["CvPolicy"] = new CvAnalysisPolicy(general, store.Settings("cv"));
         ViewData["PracticeDefaults"] = new PracticeDefaults(general, platform, store.Settings("schedule"));
         ViewData["BankCategories"] = store.Options().Where(PracticeDefaults.IsBankCategory).ToArray();
         ViewData["EmailRecipients"] = accounts.List().Where(account => account.Active).ToArray();
@@ -53,6 +56,8 @@ public partial class AdminController
         if (adminAccount is null) return NotFound();
         if (!email.Settings().Configured) return EmailRedirect("Save valid SMTP settings before sending a test.");
         var sent = await email.SendTest(adminAccount.Email, HttpContext.RequestAborted);
+        audit.TryAppend(UserId,"admin","email.test","email_delivery","site","Test email requested.",
+            outcome:sent==EmailSendResult.Sent?"success":"failed");
         return EmailRedirect(sent switch
         {
             EmailSendResult.Sent => "Test email accepted by the SMTP server. Check your inbox.",
@@ -85,6 +90,8 @@ public partial class AdminController
         var results = await email.SendMany(targets.Select(account => account.Email).ToArray(), subject, body, HttpContext.RequestAborted,
             (index, result) => store.RecordEmailDelivery(deliveries[index], result));
         var accepted = results.Count(result => result.Result == EmailSendResult.Sent);
+        audit.TryAppend(UserId,"admin","email.send","email",sendToAll?"all":"selected",$"Accepted {accepted} of {targets.Length} emails.",
+            outcome:accepted==targets.Length?"success":"failed");
         if (accepted == targets.Length)
             return EmailHistoryRedirect($"The SMTP server accepted {accepted} of {targets.Length} emails.");
 
@@ -110,6 +117,8 @@ public partial class AdminController
             return EmailHistoryRedirect("This entry is no longer eligible for retry. Check the recipient and delivery status.");
         var results = await email.SendMany([message.Recipient], message.Subject, message.Body, HttpContext.RequestAborted,
             (_, result) => store.RecordEmailDelivery(delivery, result));
+        audit.TryAppend(UserId,"admin","email.retry","email",delivery.ToString(),"Email delivery retried.",
+            outcome:results[0].Result==EmailSendResult.Sent?"success":"failed");
         return EmailHistoryRedirect(results[0].Result == EmailSendResult.Sent ? "The SMTP server accepted the retry."
             : "The retry did not have a confirmed delivery. See the latest status below.");
     }

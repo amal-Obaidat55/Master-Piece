@@ -30,6 +30,8 @@ public static class LearningResources
             @"css.*(?:syntax|terminology)|(?:syntax|terminology).*css|مصطلحات.*css|صياغة.*css", ["selector", "property", "declaration"]),
         new("html-forms", "HTML forms · W3Schools", "https://www.w3schools.com/html/html_forms.asp",
             @"html.*forms?|forms?.*html|نماذج.*html", ["form", "input"]),
+        new("form-validation", "Form validation · W3Schools", "https://www.w3schools.com/js/js_validation.asp",
+            @"(?:html|forms?).*validat|validat.*(?:html|forms?)|(?:التحقق|تحقق).*(?:html|النموذج|النماذج|المتصفح)", ["validation", "form"]),
         new("java", "Java introduction · W3Schools", "https://www.w3schools.com/java/java_intro.asp",
             @"\bjava\b(?!\s*script)|جافا(?!\s*سكريبت)", ["Java", "programming"]),
         new("sql-types", "SQL data types · W3Schools", "https://www.w3schools.com/sql/sql_datatypes.asp",

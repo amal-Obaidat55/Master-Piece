@@ -30,16 +30,35 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         if (!AnimatedLogin) return result;
         return result switch
         {
-            RedirectToActionResult { ActionName: nameof(Login) } when TempData["AuthError"] is string error => Json(new { error }),
+            RedirectToActionResult { ActionName: nameof(Login) } when TempData["AuthError"] is string error => Json(new { error, waiting = WaitingScene() }),
+            // Nobody signed in, so the page opens without the walk through the door.
+            RedirectToActionResult { ActionName: nameof(Login) } when TempData.Peek("AuthNotice") is string =>
+                Json(new { redirect = Url.Action(nameof(Login), new { mode = "login" }), plain = true, waiting = WaitingScene() }),
             ViewResult { ViewName: CodePage } page => Json(new { redirect = CodePageUrl(page) }),
-            RedirectToActionResult next => Json(new { redirect = Url.Action(next.ActionName, next.ControllerName, next.RouteValues), role = signedInRole }),
-            LocalRedirectResult next => Json(new { redirect = Url.Content(next.Url), role = signedInRole }),
+            RedirectToActionResult next => Json(new { redirect = Url.Action(next.ActionName, next.ControllerName, next.RouteValues), role = signedInRole, welcome = firstWelcome }),
+            LocalRedirectResult next => Json(new { redirect = Url.Content(next.Url), role = signedInRole, welcome = firstWelcome }),
             _ => Json(new { reload = true })
         };
     }
 
     /// <summary>Lets the login page show the place that belongs to the account, whatever was chosen there.</summary>
     private string? signedInRole;
+
+    /// <summary>The first login after an admin's approval: the guard at the door greets once.</summary>
+    private bool firstWelcome;
+
+    /// <summary>Set when a company or expert still waits for an admin: the login page stops at the closed door and says so.</summary>
+    private string? waitingRole;
+
+    private object? WaitingScene() => waitingRole is null ? null : new
+    {
+        role = waitingRole,
+        title = Text("Waiting for admin approval", "بانتظار موافقة الإدارة"),
+        message = waitingRole == "employer"
+            ? Text("We are waiting for the admin to approve your company account so you can continue.", "ننتظر موافقة الإدارة على حساب شركتك حتى تتمكن من المتابعة.")
+            : Text("We are waiting for the admin to approve your expert account so you can continue.", "ننتظر موافقة الإدارة على حسابك كخبير حتى تتمكن من المتابعة."),
+        close = Text("Back to login", "العودة لتسجيل الدخول")
+    };
 
     private bool AnimatedLogin => Request.Headers["X-Speakup-Login"] == "1";
 
@@ -53,6 +72,13 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
             var account = accounts.Find(email!);
             if (account is null || !account.Active || !accounts.MatchesPassword(account, password))
                 return Error("login", "The email or password is incorrect.",returnUrl);
+            // Checked after the password, so only the account holder learns the review state. No code is sent yet.
+            if (account.AwaitingApproval)
+            {
+                waitingRole = account.Role;
+                return Error("login", Text("Your account is waiting for admin approval. You can log in once it is approved.",
+                    "حسابك بانتظار موافقة الإدارة. يمكنك تسجيل الدخول بعد الموافقة عليه."), returnUrl);
+            }
             // The confirmation step is a page of its own: let the form post normally to reach it.
             if (account.NeedsEmailConfirmation) return AnimatedLogin ? new EmptyResult() : await SendConfirmation(account, returnUrl);
             return await SignIn(account, remember == "on",returnUrl);
@@ -93,6 +119,12 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
             var preparationGoal = role == "job_seeker" && goal is >= 1 and <= 3 ? goal : null;
             var account = accounts.Register(email!, name, password, preparationGoal, role, requireEmailConfirmation: true, details: details);
             if (account is null) return SignupError("An account already exists for this email.");
+            if (account.AwaitingApproval)
+            {
+                waitingRole = role;
+                return Notice(Text("Your account was created and is waiting for admin approval. We will email you when it is approved.",
+                    "تم إنشاء حسابك وهو بانتظار موافقة الإدارة. سنرسل لك بريداً عند الموافقة."));
+            }
             if (account.NeedsEmailConfirmation) return await SendConfirmation(account, SignupReturnUrl(role, returnUrl));
             return await SignIn(account,remember:false,SignupReturnUrl(role,returnUrl));
         }
@@ -329,6 +361,14 @@ public class AccountController(Accounts accounts, AdminStore admin, SiteEmail em
         }
         if(account.Role is "employer" or "expert")
         {
+            try
+            {
+                firstWelcome = AnimatedLogin && accounts.TryWelcomeApproved(account.Id);
+            }
+            catch(SqlException error)
+            {
+                logger.LogWarning("Unable to record the approval welcome (SQL {Error}).",error.Number);
+            }
             try
             {
                 if(accounts.TryPresentWorkspacePlans(account.Id,account.Role))

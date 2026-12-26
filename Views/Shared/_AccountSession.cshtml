@@ -56,6 +56,14 @@
     @await Html.PartialAsync("~/Views/JobSeeker/_InterviewCoachLauncher.cshtml")
   }
 }
+@{ var paperScene = TempData[PaperScene.Key] as string; }
+@if (paperScene is not null || ViewData["PaperScenes"] is true)
+{
+  <link rel="stylesheet" href="~/css/paper-scenes.css" asp-append-version="true" />
+  @if (paperScene is not null) { <script type="application/json" data-paper-scene>@Html.Raw(paperScene)</script> }
+  <script src="~/js/invoice-sound.js" asp-append-version="true" defer></script>
+  <script src="~/js/paper-scenes.js" asp-append-version="true" defer></script>
+}
 @if (TempData["PageMessage"] is string message)
 {
   <span data-page-message="@message" hidden></span>

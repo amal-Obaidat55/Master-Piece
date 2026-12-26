@@ -1,0 +1,188 @@
+/* Plan selection and checkout pages. The payment card (.demo-card-stage), its terminal scene and the receipt keep their own styles. */
+
+/* Background */
+.plans-page.plans-page[data-background="b"]{background:#f4f0f9}
+.plans-page .background-ring,.plans-page .background-star,.plans-page .background-glow{display:none}
+.plans-page .background-canvas{background:radial-gradient(circle at 12% 78%,#f3d9f4 0,transparent 32%),radial-gradient(circle at 90% 62%,#fdf0c9 0,transparent 28%)}
+.plans-page .background-canvas::before{content:"";position:absolute;inset:0 0 auto;height:570px;background:radial-gradient(ellipse at 50% 0,#6d34a0 0,transparent 58%),radial-gradient(circle at 88% 85%,#8a3f9c80 0,transparent 36%),linear-gradient(180deg,#2b0e43,#3b165a);clip-path:ellipse(115% 100% at 50% 0)}
+.plans-page .background-canvas::after{content:"";position:absolute;inset:0 0 auto;height:570px;background:radial-gradient(#ffffff26 1px,transparent 1.4px) 0 0/22px 22px;mask-image:linear-gradient(#000,transparent 85%)}
+
+/* Text that sits on the dark top area */
+.plans-page .plans-logo,.plans-page .plans-heading h1{color:#fff}
+.plans-page .plans-nav .plans-back{color:#ecdff5}
+.plans-page:not(.plans-page--checkout) .plans-eyebrow{color:var(--cream)}
+.plans-page:not(.plans-page--checkout) .plans-heading p{color:#dccbe8}
+.plans-page:not(.plans-page--checkout) .plans-shell>.plans-notice{justify-content:center;flex-wrap:wrap;color:#dccbe8;text-align:center}
+.plans-page:not(.plans-page--checkout) .plans-shell>.plans-notice strong{color:#fff}
+.plans-page:not(.plans-page--checkout) .plans-live-dot{background:#5fe0ae}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner{background:#ffffff14;border:1px solid #ffffff2e;color:#fff}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner svg,.plans-page:not(.plans-page--checkout) .plans-trial-banner small{color:var(--cream)}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner span{color:#dccbe8}
+.plans-page .plans-trial-banner small{margin-left:0;margin-inline-start:auto}
+
+.plans-page .plans-nav .platform-language{color:#fff;background:#ffffff14;border-color:#ffffff66}
+.plans-page .plans-nav .platform-language:hover{background:#ffffff29}
+
+/* Plan cards */
+.plans-page .plans-grid{gap:20px;margin-top:24px}
+.plans-page .plan-card{padding:26px 24px 22px;border:1px solid #e4d9ee;border-radius:24px;background:#fff;box-shadow:0 18px 40px -14px #2b0e4338}
+.plans-page .plan-card--pro{border:2px solid var(--pink);background:linear-gradient(165deg,#54267a,#2b0e43 58%);box-shadow:0 26px 54px -14px #2b0e4399}
+.plans-page .plan-rings{display:none}
+.plans-page .plan-top{flex-direction:column;align-items:flex-start;gap:14px}
+.plans-page .plan-top h2{margin:12px 0 0;font-size:24px}
+.plans-page .plan-tag{padding:6px 11px;background:#efe7f8;color:#57208c;font-size:11px}
+.plans-page .plan-card--single .plan-tag{background:#fff3c2;color:#5c4300}
+.plans-page .plan-card--pro .plan-tag{background:var(--cream);color:var(--deep)}
+.plans-page .plan-price{display:flex;align-items:baseline;gap:8px;text-align:start}
+.plans-page .plan-price strong{font-size:42px;letter-spacing:-.03em}
+.plans-page .plan-price span{font-size:14px}
+.plans-page .plan-description{min-height:0;margin:10px 0 18px;font-size:14px;line-height:1.5}
+.plans-page .plan-features,.plans-page .plan-card--pro .plan-features,.plans-page .plan-card--single .plan-features{padding:6px 0 0;border-top:1px solid #ece4f3;border-radius:0;background:none}
+.plans-page .plan-card--pro .plan-features{border-top-color:#ffffff2b}
+.plans-page .plan-feature{min-height:54px;padding:7px 0;gap:12px;border-bottom:0}
+.plans-page .plan-icon{width:36px;height:36px;border-radius:11px;background:#f4edfb}
+.plans-page .plan-card--pro .plan-icon{background:#ffffff1a}
+.plans-page .plan-feature-text strong{font-size:14.5px}
+.plans-page .plan-feature-text small{font-size:12px;color:#75678a}
+.plans-page .plan-card--pro .plan-feature-text small{color:#d9c7e8}
+.plans-page .plan-count{width:auto;min-width:36px;height:28px;padding:0 8px;background:#f4edfb;color:#57208c;font-size:13px}
+.plans-page .plan-card--pro .plan-count{background:var(--cream);color:var(--deep)}
+.plans-page .plan-included{margin:14px 0 18px;font-size:12.5px}
+.plans-page .plan-actions .plan-button{min-height:46px;font-size:15px!important}
+.plans-page .plan-actions small,.plans-page .plan-checkout-link{font-size:12px!important;line-height:1.35}
+.plans-page .plan-actions small{color:#75678a}
+.plans-page .plan-card--pro .plan-actions small{color:#d9c7e8}
+.plans-page .plan-actions{grid-template-rows:none;grid-auto-rows:auto}
+.plans-page .plan-card--pro .plan-status{background:#ffffff14;border:1px solid #ffffff24}
+.plans-page .plans-footnote,.plans-page .plans-history{border-color:#e4d9ee}
+.plans-page .plans-footnote small{margin-left:0;margin-inline-start:auto}
+/* Pro stands out from Free */
+.plans-page .plan-card--pro .plan-price strong{color:var(--cream)}
+.plans-page .plan-card:not(.plan-card--pro):not(.plan-card--single) .plan-price strong{color:#57208c}
+@media(min-width:901px){.plans-page .plans-grid{align-items:stretch;padding-top:14px}.plans-page .plan-card--pro{margin-top:-14px;padding-top:38px}}
+@media(prefers-reduced-motion:no-preference){.plans-page .plan-card{transition:transform .2s ease,box-shadow .2s ease}.plans-page .plan-card:hover{transform:translateY(-4px)}}
+@media(max-width:900px){.plans-page .background-canvas::before,.plans-page .background-canvas::after{height:640px}}
+@media(max-width:410px){.plans-page .plan-card{padding:22px 18px 18px}}
+
+/* Heading, notices, trial banner, footnote and history */
+.plans-page:not(.plans-page--checkout) .plans-heading{margin-bottom:18px}
+.plans-page:not(.plans-page--checkout) .plans-eyebrow{display:inline-block;padding:6px 14px;border:1px solid #ffffff33;border-radius:30px;background:#ffffff14}
+.plans-page:not(.plans-page--checkout) .plans-heading h1{margin:14px 0 8px;font-size:clamp(30px,4vw,46px)}
+.plans-page:not(.plans-page--checkout) .plans-heading p{font-size:16px}
+.plans-page:not(.plans-page--checkout) .plans-heading+.plans-notice,.plans-page:not(.plans-page--checkout) .plans-message+.plans-notice{width:fit-content;margin-bottom:16px;padding:8px 18px;border-radius:30px;background:#ffffff1a;font-size:13px}
+.plans-page:not(.plans-page--checkout) .plans-message{max-width:1080px;margin:0 auto 14px;border:0;border-radius:14px;padding:14px 18px;font-weight:600}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner{padding:14px 20px;border:0;border-radius:18px;background:linear-gradient(100deg,#fff3c2,#f9dcef);color:var(--deep)}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner svg{box-sizing:content-box;width:18px;height:18px;padding:9px;border-radius:50%;background:var(--deep);color:var(--cream)}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner strong{font-size:16px}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner span{color:#5d4569}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner small{padding:6px 12px;border-radius:30px;background:#ffffffb3;color:#57208c;font-size:11px}
+.plans-page:not(.plans-page--checkout) .plans-footnote{border-radius:16px;font-size:13px}
+.plans-page:not(.plans-page--checkout) .plans-footnote small{font-size:12px;color:#75678a}
+.plans-page:not(.plans-page--checkout) .plans-history{max-width:1080px;margin:22px auto 0;border-radius:24px;padding:24px;box-shadow:0 18px 40px -20px #2b0e4338}
+.plans-page:not(.plans-page--checkout) .plans-history h2{margin:0 0 12px;font-size:21px}
+.plans-page:not(.plans-page--checkout) .plans-history a{padding:13px 14px;border-bottom:0;border-radius:14px}
+.plans-page:not(.plans-page--checkout) .plans-history a:nth-of-type(odd){background:#f8f4fc}
+.plans-page:not(.plans-page--checkout) .plans-history a:hover{background:#efe5f8}
+.plans-page:not(.plans-page--checkout) .plans-history a:focus-visible{outline:3px solid #a676e0;outline-offset:1px}
+.plans-page:not(.plans-page--checkout) .plan-history-status{justify-self:end;padding:5px 12px;border-radius:30px;background:#fff3c2;color:#5c4300;font-size:12px;font-weight:700}
+.plans-page:not(.plans-page--checkout) .plan-history-status[data-status$="_confirmed"]{background:#d9f4e8;color:#076244}
+.plans-page:not(.plans-page--checkout) .plan-history-status[data-status="refunded"]{background:#e6e4ff;color:#3b2f94}
+.plans-page:not(.plans-page--checkout) .plan-history-status[data-status="rejected"]{background:#fbe1e1;color:#8f2020}
+@media(max-width:780px){.plans-page .plans-nav{gap:10px}.plans-page .plans-logo{gap:8px;font-size:21px}.plans-page .plans-logo img{width:36px;height:36px}.plans-page:not(.plans-page--checkout) .plans-history{padding:18px 14px}.plans-page:not(.plans-page--checkout) .plans-history a{grid-template-columns:1fr auto}.plans-page:not(.plans-page--checkout) .plan-history-status{grid-column:auto;justify-self:start}}
+
+/* Checkout: summary on the dark area, form in one white panel */
+.plans-page--checkout .plans-shell{padding-top:0}
+.plans-page--checkout .plans-message{width:min(100%,980px);margin-bottom:14px;padding:14px 18px;border:0;border-radius:16px;font-weight:600}
+.plans-page--checkout .plans-checkout--polished{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(100%,980px);padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.plans-page--checkout .plans-checkout--polished>*{grid-column:1/-1;margin-block:0}
+.plans-page--checkout .plans-checkout--polished .checkout-stepper{justify-self:center;margin:0 0 8px;padding:9px 18px;border:1px solid #ffffff26;border-radius:40px;background:#ffffff14}
+.plans-page--checkout .plans-checkout--polished .checkout-step{color:#cdb9dc;font-size:12.5px}
+.plans-page--checkout .plans-checkout--polished .checkout-step b{background:#ffffff1f;border-color:#ffffff33;color:#ecdff5}
+.plans-page--checkout .plans-checkout--polished .checkout-step.is-complete{color:#a5ecd0}
+.plans-page--checkout .plans-checkout--polished .checkout-step.is-complete b{background:#a5ecd0;border-color:#a5ecd0;color:#0b4a35}
+.plans-page--checkout .plans-checkout--polished .checkout-step.is-current{color:#fff}
+.plans-page--checkout .plans-checkout--polished .checkout-step.is-current b{background:var(--cream);border-color:var(--cream);color:var(--deep);box-shadow:0 0 0 4px #fff3c22e}
+.plans-page--checkout .plans-checkout--polished .checkout-stepper>i{width:clamp(14px,4vw,48px);background:#ffffff38}
+.plans-page--checkout .plans-checkout--polished .checkout-header{grid-template-columns:minmax(0,1fr) auto;gap:24px;padding:0 4px 10px}
+.plans-page--checkout .plans-checkout--polished .checkout-header .plans-eyebrow{color:var(--cream);font-size:12px}
+.plans-page--checkout .plans-checkout--polished .checkout-header h2{color:#fff;font-size:clamp(28px,4vw,40px)}
+.plans-page--checkout .plans-checkout--polished .checkout-header p:not(.plans-eyebrow){color:#dccbe8;font-size:15px;max-width:52ch}
+.plans-page--checkout .plans-checkout--polished .checkout-summary--highlight{gap:14px;padding:16px 18px;border-color:#ffffff2e;border-radius:20px;background:#ffffff17}
+.plans-page--checkout .plans-checkout--polished .checkout-summary-icon{width:46px;height:46px;border:0;border-radius:14px;background:var(--cream);color:var(--deep)}
+.plans-page--checkout .plans-checkout--polished .checkout-summary--highlight small{color:#dccbe8;font-size:11px}
+.plans-page--checkout .plans-checkout--polished .checkout-summary--highlight strong{color:#fff;font-size:30px}
+.plans-page--checkout .plans-checkout--polished .checkout-summary--highlight div span{color:#dccbe8;font-size:12.5px}
+.plans-page--checkout .plans-checkout--polished .checkout-summary-tag{margin-inline-start:12px;max-width:none;white-space:nowrap;border:0;border-radius:30px;padding:6px 10px;font-size:10.5px!important}
+.plans-page--checkout .plans-checkout--polished .checkout-timeline{padding:14px 18px;border-color:#ffffff26;border-radius:18px;background:#ffffff14;color:#fff}
+.plans-page--checkout .plans-checkout--polished .checkout-timeline small{color:#dccbe8;font-size:12.5px}
+.plans-page--checkout .plans-checkout--polished .checkout-timeline strong{font-size:14.5px}
+.plans-page--checkout .plans-checkout--polished .checkout-timeline-line{border-color:#ffffff59}
+.plans-page--checkout .plans-checkout--polished .refund-notice,.plans-page--checkout .plans-checkout--polished .trial-demo-note{align-content:center;padding:14px 18px;border:0;border-radius:18px;font-size:13px}
+.plans-page--checkout .plans-checkout--polished .refund-notice{background:#dcf6ea}
+.plans-page--checkout .plans-checkout--polished .refund-notice strong{color:#076244;font-size:14.5px}
+.plans-page--checkout .plans-checkout--polished .checkout-test-note strong{font-size:14.5px}
+.plans-page--checkout .plans-checkout--polished .checkout-test-note span{font-size:13px}
+.plans-page--checkout .plans-checkout--polished .refund-notice:has(+.trial-demo-note),.plans-page--checkout .plans-checkout--polished .refund-notice+.trial-demo-note{grid-column:auto}
+.plans-page--checkout .plans-checkout--polished>p:not(.trial-demo-note),.plans-page--checkout .plans-checkout--polished>div.plans-notice,.plans-page--checkout .plans-checkout--polished>form:not(.trial-card-form){width:100%;max-width:none;padding:18px 20px;border-radius:18px;background:#fff;color:var(--deep);box-shadow:0 18px 40px -14px #2b0e4338}
+.plans-page--checkout .plans-checkout--polished .trial-card-form{margin:4px 0 0;padding:24px;column-gap:28px;row-gap:13px;border-radius:28px;background:#fff;box-shadow:0 28px 60px -20px #2b0e4359}
+.plans-page--checkout .plans-checkout--polished .demo-card-preview-panel{padding:18px;border:0;border-radius:20px;background:linear-gradient(160deg,#efe3f8,#fbf4e3)}
+.plans-page--checkout .plans-checkout--polished .demo-preview-heading>span:first-child{font-size:11.5px}
+.plans-page--checkout .plans-checkout--polished .demo-preview-tag{font-size:10.5px;padding:6px 10px}
+.plans-page--checkout .plans-checkout--polished .demo-preview-caption{padding:12px 14px;border:0;border-radius:15px;background:#ffffffc9}
+.plans-page--checkout .plans-checkout--polished .demo-preview-caption strong{font-size:13.5px}
+.plans-page--checkout .plans-checkout--polished .demo-preview-caption small,.plans-page--checkout .plans-checkout--polished .demo-preview-privacy{font-size:12.5px;color:#5d4569}
+.plans-page--checkout .plans-checkout--polished .demo-card-inputs{gap:14px}
+.plans-page--checkout .plans-checkout--polished .demo-card-heading strong{font-size:22px}
+.plans-page--checkout .plans-checkout--polished .demo-card-heading small{font-size:13px}
+.plans-page--checkout .plans-checkout--polished .demo-card-heading>span{border-radius:30px;padding:7px 12px;font-size:11px}
+.plans-page--checkout .plans-checkout--polished .trial-card-form label{gap:6px;font-size:13.5px}
+.plans-page--checkout .plans-checkout--polished .trial-card-form input:not([type=hidden]){height:50px;border:1.5px solid #ddd0e8;border-radius:14px;background:#fff;font-size:15px}
+.plans-page--checkout .plans-checkout--polished .trial-card-form input:not([type=hidden]):hover{border-color:#b893d6}
+.plans-page--checkout .plans-checkout--polished .trial-card-form input:not([type=hidden]):focus-visible{border-color:#7526dc;outline:3px solid #7526dc2e;outline-offset:0}
+.plans-page--checkout .plans-checkout--polished .demo-field-icon svg{top:16px}
+.plans-page--checkout .plans-checkout--polished .demo-cvv-label small{font-size:12px;color:#75678a}
+.plans-page--checkout .plans-checkout--polished .demo-card-help{padding:12px 14px;border:0;border-radius:14px;background:#f4edfb;font-size:13px}
+.plans-page--checkout .plans-checkout--polished .demo-card-help p{font-size:12.5px}
+.plans-page--checkout .plans-checkout--polished .trial-card-form>.plan-button{min-height:54px;font-size:16px}
+.plans-page--checkout .plans-checkout--polished .demo-secure-note{font-size:12.5px}
+.plans-page--checkout .plans-checkout--polished>.plans-back{justify-self:center;grid-column:1/-1;margin-top:4px;padding:10px 22px;border:1px solid #e0d2ec;border-radius:30px;background:#fff;color:#57208c;font-size:13.5px}
+/* CVV stays hidden without a password field, which made browsers autofill saved logins here. */
+.demo-cvv-input{-webkit-text-security:disc}
+@media(max-width:720px){
+.plans-page--checkout .plans-checkout--polished{gap:12px}.plans-page--checkout .plans-checkout--polished .checkout-stepper{padding:8px 12px}.plans-page--checkout .plans-checkout--polished .checkout-step{font-size:11px}
+.plans-page--checkout .plans-checkout--polished .checkout-header{grid-template-columns:minmax(0,1fr);gap:14px}.plans-page--checkout .plans-checkout--polished .checkout-summary-tag{margin-inline-start:auto}
+.plans-page--checkout .plans-checkout--polished .refund-notice:has(+.trial-demo-note),.plans-page--checkout .plans-checkout--polished .refund-notice+.trial-demo-note{grid-column:1/-1}
+.plans-page--checkout .plans-checkout--polished .trial-card-form{padding:14px;border-radius:22px;row-gap:14px}.plans-page--checkout .plans-checkout--polished .demo-card-preview-panel{padding:14px 13.5px}
+}
+
+/* Calmer plans page: same colours and layout, fewer competing effects. */
+.plans-page:not(.plans-page--checkout) .background-canvas{background:none}
+.plans-page:not(.plans-page--checkout) .background-canvas::before{height:520px;background:linear-gradient(180deg,#2b0e43,#43206a);clip-path:ellipse(130% 100% at 50% 0)}
+.plans-page:not(.plans-page--checkout) .background-canvas::after{display:none}
+.plans-page:not(.plans-page--checkout) .plans-heading{margin-bottom:24px}
+.plans-page:not(.plans-page--checkout) .plans-eyebrow{padding:0;border:0;background:none;color:#cbb3df;font-size:12px;letter-spacing:.14em}
+.plans-page:not(.plans-page--checkout) .plans-heading h1{font-size:clamp(28px,3.4vw,40px);margin:12px 0 8px}
+.plans-page:not(.plans-page--checkout) .plans-heading p{font-size:15px}
+.plans-page:not(.plans-page--checkout) .plans-shell>.plans-message{width:fit-content;max-width:min(100%,1080px);margin-bottom:14px;padding:9px 18px;border:1px solid #ffffff2e;border-radius:30px;background:#ffffff14;color:#fff;font-size:13.5px;font-weight:500}
+.plans-page:not(.plans-page--checkout) .plans-heading+.plans-notice,.plans-page:not(.plans-page--checkout) .plans-message+.plans-notice{margin-bottom:12px;padding:0;background:none;font-size:13px}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner{padding:10px 16px;border:1px solid #ffffff24;border-radius:14px;background:#ffffff0f;color:#fff}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner svg{width:14px;height:14px;padding:0;background:none;color:var(--cream)}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner strong{font-size:14px;font-weight:600}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner span{color:#cbb3df;font-size:13px}
+.plans-page:not(.plans-page--checkout) .plans-trial-banner small{padding:0;background:none;color:#cbb3df}
+.plans-page:not(.plans-page--checkout) .plans-live-dot{display:none}
+.plans-page .plan-card{box-shadow:0 10px 30px -18px #2b0e4333}
+.plans-page .plan-card--pro{border:1px solid #9a6cc2;background:#3b165a;box-shadow:0 14px 34px -18px #2b0e4366}
+.plans-page .plan-tag,.plans-page .plan-card--single .plan-tag{background:#f3eef8;color:#57208c}
+.plans-page .plan-card--pro .plan-tag{background:#ffffff1f;color:var(--cream)}
+.plans-page .plan-price strong{font-size:36px}
+.plans-page .plan-actions .plan-button{box-shadow:none}
+.plans-page .plan-actions .plan-button:not(:disabled):hover{box-shadow:0 6px 16px -8px #2b0e4366}
+@media(prefers-reduced-motion:no-preference){.plans-page .plan-card:hover{transform:none}}
+
+/* Payment history button in the top bar. */
+.plans-page .plans-history-button{display:inline-flex;align-items:center;gap:8px;margin-inline-start:auto;margin-inline-end:14px;padding:10px 20px;border-radius:30px;background:var(--cream);color:var(--deep);font-weight:800;font-size:14px;box-shadow:0 8px 20px -10px #0008}
+.plans-page .plans-history-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.plans-page .plans-history-button:hover{background:#fff}
+.plans-page .plans-history-button:focus-visible{outline:3px solid #a676e0;outline-offset:3px}
+@media(max-width:600px){.plans-page .plans-history-button{padding:10px}.plans-page .plans-history-button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

@@ -105,10 +105,10 @@
     </div>
     <div class="platform-tabs__links">
       <a class="btn btnOutline" href="@Url.Action("SiteContent", "Admin")">Page controls</a>
-      <a class="btn btnOutline" href="@Url.Action("Dashboard", "Admin")#settings">General settings</a>
     </div>
   </header>
   <nav class="platform-tabs__nav" aria-label="Settings sections">
+      <a href="#general" data-settings-tab="general" id="settings-tab-general"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-settings"/></svg><span>General</span></a>
       <a href="#platform-access" data-settings-tab="platform-access" id="settings-tab-platform-access"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-lock"/></svg><span>Workspace access</span></a>
       <a href="#platform-interviews" data-settings-tab="platform-interviews" id="settings-tab-platform-interviews"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#admin-i-sliders"/></svg><span>Interview &amp; appearance</span></a>
     @if (ViewData["EmailSettings"] is EmailDeliverySettings)
@@ -119,6 +119,7 @@
     }
   </nav>
   <p class="platform-tabs__description" data-settings-description>Choose which features each workspace can access.</p>
+  @await Html.PartialAsync("_GeneralSettings", (AdminSettings)ViewData["GeneralSettings"]!)
   @await Html.PartialAsync("_PlatformSettings", Model)
   @if (ViewData["EmailSettings"] is EmailDeliverySettings emailSettings)
   {

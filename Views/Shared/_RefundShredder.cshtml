@@ -1,0 +1,6 @@
+@model RefundedInvoice
+@* Opens by itself: the refunded invoice goes through the shredder. Rendered once, after payment-terminal.js. *@
+<link rel="stylesheet" href="/css/payment-history.css" asp-append-version="true" />
+<a hidden href="@Url.Action("PaymentHistory",Model.Controller)" data-invoice-live data-state="refunded" data-item="@Model.Item.Name" data-amount="@(Model.Item.Amount.ToString("0.00")) @Model.Item.Currency" data-reference="@Model.Item.Reference" data-date="@Model.Item.CreatedAt.ToString("dd MMM yyyy")"></a>
+<script src="/js/invoice-sound.js" asp-append-version="true"></script>
+<script src="/js/payment-history.js" asp-append-version="true"></script>

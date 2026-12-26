@@ -17,6 +17,28 @@ public record HiringCandidate(int Id, int JobId, string JobTitle, string Name, s
     public string Initials => EmployerText.Initials(Name);
     public bool CanInvite => Status is "applied" or "screening" or "interview";
     public string MatchText => Match is decimal score ? $"{score:0.#}%" : "—";
+    public string SkillNote => !HasRequiredSkills ? "No job skills identified"
+        : Skills.Length == 0 ? "No applicant skills identified"
+        : MatchedSkills.Length == 0 ? "No overlap found" : string.Join(", ", MatchedSkills);
+}
+
+public record ApplicationSkills(string[] Skills, string[] Required, string[] Matched)
+{
+    public decimal? Score => Required.Length == 0 || Skills.Length == 0 ? null : 100m * Matched.Length / Required.Length;
+
+    public static ApplicationSkills Compare(string[] profile, string? resume, string[] required,
+        string? requirements, IReadOnlyList<string> catalog)
+    {
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        if (required.Length == 0 && !string.IsNullOrWhiteSpace(requirements))
+            required = catalog.Where(s => EmployerText.MentionsSkill(requirements, s))
+                .Concat(Ai.CvEvidence.NamedTechnologies(requirements)).ToArray();
+        var targets = required.DistinctBy(Ai.CvEvidence.CanonicalSkill, comparer).ToArray();
+        var skills = profile.Concat(Ai.CvEvidence.ApplicationSkills(resume, catalog.Concat(targets)))
+            .DistinctBy(Ai.CvEvidence.CanonicalSkill, comparer).ToArray();
+        var names = skills.Select(Ai.CvEvidence.CanonicalSkill).ToHashSet(comparer);
+        return new(skills, targets, targets.Where(s => names.Contains(Ai.CvEvidence.CanonicalSkill(s))).ToArray());
+    }
 }
 
 public record HiringInterview(int Id, int ApplicationId, string Candidate, string Job, string Company,

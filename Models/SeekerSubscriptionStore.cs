@@ -38,9 +38,9 @@ public sealed class SeekerSubscriptionStore(Database database,AdminAuditStore au
         using var q=Cmd(c,tx,"SELECT UserId FROM dbo.Users WITH (UPDLOCK,HOLDLOCK) WHERE UserId=@u",("@u",user));
         return q.ExecuteScalar() is int;
     }
-    public IReadOnlyList<SeekerPayment> Payments(int user)
+    public IReadOnlyList<SeekerPayment> Payments(int user,bool all=false)
     {
-        using var c=database.Open();using var q=Database.Command(c,$"SELECT TOP(20) {Columns} FROM dbo.SeekerSubscriptionPayments WHERE UserId=@u ORDER BY CreatedAt DESC",("@u",user));
+        using var c=database.Open();using var q=Database.Command(c,$"SELECT {(all?"":"TOP(20)")} {Columns} FROM dbo.SeekerSubscriptionPayments WHERE UserId=@u ORDER BY CreatedAt DESC",("@u",user));
         using var r=q.ExecuteReader();var result=new List<SeekerPayment>();while(r.Read()) result.Add(Read(r));return result;
     }
     public SeekerPayment? Payment(int user,Guid id)
@@ -105,6 +105,12 @@ public sealed class SeekerSubscriptionStore(Database database,AdminAuditStore au
             mode+": "+from+" to "+to,"payment:"+id+":"+from+":"+to);
         return changed;
     }
+    // With JoPACC off, an untouched gateway checkout can still be paid by the local simulation.
+    public bool UseLocalDemo(int user,Guid id)
+    {
+        using var c=database.Open();using var q=Database.Command(c,"UPDATE dbo.SeekerSubscriptionPayments SET Mode='demo',UpdatedAt=SYSUTCDATETIME() WHERE UserId=@u AND PaymentId=@id AND Mode='sandbox' AND Status='created' AND MessageId IS NULL",("@u",user),("@id",id));
+        return q.ExecuteNonQuery()==1;
+    }
     public bool CompleteTestPayment(int user,Guid id,string mode,string? confirmation,string? testCard=null,string? testExpiry=null,string? testVerification=null)
     {
         if(mode=="demo" && !SeekerSubscriptionPolicy.ValidDemoCard(testCard,testExpiry,testVerification))return false;
@@ -149,6 +155,42 @@ public sealed class SeekerSubscriptionStore(Database database,AdminAuditStore au
         audit.TryAppend(user,"job_seeker","payment.confirmed","subscription_payment",id.ToString(),
             mode+" Pro test payment confirmed.","payment:"+id+":confirmed");
         return true;
+    }
+    private const string ActivePaymentSql="""
+        SELECT TOP(1) p.PaymentId,p.Amount,p.Currency,p.UpdatedAt FROM dbo.SeekerSubscriptionPayments p
+        JOIN dbo.SeekerSubscriptions s ON s.UserId=p.UserId AND s.TestPaidThrough>SYSUTCDATETIME()
+        WHERE p.UserId=@u AND p.Product='monthly' AND p.Status IN ('demo_confirmed','sandbox_confirmed') ORDER BY p.UpdatedAt DESC
+        """;
+    // A confirmed payment is only updated again by a refund, so UpdatedAt is when the subscription started.
+    private static ActiveSubscriptionPayment? ReadActive(SqlCommand q)
+    {
+        using var r=q.ExecuteReader();
+        return r.Read()?new(r.GetGuid(0),r.GetDecimal(1),r.GetString(2).Trim(),Date(r,3)!.Value):null;
+    }
+    public ActiveSubscriptionPayment? ActivePayment(int user)
+    {
+        using var c=database.Open();using var q=Database.Command(c,ActivePaymentSql,("@u",user));return ReadActive(q);
+    }
+    // refundPromised is what the confirmation dialog told the user; a refund is never silently dropped.
+    public SubscriptionCancelOutcome Cancel(int user,bool refundPromised)
+    {
+        using var c=database.Open();using var tx=c.BeginTransaction();
+        if(!LockUser(c,tx,user)||!ActivePaid(c,tx,user))return SubscriptionCancelOutcome.NotActive;
+        ActiveSubscriptionPayment? payment;
+        using(var q=Cmd(c,tx,ActivePaymentSql,("@u",user)))payment=ReadActive(q);
+        using var clock=Cmd(c,tx,"SELECT SYSUTCDATETIME()");
+        var refund=payment?.Refundable(DateTime.SpecifyKind((DateTime)clock.ExecuteScalar()!,DateTimeKind.Utc))==true;
+        if(refundPromised&&!refund)return SubscriptionCancelOutcome.RefundWindowClosed;
+        if(refund)
+        {
+            using var refunded=Cmd(c,tx,"UPDATE dbo.SeekerSubscriptionPayments SET Status='refunded',UpdatedAt=SYSUTCDATETIME() WHERE UserId=@u AND PaymentId=@id AND Status IN ('demo_confirmed','sandbox_confirmed')",("@u",user),("@id",payment!.Id));
+            if(refunded.ExecuteNonQuery()!=1)return SubscriptionCancelOutcome.NotActive;
+        }
+        using var end=Cmd(c,tx,"UPDATE dbo.SeekerSubscriptions SET TestPaidThrough=SYSUTCDATETIME() WHERE UserId=@u",("@u",user));
+        end.ExecuteNonQuery();tx.Commit();
+        audit.TryAppend(user,"job_seeker","subscription.cancelled","subscription_payment",payment?.Id.ToString()??user.ToString(),
+            refund?"Pro cancelled within 24 hours; test payment refunded.":"Pro cancelled after 24 hours; no refund.",payment is null?null:"payment:"+payment.Id+":cancelled");
+        return refund?SubscriptionCancelOutcome.Refunded:SubscriptionCancelOutcome.CancelledWithoutRefund;
     }
     public int Usage(int user,SeekerAiFeature feature,DateTime utc)
     {

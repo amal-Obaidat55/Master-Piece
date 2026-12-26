@@ -1,0 +1,4 @@
+@model MepsReceipt
+<div data-meps-receipt data-pay-item="@Model.Item" data-pay-amount="@Model.Amount" data-pay-reference="@Model.Reference" data-pay-payer="@Model.Payer" hidden>
+    <template data-pay-card>@await Html.PartialAsync("~/Views/JobSeeker/_DemoCard.cshtml")</template>
+</div>

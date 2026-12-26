@@ -5,6 +5,10 @@ using SpeakUp.Localization;
 
 namespace SpeakUp.Models;
 
+public sealed record CvPaperLine(string Kind, string Text);
+public sealed record CvPaperSection(string? Title, bool Skills, CvPaperLine[] Lines);
+public sealed record CvPaper(string? Name, string? Headline, string[] Contacts, CvPaperSection[] Sections, bool Arabic);
+
 public static partial class CvWordExport
 {
     public const string ContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -54,11 +58,8 @@ public static partial class CvWordExport
             var slots = body.Elements(Word + "p").ToDictionary(Marker, StringComparer.Ordinal);
             var table = body.Element(Word + "tbl")!;
             var settings = body.Element(Word + "sectPr")!;
-            var title = lines.FirstOrDefault();
-            var hasName = title is { Length: <= 90 } && !CvDraft.IsBullet(title) && FindHeading(title).Kind == SectionKind.Other
-                && !IsContact(title) && !title.Any(char.IsDigit) && title.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 8
-                && !title.Contains('|') && !title.EndsWith('.');
-            FillHeader(header, hasName ? title : null, lines.Skip(hasName ? 1 : 0), headerLinks,
+            var name = NameOf(lines);
+            FillHeader(header, name, lines.Skip(name is null ? 0 : 1), headerLinks,
                 out var headline, out var remaining);
 
             body.RemoveNodes();
@@ -107,11 +108,68 @@ public static partial class CvWordExport
         return package.ToArray();
     }
 
+    // The same reading of the text that builds the Word file, so the page on screen matches the download.
+    public static CvPaper Layout(string text)
+    {
+        var lines = CvDraft.Lines(CvDraft.CleanXml(text)).Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+        var arabic = IsArabicCv(text);
+        var name = NameOf(lines);
+        var (headline, contacts, remaining) = ReadHeader(name, lines.Skip(name is null ? 0 : 1));
+        var sections = GroupSections(remaining).Where(section => section.Lines.Count != 0).OrderBy(section => section.Kind)
+            .Select(section => new CvPaperSection(
+                section.Label is null ? null : SectionLabel(section, arabic || UiLanguage.HasArabicLetters(section.Label)),
+                section.Kind is SectionKind.Skills or SectionKind.TechnicalSkills,
+                section.Lines.Select((line, index) =>
+                {
+                    var isBullet = CvDraft.IsBullet(line);
+                    var isEntry = !isBullet && (section.Kind is SectionKind.Experience or SectionKind.Training
+                        or SectionKind.Projects or SectionKind.Education) && line.Length <= 115
+                        && (index == 0 || (index + 1 < section.Lines.Count && CvDraft.IsBullet(section.Lines[index + 1])));
+                    return new CvPaperLine(isBullet ? "bullet" : isEntry ? "entry" : "text", isBullet ? CvDraft.WithoutBullet(line) : line);
+                }).ToArray())).ToArray();
+        return new(name, headline, contacts, sections, arabic);
+    }
+
+    private static string? NameOf(string[] lines)
+    {
+        var title = lines.FirstOrDefault();
+        return title is { Length: <= 90 } && !CvDraft.IsBullet(title) && FindHeading(title).Kind == SectionKind.Other
+            && !IsContact(title) && !title.Any(char.IsDigit) && title.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 8
+            && !title.Contains('|') && !title.EndsWith('.') ? title : null;
+    }
+
+    public static bool HasSummary(IEnumerable<string> lines) =>
+        lines.Any(line => !CvDraft.IsBullet(line) && FindHeading(line.Trim()).Kind == SectionKind.Objective);
+
+    public static int FirstSection(string[] lines)
+    {
+        return Array.FindIndex(lines, line => !CvDraft.IsBullet(line) && FindHeading(line.Trim()).Kind != SectionKind.Other);
+    }
+
+    public static bool IsEnglishHeading(string line) => !CvDraft.IsBullet(line) && FindHeading(line.Trim()).Kind != SectionKind.Other
+        && !UiLanguage.HasArabicLetters(line.Split(':')[0]);
+
     private static void FillHeader(XDocument header, string? name, IEnumerable<string> content, XDocument links,
         out string? headline, out string[] remaining)
     {
         var headerSlots = header.Root!.Elements(Word + "p").Where(paragraph => Marker(paragraph).StartsWith("[["))
             .ToDictionary(Marker, StringComparer.Ordinal);
+        (headline, var contacts, remaining) = ReadHeader(name, content);
+
+        var contactLines = contacts.Where(line => !WebContact().IsMatch(line)).ToArray();
+        var webLines = contacts.Where(line => WebContact().IsMatch(line)).ToArray();
+        var contactText = string.Join(" • ", contactLines);
+        ReplaceSlot(headerSlots["[[name]]"], name, links);
+        // The original contact paragraph carries the blue rule. Keep that rule even when only a name is available.
+        ReplaceSlot(headerSlots["[[contact]]"], contactText, links, keepEmpty: name is not null || webLines.Length > 0);
+        var linkSlot = headerSlots["[[link]]"];
+        foreach (var link in webLines) linkSlot.AddBeforeSelf(Paragraph(linkSlot, link, links, center: true));
+        linkSlot.Remove();
+    }
+
+    private static (string? Headline, string[] Contacts, string[] Remaining) ReadHeader(string? name, IEnumerable<string> content)
+    {
+        string? headline; string[] remaining;
         var preamble = content.TakeWhile(line => FindHeading(line).Kind == SectionKind.Other && !CvText.IsHeading(line)).ToArray();
         var contactPositions = preamble.TakeWhile(line => !CvDraft.IsBullet(line) && line.Length <= 280)
             .Select((line, index) => (line, index)).Where(item => IsContact(item.line)).Select(item => item.index).ToHashSet();
@@ -128,15 +186,7 @@ public static partial class CvWordExport
             && !possibleHeadline.EndsWith('.') && !CvDraft.IsBullet(possibleHeadline) ? possibleHeadline : null;
         if (headline is not null) remaining = remaining[1..];
 
-        var contactLines = contacts.Where(line => !WebContact().IsMatch(line)).ToArray();
-        var webLines = contacts.Where(line => WebContact().IsMatch(line)).ToArray();
-        var contactText = string.Join(" • ", contactLines);
-        ReplaceSlot(headerSlots["[[name]]"], name, links);
-        // The original contact paragraph carries the blue rule. Keep that rule even when only a name is available.
-        ReplaceSlot(headerSlots["[[contact]]"], contactText, links, keepEmpty: name is not null || webLines.Length > 0);
-        var linkSlot = headerSlots["[[link]]"];
-        foreach (var link in webLines) linkSlot.AddBeforeSelf(Paragraph(linkSlot, link, links, center: true));
-        linkSlot.Remove();
+        return (headline, contacts, remaining);
     }
 
     private static void ReplaceSlot(XElement slot, string? value, XDocument links, bool keepEmpty = false)
@@ -185,7 +235,8 @@ public static partial class CvWordExport
     {
         var definition = Headings.FirstOrDefault(heading => heading.Kind == section.Kind);
         // Keep specific source labels such as Languages or Awards where the label is needed to understand the entries.
-        if (section.Label is not null && (section.Kind is SectionKind.Other or SectionKind.Credentials or SectionKind.Personal))
+        if (section.Label is not null && (section.Kind is SectionKind.Other or SectionKind.Credentials or SectionKind.Personal ||
+            section.Label.Contains("summary", StringComparison.OrdinalIgnoreCase) || section.Label.Contains("الملخص")))
             return section.Label;
         return (arabic ? definition.Arabic : definition.English) ?? section.Label ?? "";
     }

@@ -7,7 +7,8 @@ using System.Text.Json.Serialization;
 
 namespace SpeakUp.Ai;
 
-public sealed class OllamaClient(HttpClient http, IConfiguration configuration, ILogger<OllamaClient> logger)
+public sealed class OllamaClient(HttpClient http, IConfiguration configuration, ILogger<OllamaClient> logger,
+    OllamaModelLoader? loader = null)
 {
     private static readonly JsonSerializerOptions InputJson = new(JsonSerializerDefaults.Web)
     {
@@ -26,7 +27,7 @@ public sealed class OllamaClient(HttpClient http, IConfiguration configuration, 
     private readonly string? fallbackModel = configuration["Ollama:FallbackModel"]?.Trim();
 
     public async Task<(T Output, string Model)?> Generate<T>(JsonElement schema, string instructions, object input, CancellationToken token,
-        int outputBudget = 640, int timeoutSeconds = 25, string? preferredModel = null, Func<string, Task>? onProgress = null)
+        int outputBudget = 640, int timeoutSeconds = 25, string? preferredModel = null, Func<string, Task>? onProgress = null, double temperature = 0.1)
         where T : class
     {
         if (token.IsCancellationRequested) return null;
@@ -39,7 +40,6 @@ public sealed class OllamaClient(HttpClient http, IConfiguration configuration, 
         }
 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
         var activeModel = primaryModel;
         try
         {
@@ -53,6 +53,9 @@ public sealed class OllamaClient(HttpClient http, IConfiguration configuration, 
                 <= 16384 => 16384,
                 _ => 24576
             };
+            // Loading the model does not count against the time allowed for the answer.
+            if (loader is not null) await loader.Ready(primaryModel, context, token);
+            deadline.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
             var messages = new[]
             {
                 new { role = "system", content = instructions },
@@ -65,7 +68,7 @@ public sealed class OllamaClient(HttpClient http, IConfiguration configuration, 
                     Content = JsonContent.Create(new
                     {
                         model, messages, format = schema, stream = onProgress is not null, think = false, keep_alive = "10m",
-                        options = new { temperature = 0.1, num_ctx = context, num_predict = outputBudget }
+                        options = new { temperature, num_ctx = context, num_predict = outputBudget }
                     })
                 };
                 return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);

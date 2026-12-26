@@ -44,6 +44,7 @@ public class CoachingController(ExpertStore experts,AdminStore admin,JobSeekerSt
         if (booking is null) return seeker.Journey(UserId).Unlocked
             ? Calendar(expert,"The slot, duration or price changed, or it overlaps another booking.") : TrainingRequired();
         TempData["PageMessage"]="Booking request sent to the expert.";
+        new PaperScene("booking","Booking request sent to the expert.",experts.Find(expert)?.Name,focus,At:DateTime.SpecifyKind(starts.Value.UtcDateTime,DateTimeKind.Utc)).Show(TempData);
         return RedirectToAction(nameof(Sessions));
     }
 

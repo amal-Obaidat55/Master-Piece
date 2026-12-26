@@ -3,6 +3,7 @@
   Layout = "_CandidateWorkspaceLayout";
   ViewData["Title"] = "Application details";
   ViewData["ApplicationsWorkspace"] = true;
+  ViewData["PaperScenes"] = true;
   var application = Model.Application;
   var now = DateTime.UtcNow;
   var next = !application.IsClosed ? Model.NextInterview(now) : null;
@@ -18,6 +19,7 @@
 }
 
 <a class="link small application-back" href="@Url.Action("MyApplications", "JobSeeker")">Back to My Applications</a>
+<span hidden data-application="@application.Id" data-application-state="@application.Status" data-application-label="@EmployerText.Stage(application.Status)" data-application-title="@application.Title" data-application-company="@application.Company"></span>
 <header class="page-head seeker-page-head">
   <div class="page-head__title"><span class="seeker-page-head__label">SpeakUp / Applications</span>
     <p class="small muted" dir="auto" translate="no">@application.Company</p>

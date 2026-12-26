@@ -85,15 +85,38 @@
   curtain.className = 'auth__curtain';
   document.body.append(curtain);
 
-  async function enter(address, role) {
+  async function enter(address, role, welcome) {
     if (room() && !reduced.matches && !document.hidden) {
       const skip = new Promise(done => ['pointerdown', 'keydown'].forEach(name => addEventListener(name, done, { once: true })));
       document.activeElement?.blur();
-      await Promise.race([room().enter(role), skip, wait(5000)]);
+      await Promise.race([room().enter(role, welcome), skip, wait(welcome ? 9000 : 5000)]);
       curtain.classList.add('is-on');
       await wait(300);
     }
     location.assign(address);
+  }
+
+  /* A company or expert that no admin approved yet: stop at the closed door and say so. */
+  async function hold(scene) {
+    const place = room(), note = document.createElement('dialog');
+    note.className = 'auth__wait';
+    note.setAttribute('translate', 'no');
+    note.setAttribute('aria-labelledby', 'auth-wait-title');
+    note.setAttribute('aria-describedby', 'auth-wait-text');
+    const title = document.createElement('h2'), text = document.createElement('p'), back = document.createElement('button');
+    title.id = 'auth-wait-title'; title.textContent = scene.title;
+    text.id = 'auth-wait-text'; text.textContent = scene.message;
+    back.type = 'button'; back.className = 'btn btn--primary btn--block'; back.textContent = scene.close;
+    back.addEventListener('click', () => note.close());
+    note.append(title, text, back);
+    document.body.append(note);
+    document.activeElement?.blur();
+    place.wait(scene.role);
+    if (!reduced.matches) await wait(1900); // the guard takes his place first
+    note.showModal();
+    await new Promise(done => note.addEventListener('close', done, { once: true }));
+    note.remove();
+    return place;
   }
 
   function refuse(message) {
@@ -118,8 +141,17 @@
       });
       if (response.status === 429) return refuse('Too many attempts. Try again in a few minutes.');
       const answer = await response.json();
-      if (answer.error) refuse(answer.error);
-      else if (answer.redirect) await enter(answer.redirect, answer.role);
+      if (answer.waiting && room()) {
+        const place = await hold(answer.waiting);
+        if (answer.redirect) return location.assign(answer.redirect);
+        busy = false;
+        buttons.forEach(one => { one.disabled = false; });
+        place.leave();
+        progress();
+      }
+      else if (answer.error) refuse(answer.error);
+      else if (answer.plain) location.assign(answer.redirect);
+      else if (answer.redirect) await enter(answer.redirect, answer.role, answer.welcome);
       else form.submit();
     } catch (problem) {
       form.submit(); // fall back to the normal form post

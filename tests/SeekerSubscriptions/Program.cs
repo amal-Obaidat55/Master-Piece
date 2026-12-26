@@ -71,6 +71,21 @@ foreach(var amount in new[]{5m,20m})
     Check(confirmRequest.Method=="POST"&&confirmRequest.Body!.Contains("\"instructionId\":\"i\"")&&confirmRequest.Idem=="confirm-"+order.Id,"confirmation by instruction id "+amount);
 }
 
+// Only a connection that never opened may be retried; anything after that stays uncertain.
+async Task<Exception> Failure(int port)
+{
+    using var client=new HttpClient();
+    try{await client.PostAsync($"http://127.0.0.1:{port}/",new StringContent("x"));}catch(Exception error){return error;}
+    throw new Exception("Expected a failed request.");
+}
+var listener=new System.Net.Sockets.TcpListener(IPAddress.Loopback,0);listener.Start();
+var port=((IPEndPoint)listener.LocalEndpoint).Port;
+var dropped=Task.Run(async()=>{using var socket=await listener.AcceptTcpClientAsync();await socket.GetStream().ReadAsync(new byte[1024]);});
+var lost=await Failure(port);await dropped;listener.Stop();
+Check(!JoPaccSubscriptionGateway.NeverSent(lost),"dropped response stays uncertain");
+Check(JoPaccSubscriptionGateway.NeverSent(await Failure(port)),"refused connection can be retried");
+Check(!JoPaccSubscriptionGateway.NeverSent(new TaskCanceledException())&&!JoPaccSubscriptionGateway.NeverSent(new HttpRequestException("500",null,HttpStatusCode.InternalServerError)),"timeout and server errors stay uncertain");
+
 if(args is [var databaseName] && databaseName.StartsWith("SpeakUpSubscriptionQA_"))
 {
     var cs=$"Server=localhost;Database={databaseName};Integrated Security=True;TrustServerCertificate=True";
@@ -125,7 +140,25 @@ if(args is [var databaseName] && databaseName.StartsWith("SpeakUpSubscriptionQA_
     Check(store.Usage(1,SeekerAiFeature.CvAnalysis,DateTime.UtcNow)==1 && store.Usage(2,SeekerAiFeature.CvAnalysis,DateTime.UtcNow)==0,"deduped usage isolated to account");
     Check(store.Allows(1,SeekerAiFeature.CvAnalysis,false,false,DateTime.UtcNow),"database quota checks remain off");
 }
-Console.WriteLine($"{checks} checks passed; no external JoPACC requests.");
+var mepsId=Guid.NewGuid();
+string MepsRow(string status,string amount="\"20.00\"",string currency="JOD") =>
+    $$$"""{"tran_ref":"T1","tran_type":"Sale","cart_id":"{{{MepsGateway.OrderId(mepsId)}}}","cart_currency":"{{{currency}}}","cart_amount":{{{amount}}},"payment_result":{"response_status":"{{{status}}}"}}""";
+MepsOrderState MepsState(string json){using var doc=JsonDocument.Parse(json);return MepsGateway.ReadOrder(doc.RootElement,mepsId,20m);}
+Check(MepsState("["+MepsRow("D")+","+MepsRow("A")+"]")==MepsOrderState.Paid&&MepsState(MepsRow("A","20"))==MepsOrderState.Paid,"authorised MEPS payment accepted");
+Check(MepsState("["+MepsRow("D")+","+MepsRow("H")+"]")==MepsOrderState.NotPaid&&MepsState("[]")==MepsOrderState.NotPaid&&MepsState("""{"code":2,"message":"none"}""")==MepsOrderState.NotPaid,"declined, held or missing MEPS payment stays unpaid");
+Check(MepsState(MepsRow("A","\"5.00\""))==MepsOrderState.Mismatch&&MepsState(MepsRow("A",currency:"USD"))==MepsOrderState.Mismatch,"MEPS amount and currency mismatch rejected");
+MepsPaymentLink? MepsLink(string url){using var doc=JsonDocument.Parse($$"""{"tran_ref":"T1","redirect_url":"{{url}}"}""");return MepsGateway.ReadLink(doc.RootElement);}
+Check(MepsLink("https://secure.mepspay.com/payment/page/1") is not null&&MepsLink("https://example.com/pay") is null,"MEPS redirect only to a gateway host");
+bool MepsOn(string host,string key="unit-test",string environment="Development")=>new MepsGateway(new HttpClient(handler),new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{{"Meps:BaseUrl",host},{"Meps:ProfileId","1"},{"Meps:ServerKey",key}}).Build(),new Env{EnvironmentName=environment}).Enabled;
+Check(MepsOn("https://secure.mepspay.com"),"configured MEPS test profile enabled");
+Check(!MepsOn("https://example.com")&&!MepsOn("http://secure.mepspay.com")&&!MepsOn("https://secure.mepspay.com","")&&!MepsOn("https://secure.mepspay.com",environment:"Production"),"MEPS stays off without a key, on another host, HTTP or Production");
+Check(PaperScene.ForStage("rejected","A","B") is null&&PaperScene.ForStage("hired","A","B")?.Kind=="hired"&&PaperScene.ForStage("offer","A","B") is {Kind:"stage",Stamp:"Offer"},"stage scenes never celebrate a rejection");
+var history=new PaymentHistoryPage("JobSeeker",[new(Guid.NewGuid(),"SpeakUp Pro",new DateTime(2026,1,31),20m,"JOD","refunded")]);
+var older=history.WithOlderExample(true,"SpeakUp Pro",20m);
+Check(older.Items.Count==2&&older.Items[1].Example&&older.Items[1].CreatedAt.Date==new DateTime(2025,12,12)&&!older.Items[0].Example,"example invoice sits one month before the oldest real one");
+Check(history.WithOlderExample(false,"SpeakUp Pro",20m).Items.Count==1&&new PaymentHistoryPage("JobSeeker",[]).WithOlderExample(true,"SpeakUp Pro",20m).Items.Count==0,"no example invoice outside Development or without real payments");
+Check(MepsPayer.CleanName("  Sara 4242 Ali ","Account")=="Sara  Ali"&&MepsPayer.CleanName("4242424242424242","Account Name")=="Account Name","MEPS payer name never carries card digits");
+Console.WriteLine($"{checks} checks passed; no external JoPACC or MEPS requests.");
 
 sealed class FakeHttp:HttpMessageHandler
 {

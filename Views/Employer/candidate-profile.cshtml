@@ -155,10 +155,10 @@
             <div class="candidate-experience"><b>@(Model.Headline ?? "Experience not provided")</b>
               @if (Model.Experience is decimal experience) { <small>@experience.ToString("0.#") years · @Model.Location</small> }
             </div>
-            <h2>Skills</h2>
+            <h2>Skills from profile and submitted CV</h2>
             <div class="skills-list">
               @foreach (var skill in Model.Skills) { <span>@skill</span> }
-              @if (Model.Skills.Length == 0) { <p class="muted">No skills listed.</p> }
+              @if (Model.Skills.Length == 0) { <p class="muted">No skills identified.</p> }
             </div>
           </section>
           <aside class="panel candidate-aside">

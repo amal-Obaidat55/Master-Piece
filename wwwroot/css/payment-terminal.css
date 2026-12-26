@@ -55,3 +55,7 @@
 .pt-skip.is-shown{opacity:1;visibility:visible}.pt-skip:focus-visible{outline:2px solid #edc1ef;outline-offset:3px}
 .pt-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body.pt-open{overflow:hidden}
+.pt-sound{position:absolute;z-index:2;top:14px;right:14px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #d3bde3;border-radius:50%;background:#fff;color:#57208c;cursor:pointer}
+.pt-sound svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pt-sound[aria-pressed="true"] .is-off,.pt-sound[aria-pressed="false"] .is-on{display:none}
+.pt-sound:focus-visible{outline:2px solid #7526dc;outline-offset:3px}

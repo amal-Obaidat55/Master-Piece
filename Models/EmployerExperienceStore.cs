@@ -32,7 +32,7 @@ public sealed class EmployerExperienceStore(Database database)
         FROM dbo.HiringScorecards s JOIN dbo.JobApplications a ON a.ApplicationId=s.ApplicationId
         JOIN dbo.Jobs j ON j.JobId=a.JobId
         WHERE s.ApplicationId=@application AND s.EvaluatorUserId=@user AND j.PostedByUserId=@owner
-        """, r => new HiringScorecard(r.GetInt32(0),r.GetInt32(1),r.GetInt32(2),r.GetInt32(3),Text(r,4),r.GetDateTime(5)),
+        """, r => new HiringScorecard(r.GetByte(0),r.GetByte(1),r.GetByte(2),r.GetByte(3),Text(r,4),r.GetDateTime(5)),
         ("@owner",owner),("@user",user),("@application",application)).SingleOrDefault();
 
     public List<HiringScorecardReview> Reviews(int owner,int application)=>Read("""
@@ -40,8 +40,8 @@ public sealed class EmployerExperienceStore(Database database)
         FROM dbo.HiringScorecards s JOIN dbo.Users u ON u.UserId=s.EvaluatorUserId
         JOIN dbo.JobApplications a ON a.ApplicationId=s.ApplicationId JOIN dbo.Jobs j ON j.JobId=a.JobId
         WHERE j.PostedByUserId=@owner AND s.ApplicationId=@application ORDER BY s.UpdatedAt DESC
-        """,r=>new HiringScorecardReview(r.GetString(0).Trim(),new HiringScorecard(r.GetInt32(1),r.GetInt32(2),
-          r.GetInt32(3),r.GetInt32(4),Text(r,5),r.GetDateTime(6))),("@owner",owner),("@application",application));
+        """,r=>new HiringScorecardReview(r.GetString(0).Trim(),new HiringScorecard(r.GetByte(1),r.GetByte(2),
+          r.GetByte(3),r.GetByte(4),Text(r,5),r.GetDateTime(6))),("@owner",owner),("@application",application));
 
     public bool SaveScorecard(int owner,int user,int application,HiringScorecardInput score)
     {

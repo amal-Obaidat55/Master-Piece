@@ -943,3 +943,25 @@ html:not([data-theme="dark"]) #main[data-cv-workspace="true"] .cv-report-header-
   background:#fffdfd;
   color:#2b0e43;
 }
+
+/* The optimized CV, shown as the printed page. Paper stays light in both themes. */
+.cvpaper {margin-block-start:10px;padding:clamp(8px,2vw,22px);border-radius:14px;background:color-mix(in srgb,var(--surface) 86%,var(--brand))}
+.cvpaper__sheet {
+  max-inline-size:760px;margin-inline:auto;padding:clamp(22px,5vw,54px);background:#fffdfa;color:#29233a;border-radius:4px;
+  box-shadow:0 14px 34px rgba(43,27,84,.18);font:14px/1.6 "Segoe UI",Tahoma,Arial,sans-serif;overflow-wrap:anywhere;
+}
+.cvpaper__head {text-align:center;border-block-end:2px solid #6b4fb8;padding-block-end:12px;margin-block-end:4px}
+.cvpaper__name {margin:0;font-size:26px;line-height:1.25;color:#35215f;letter-spacing:.01em}
+.cvpaper__headline {margin:4px 0 0;font-weight:600;color:#6b4fb8}
+.cvpaper__contacts {display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;margin:6px 0 0;padding:0;list-style:none;font-size:12.5px;color:#5b536e}
+.cvpaper__title {margin:18px 0 6px;padding-block-end:4px;border-block-end:1px solid #e3d9f5;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#6b4fb8}
+.cvpaper__sheet[dir="rtl"] .cvpaper__title {letter-spacing:0;font-size:15px}
+.cvpaper__line {margin:3px 0}
+.cvpaper__line--entry {margin-block-start:10px;font-weight:700;color:#35215f}
+.cvpaper__line--bullet {position:relative;padding-inline-start:18px}
+.cvpaper__line--bullet::before {content:"•";position:absolute;inset-inline-start:4px;color:#d0568f}
+.cvpaper__section--skills {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));column-gap:18px}
+.cvpaper__section--skills .cvpaper__title {grid-column:1/-1}
+.cvpaper [contenteditable]:hover {background:#f6f0ff}
+.cvpaper [contenteditable]:focus {outline:2px solid #a98be8;outline-offset:1px;background:#fbf8ff}
+.change__undo {align-self:flex-start}

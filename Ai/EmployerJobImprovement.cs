@@ -27,10 +27,13 @@ public sealed partial class EmployerAiService
         if (!HasJobDetails(job))
         { JobFailure = "Add a job title and at least a few concrete responsibilities or requirements (40 characters) before improving the draft."; return null; }
         var arabic = UiLanguage.HasArabicLetters(job.Description + " " + job.Requirements);
-        var input = new { job.Title, job.Department, job.EmploymentType, job.Workplace, job.Location, job.ExperienceLevel,
-            job.SalaryRange, job.Description, job.Requirements, language = arabic ? "Arabic" : "English" };
+        // Empty fields are left out so the model never reports them as "null".
+        var input = new (string Name, string? Value)[] { ("title", job.Title), ("department", job.Department), ("employmentType", job.EmploymentType),
+                ("workplace", job.Workplace), ("location", job.Location), ("experienceLevel", job.ExperienceLevel), ("salaryRange", job.SalaryRange),
+                ("description", job.Description), ("requirements", job.Requirements), ("language", arabic ? "Arabic" : "English") }
+            .Where(field => !string.IsNullOrWhiteSpace(field.Value)).ToDictionary(field => field.Name, field => field.Value);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(120));
+        deadline.CancelAfter(TimeSpan.FromSeconds(240));
         string? revision = null;
         var receivedDraft = false;
         for (var attempt = 0; attempt < 2; attempt++)

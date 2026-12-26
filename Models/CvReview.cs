@@ -33,6 +33,7 @@ public record CvScoreSection(string Label, decimal Score, int Covered, int Total
 public record CvReview(string? Summary, CvRequirement[] Requirements, CvRewrite[] Rewrites, CvReadability Readability,
     int EvidenceVersion = 0, string[]? GeneralTips = null, EmployerResearch? EmployerResearch = null)
 {
+    public string? OptimizedSummary { get; init; }
     public string? CompanyName { get; init; }
     public string? CompanyWebsite { get; init; }
     public string? JobPostingUrl { get; init; }

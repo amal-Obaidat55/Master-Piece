@@ -1,0 +1,30 @@
+@model CancelSubscriptionView
+@{
+    var now = DateTime.UtcNow;
+    var refund = Model.Payment?.Refundable(now) == true;
+    var left = Model.Payment?.RefundTimeLeft(now) ?? TimeSpan.Zero;
+}
+<button type="button" class="plan-cancel-button" data-cancel-open aria-haspopup="dialog">Cancel subscription</button>
+<dialog class="cancel-dialog" data-cancel-dialog aria-labelledby="cancel-title" aria-describedby="cancel-refund">
+    <h2 id="cancel-title">Cancel your Pro subscription?</h2>
+    <div class="cancel-refund @(refund ? "is-refunded" : "is-lost")" id="cancel-refund">
+        @if(refund)
+        {
+            <strong>You will get your money back: @Model.Payment!.Amount.ToString("0.00") @Model.Payment.Currency.</strong>
+            <p>You subscribed less than 24 hours ago. Time left to cancel for free: @((int)left.TotalHours) h @left.Minutes min.</p>
+        }
+        else
+        {
+            <strong>You will not get your money back.</strong>
+            <p>More than 24 hours have passed since you subscribed, so the payment is not refundable.</p>
+        }
+    </div>
+    <p>Pro ends as soon as you confirm. Your saved work stays in your account.</p>
+    <div class="cancel-actions">
+        <form method="dialog"><button class="plan-button" type="submit" autofocus>Keep my subscription</button></form>
+        <form method="post" action="@Url.Action("CancelSubscription",Model.Controller)" data-cancel-form>
+            @Html.AntiForgeryToken()<input type="hidden" name="refundPromised" value="@(refund ? "true" : "false")" />
+            <button class="plan-button plan-button--danger" type="submit">@(refund ? "Cancel and get my refund" : "Cancel without a refund")</button>
+        </form>
+    </div>
+</dialog>

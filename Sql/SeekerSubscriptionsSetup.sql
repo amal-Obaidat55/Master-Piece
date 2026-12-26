@@ -27,7 +27,7 @@ BEGIN
         PaymentId UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
         UserId INT NOT NULL REFERENCES dbo.Users(UserId) ON DELETE CASCADE,
         Mode VARCHAR(16) NOT NULL CHECK(Mode IN ('demo','sandbox')),
-        Status VARCHAR(32) NOT NULL CHECK(Status IN ('created','initiating','awaiting_confirmation','confirming','demo_confirmed','sandbox_confirmed','rejected','uncertain')),
+        Status VARCHAR(32) NOT NULL CHECK(Status IN ('created','initiating','awaiting_confirmation','confirming','demo_confirmed','sandbox_confirmed','rejected','uncertain','refunded')),
         Amount DECIMAL(12,3) NOT NULL CHECK(Amount>0),
         Currency CHAR(3) NOT NULL CHECK(Currency='JOD'),
         MessageId NVARCHAR(160) NULL,
@@ -49,6 +49,15 @@ IF OBJECT_ID('dbo.CK_SeekerSubscriptionPayments_Product','C') IS NULL
     EXEC(N'ALTER TABLE dbo.SeekerSubscriptionPayments ADD CONSTRAINT CK_SeekerSubscriptionPayments_Product CHECK(Product IN (''monthly'',''interview''))');
 IF OBJECT_ID('dbo.CK_SeekerSubscriptions_InterviewCredits','C') IS NULL
     EXEC(N'ALTER TABLE dbo.SeekerSubscriptions ADD CONSTRAINT CK_SeekerSubscriptions_InterviewCredits CHECK(InterviewCredits>=0)');
+-- Older installations: allow the 'refunded' status used when a plan is cancelled within 24 hours.
+DECLARE @statusCheck SYSNAME=(SELECT TOP(1) name FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID('dbo.SeekerSubscriptionPayments')
+    AND definition LIKE '%awaiting_confirmation%' AND definition NOT LIKE '%refunded%');
+IF @statusCheck IS NOT NULL
+BEGIN
+    DECLARE @dropStatusCheck NVARCHAR(400)=N'ALTER TABLE dbo.SeekerSubscriptionPayments DROP CONSTRAINT '+QUOTENAME(@statusCheck);
+    EXEC(@dropStatusCheck);
+    EXEC(N'ALTER TABLE dbo.SeekerSubscriptionPayments ADD CONSTRAINT CK_SeekerSubscriptionPayments_Status CHECK(Status IN (''created'',''initiating'',''awaiting_confirmation'',''confirming'',''demo_confirmed'',''sandbox_confirmed'',''rejected'',''uncertain'',''refunded''))');
+END;
 IF OBJECT_ID('dbo.SeekerSubscriptionUsage','U') IS NULL
 BEGIN
     CREATE TABLE dbo.SeekerSubscriptionUsage (

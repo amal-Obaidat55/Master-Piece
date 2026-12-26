@@ -1872,6 +1872,7 @@ body[data-audience="employer"] #main .applicants-directory .applicants-directory
 .applicants-directory .employer-table tbody tr:has(input:checked) td {background:var(--hiring-lilac)}
 .applicants-directory tr[hidden],.applicants-directory button[hidden] {display:none!important}
 .applicants-directory__person {display:flex;align-items:center;gap:8px;min-width:145px;overflow-wrap:anywhere}
+.applicants-directory .applicants-directory__skills {min-width:135px;max-width:220px;white-space:normal;overflow-wrap:anywhere}
 .applicants-directory__person .managed-job-card__icon {flex:none;width:32px;height:32px}
 .applicants-directory__row-actions,.applicants-directory__selection {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .applicants-directory__row-actions .btn,.applicants-directory__selection .btn {min-height:34px;padding:5px 10px;font-size:.77rem;white-space:nowrap}

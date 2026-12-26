@@ -126,6 +126,28 @@ Question previews use the saved question bank. Standard report regeneration uses
 
 Password reset links open a standalone page, expire after one hour, and are checked against the pending database request on both GET and POST. After saving a hashed new password, the link becomes unusable and login accepts the new password. Deployment files are in `Dockerfile` and `deploy/compose.yaml`; follow `deploy/PASSWORD-RESET.txt`. The reset host must share the application's SQL database and persistent Data Protection keys. `appsettings.Local.json` is excluded from publish output. No public hosting account is included by the repository.
 
+### Cancelling a subscription
+
+Every paid monthly plan (job seeker, employer, expert) can be cancelled from its plans page. Within 24 hours of payment confirmation the payment is marked `refunded`; later there is no refund. Pro ends immediately in both cases. Refunds are recorded inside SpeakUp only: the JoPACC sandbox adapter sends no refund request. Existing databases must rerun `SeekerSubscriptionsSetup.sql` and `WorkspaceSubscriptionsSetup.sql` to allow the `refunded` status.
+
+### MEPS test gateway (development only)
+
+MEPS sits beside JoPACC on every checkout page. It uses the MEPS hosted payment page with a Profile ID and Server Key (PayTabs PT2 style API). It turns on only in Development, with the three values stored outside the repository. Use a **Test** profile only: the app cannot tell a test key from a live one.
+
+```powershell
+dotnet user-secrets set "Meps:BaseUrl" "https://<MEPS API host>" --project SpeakUp.csproj
+```
+
+```powershell
+dotnet user-secrets set "Meps:ProfileId" "<profile id>" --project SpeakUp.csproj
+```
+
+```powershell
+dotnet user-secrets set "Meps:ServerKey" "<test server key>" --project SpeakUp.csproj
+```
+
+The host must be HTTPS under `mepspay.com` or `paytabs.com`. The Client Key and SDK keys are not used. Run the app on its `https://` address, because the gateway requires an HTTPS return URL. No database change is needed: MEPS attempts use mode `sandbox` with a `MEPS-` order ID. Refunds are recorded inside SpeakUp only.
+
 ### Job seeker subscriptions (development preview)
 
 Open /JobSeeker/Subscriptions from Plans & subscriptions in the job seeker navigation.

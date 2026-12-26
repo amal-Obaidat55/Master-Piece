@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from './../lib/three/RoundedBoxGeometry.js';
 import { RoomEnvironment } from './../lib/three/RoomEnvironment.js';
+import { createGuard } from './auth-guard-glb.js?v=1';
 
 const arabic = document.documentElement.lang.startsWith('ar');
 const face = "'Readex Pro Arabic', 'Readex Pro', Tahoma, sans-serif";
@@ -410,15 +411,23 @@ function createRoom() {
     if (full) plate.write(welcome);
   }
   /* Build the other places ahead of time, one at a time, so choosing an account type never stutters. */
-  function prepare(renderer) {
-    const next = Object.keys(builders).find(name => !built[name]);
-    if (!next) return false;
+  async function prepare(next, compile) {
     built[next] = builders[next]();
+    built[next].root.visible = false;
     const all = fixed[next].concat(built[next].root), before = all.map(item => item.visible);
     all.forEach(item => { item.visible = true; });
-    renderer.compile(scene, camera);
+    const done = compile();
     all.forEach((item, i) => { item.visible = before[i]; });
-    return true;
+    await done;
+  }
+  let compile = async () => {};
+  const waiting = {}, usable = { interview: true };
+  const prepared = name => waiting[name] ||= (built[name] ? Promise.resolve() : prepare(name, compile)).then(() => { usable[name] = true; });
+  /* One more place, or false when all are ready. */
+  async function warm() {
+    const next = Object.keys(builders).find(name => !usable[name]);
+    if (next) await prepared(next);
+    return !!next;
   }
   const title = name => sign.write(name || signs[kind][arabic ? 0 : 1], name ? 'SpeakUp' : signs[kind][arabic ? 1 : 0]);
   show('login'); current.list.forEach(piece => { piece.now = 1; }); title();
@@ -436,11 +445,14 @@ function createRoom() {
   scene.add(new THREE.HemisphereLight(0xcfc4e6, 0x2a2024, .34));
   const hall = new THREE.SpotLight(0xffe6cf, 75, 16, .7, 1, 1.2); hall.position.set(0, 6.4, 5); hall.target.position.set(0, 2, 0); scene.add(hall, hall.target);
 
-  const tones = { idle: new THREE.Color(0xffb648), bad: new THREE.Color(0xff1a2c), good: new THREE.Color(0x3df0a0), check: new THREE.Color(0xc58bff) }, tone = tones.idle.clone();
-  let mood = 'idle', filled = [false, false], levels = [0, 0], open = 0, walk = 0, rattle = 0, clock = 0, pulse = 0, milky = 0, work = 0;
+  const guard = createGuard({ scene, url: new URL('../models/Realistic_Security_Guard.web.glb?v=1', import.meta.url), contact, reduced });
+
+  const tones = { idle: new THREE.Color(0xffb648), bad: new THREE.Color(0xff1a2c), good: new THREE.Color(0x3df0a0), check: new THREE.Color(0xc58bff), wait: new THREE.Color(0xffb648) }, tone = tones.idle.clone();
+  let mood = 'idle', filled = [false, false], levels = [0, 0], open = 0, walk = 0, rattle = 0, clock = 0, pulse = 0, milky = 0, work = 0, near = 0, duty = '';
 
   return {
-    scene, camera, prepare,
+    scene, camera, warm, guard,
+    set compile(job) { compile = job; },
     setFilled(email, pass) { filled = [email, pass]; },
     key() { pulse = 1; },
     /* Which place is behind the door: pick (nothing chosen yet), job_seeker, employer or expert.
@@ -454,21 +466,42 @@ function createRoom() {
     name(text) { title(kind === 'employer' ? text : ''); plateText = text; if (text) plate.write(text); },
     check() { mood = 'check'; },
     async fail() { mood = 'bad'; rattle = 1; await wait(1500); if (mood === 'bad') mood = 'idle'; },
-    async succeed(role) {
+    /* "first": the first login after an admin's approval, so the guard greets before the door opens. */
+    async succeed(role, first) {
+      const greeted = first && await Promise.race([guard.load(), wait(1500).then(() => false)]);
+      if (greeted) duty = 'greet';
       /* The chosen type was not this account's: change the place behind milky glass first. */
-      if (kinds[role] && role !== kind) { this.stage(role, true); mood = 'good'; await wait(1000); }
+      if (kinds[role] && role !== kind) { this.stage(role, true); mood = 'good'; await Promise.all([wait(1000), prepared(kinds[role])]); }
       else if (!plateText) plate.write(welcome);
       mood = 'good'; filled = [true, true]; all = true; await wait(200);
+      if (greeted) {
+        sign.write(...(arabic ? ['أهلاً بك', 'Welcome'] : ['Welcome', 'أهلاً بك']));
+        await guard.waved();
+        duty = 'aside';
+        await wait(350);
+      }
       time.run(1.25, t => { open = t; });
       await wait(300);
       await time.run(2.1, t => { walk = t; });
     },
-    reset() { all = full; time.clear(); mood = 'idle'; filled = [false, false]; open = walk = rattle = 0; },
+    /* The account waits for an admin: a few steps closer, but the door stays closed, its sign says why and a guard stands before it. */
+    async hold(role) {
+      if (kinds[role]) this.stage(role, true);
+      guard.load();
+      mood = 'wait'; duty = 'stop'; all = true; filled = [true, false];
+      sign.write(...(arabic ? ['بانتظار الموافقة', 'Waiting for approval'] : ['Waiting for approval', 'بانتظار الموافقة']));
+      await wait(1100);
+    },
+    reset() { title(); duty = ''; all = full; time.clear(); mood = 'idle'; filled = [false, false]; open = walk = rattle = 0; },
     update(dt, pointer) {
       clock += dt; time.tick(dt); pulse = damp(pulse, 0, 6, dt); rattle = damp(rattle, 0, 3, dt);
+      near = reduced ? +(mood === 'wait') : damp(near, mood === 'wait' ? 1 : 0, 2.6, dt);
       /* Changing place: the glass turns milky, the furniture is swapped behind it, the glass clears. */
       milky = damp(milky, shown !== kind || shownFull !== full || (kind === 'pick' && !open) ? 1 : 0, 7, dt);
-      if ((shown !== kind || shownFull !== full) && milky > .97) show(kind);
+      if (shown !== kind || shownFull !== full) {
+        if (!usable[kinds[kind]]) prepared(kinds[kind]); // the glass stays milky until the place can be drawn
+        else if (milky > .97) show(kind);
+      }
       milk.visible = milky > .01; veil.opacity = milky * .97 * (1 - Math.min(1, open * 3));
       let moving = false, here = 0;
       for (const piece of current.list) {
@@ -483,6 +516,8 @@ function createRoom() {
         piece.group.position.set(x * away, y * away, z * away);
         for (const [look, full] of piece.looks) look.opacity = full * piece.now;
       }
+      const depthTo = camera.position.z - 1.3; // how far he stands from the camera
+      guard.update(dt, duty, pointer, depthTo * Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
       const busy = full ? 0 : .35 + .65 * here / current.list.length;
       work = damp(work, busy * (1 - .6 * levels[0]), 3, dt); workLight.intensity = work * 6.5;
       const dim = mood === 'bad' ? .25 : 1;
@@ -496,11 +531,11 @@ function createRoom() {
       cove.color.setRGB(.86, .74, 1).multiplyScalar(.04 + levels[1] * .95);
       view.color.setScalar(.2 + levels[1] * .8);
       tone.lerp(tones[mood], 1 - Math.exp(-9 * dt));
-      const beat = mood === 'check' ? .55 + .45 * Math.sin(clock * 9) : mood === 'idle' ? .82 + .12 * Math.sin(clock * 1.6) : 1;
+      const beat = mood === 'check' ? .55 + .45 * Math.sin(clock * 9) : mood === 'wait' ? .7 + .3 * Math.sin(clock * 2.4) : mood === 'idle' ? .82 + .12 * Math.sin(clock * 1.6) : 1;
       strip.color.copy(tone).multiplyScalar(beat); stripLight.color.copy(tone); stripLight.intensity = 3 * beat;
       const shake = Math.sin(clock * 48) * .022 * rattle;
       leaves[0].rotation.y = open * 1.72 + Math.max(0, shake); leaves[1].rotation.y = -open * 1.72 - Math.max(0, -shake);
-      const tall = camera.aspect < .8, z = tall ? 10.4 : 7.9, free = 1 - walk;
+      const tall = camera.aspect < .8, z = (tall ? 10.4 : 7.9) - near * 1.1, free = 1 - walk;
       /* A phone stops a little earlier in the office, so the whole company name stays in view. */
       const end = tall && kind === 'employer' ? -.9 : -1.55;
       companyName?.scale.setScalar(tall ? .74 : 1);
@@ -517,6 +552,7 @@ async function start() {
   await Promise.allSettled([document.fonts.load("600 60px 'Readex Pro Arabic'", 'غرفة'), document.fonts.load("600 60px 'Readex Pro'", 'Room')]);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = false; // asking for errors makes the page wait for the graphics card
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // only the door casts a moving shadow
@@ -546,7 +582,7 @@ async function start() {
   resize();
 
   function frame(now) {
-    const real = (now - last) / 1000, dt = Math.min(real, .05); last = now;
+    const real = (now - last) / 1000, dt = Math.min(real, inside ? .12 : .05); last = now;
     const box = side.getBoundingClientRect();
     if (!inside && (box.bottom <= 0 || !box.width)) return; // scrolled away on a phone
     /* Weak graphics cards get a slightly lower resolution instead of dropped frames. */
@@ -558,6 +594,15 @@ async function start() {
     if (!inside) renderer.setScissor((size.w - box.width) / 2 - 1, (size.h - box.height) / 2 - 1, box.width + 2, box.height + 2);
     renderer.render(room.scene, room.camera);
   }
+  /* Preparing the materials takes the graphics card seconds on a first visit. It does so beside the page,
+     which would otherwise freeze, and drawing starts when they are ready. */
+  const compile = () => Promise.race([renderer.compileAsync(room.scene, room.camera), wait(8000)]).catch(() => {});
+  room.compile = compile;
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', () => { lost = true; }, { once: true });
+  await compile();
+  if (lost) return;
+  last = performance.now();
   renderer.setAnimationLoop(frame);
   /* The graphics card can drop the scene at any time: the form carries on without it until it is back. */
   let dropped = () => {};
@@ -576,26 +621,37 @@ async function start() {
     document.dispatchEvent(new Event('speakup-room-ready'));
   });
 
+  async function widen(play) {
+    scrollTo(0, 0);
+    /* Hide the scroll bar before measuring, or the room ends beside the space it leaves. */
+    document.documentElement.style.overflow = 'hidden';
+    resize();
+    const box = side.getBoundingClientRect();
+    const page = document.documentElement;
+    page.style.setProperty('--room-x', `${size.w / 2 - (box.left + box.width / 2)}px`);
+    page.style.setProperty('--room-y', `${size.h / 2 - (box.top + box.height / 2)}px`);
+    page.style.setProperty('--room-clip', `${-box.top}px ${box.right - size.w}px ${box.bottom - size.h}px ${-box.left}px`);
+    inside = true;
+    page.classList.add('is-in-room');
+    await Promise.race([play(), new Promise(done => { dropped = done; })]);
+  }
+
+  let called = false;
   const controls = window.SpeakUpRoom = {
-    fill: room.setFilled, key: room.key, stage: room.stage, furnish: room.furnish, name: room.name, check: room.check, fail: room.fail,
-    async enter(role) {
-      scrollTo(0, 0);
-      /* Hide the scroll bar before measuring, or the room ends beside the space it leaves. */
-      document.documentElement.style.overflow = 'hidden';
-      resize();
-      const box = side.getBoundingClientRect();
-      const page = document.documentElement;
-      page.style.setProperty('--room-x', `${size.w / 2 - (box.left + box.width / 2)}px`);
-      page.style.setProperty('--room-y', `${size.h / 2 - (box.top + box.height / 2)}px`);
-      page.style.setProperty('--room-clip', `${-box.top}px ${box.right - size.w}px ${box.bottom - size.h}px ${-box.left}px`);
-      inside = true;
-      page.classList.add('is-in-room');
-      await Promise.race([room.succeed(role), new Promise(done => { dropped = done; })]);
-    },
+    fill: room.setFilled, key: room.key, stage(next, furnished) { room.stage(next, furnished); if (next === 'employer' || next === 'expert') ready(); }, furnish: room.furnish, name: room.name, check: room.check, fail: room.fail,
+    enter: (role, first) => widen(() => room.succeed(role, first)),
+    wait: role => widen(() => room.hold(role)),
     leave() { inside = false; document.documentElement.style.overflow = ''; resize(); document.documentElement.classList.remove('is-in-room'); room.reset(); }
   };
   const whenIdle = window.requestIdleCallback ?? (job => setTimeout(job, 200));
-  (function warm() { setTimeout(() => whenIdle(() => { if (!inside && room.prepare(renderer)) warm(); }), 1500); })();
+  (function warm() { setTimeout(() => whenIdle(async () => { if (!inside && await room.warm()) warm(); }), 1500); })();
+  /* The guard is only for companies and experts, so he is fetched once one of them is chosen. */
+  async function ready() {
+    if (called) return;
+    called = true;
+    if (!await room.guard.load() || inside) return;
+    room.guard.root.visible = true; compile(); room.guard.root.visible = false;
+  }
   document.documentElement.classList.add('has-room');
   document.dispatchEvent(new Event('speakup-room-ready'));
 }

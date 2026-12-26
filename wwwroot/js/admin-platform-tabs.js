@@ -9,6 +9,7 @@
   const review = page.querySelector('.settings-platform__review');
   const description = page.querySelector('[data-settings-description]');
   const descriptions = {
+    'general': 'Limits, defaults and access rules for the whole platform.',
     'platform-access': 'Choose which features each workspace can access.',
     'platform-interviews': 'Manage interview defaults and the appearance of SpeakUp.',
     'admin-email': 'Configure the connection used for confirmation links and email delivery.',
@@ -27,7 +28,7 @@
       tab.tabIndex = active ? 0 : -1;
     });
     if (form) form.hidden = !isPlatform(key);
-    if (email) email.hidden = isPlatform(key);
+    if (email) email.hidden = !key.startsWith('admin-email');
     if (review) review.hidden = !isPlatform(key);
     panes.forEach(pane => {
       const show = pane.dataset.settingsPane === key;

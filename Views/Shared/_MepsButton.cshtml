@@ -1,0 +1,5 @@
+@model string
+@* Sits inside the card form, under the CliQ button. Only the cardholder name is sent. *@
+<input type="hidden" name="payerName" value="" data-meps-name />
+<button class="plan-button" type="button" data-meps-pay="@Model">Pay with MEPS <span aria-hidden="true" class="checkout-btn-arrow">&#8594;</span></button>
+<small class="demo-secure-note">MEPS takes your name from the cardholder field. You type the card itself on the MEPS page.</small>

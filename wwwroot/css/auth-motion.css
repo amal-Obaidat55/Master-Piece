@@ -31,6 +31,13 @@
 .auth__curtain{position:fixed;inset:0;z-index:10;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .35s ease}
 .auth__curtain.is-on{opacity:1}
 
+/* Waiting for an admin: the sentence stands in front of the closed door. */
+.auth__wait{position:fixed;inset:auto 0 3vh;z-index:11;width:min(460px,calc(100% - 32px));margin:0 auto;padding:18px 24px 20px;border:1px solid #ffb64866;border-radius:20px;background:#17101ff0;color:#f4edf7;text-align:center;box-shadow:0 24px 60px #0009}
+.auth__wait::backdrop{background:none}
+.auth__wait[open]{animation:auth-field-in .5s cubic-bezier(.2,.75,.25,1) both}
+.auth__wait h2{margin:0 0 4px;font-size:1.2rem;color:#ffcf85}
+.auth__wait p{margin:0 0 14px;font-size:.95rem;line-height:1.6;color:#d9cfe0}
+
 /* Everything in a form arrives one after the other. */
 .auth__form > *{animation:auth-field-in .5s cubic-bezier(.2,.75,.25,1) both}
 .auth__form > :nth-child(4){animation-delay:.07s}
@@ -43,7 +50,7 @@
 
 @media(prefers-reduced-motion:reduce){
   .auth__side,.auth__scene,.auth__curtain{transition:none}
-  .auth__form > *{animation:none}
+  .auth__form > *,.auth__wait[open]{animation:none}
 }
 
 /* Sign up, step by step. */

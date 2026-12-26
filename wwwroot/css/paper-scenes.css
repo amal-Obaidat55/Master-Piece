@@ -1,0 +1,24 @@
+/* Paper scenes: a dialog for the big moments, a corner card for frequent ones. */
+.paper-scene{box-sizing:border-box;width:min(400px,100vw - 20px);max-height:calc(100dvh - 20px);margin:auto;padding:0 0 18px;border:0;border-radius:var(--r-l,24px);background:#2b0e43;color:#fff8fc;text-align:center;overflow:auto;box-shadow:0 30px 80px -20px #000c}
+.paper-scene::backdrop{background:var(--overlay,#0d11288c);backdrop-filter:blur(3px)}
+.paper-scene canvas{display:block;width:min(100%,(100dvh - 160px)*6/7);height:auto;aspect-ratio:6/7;margin:0 auto;cursor:pointer}
+.paper-scene p{margin:14px 18px 12px;color:#fff8fc;font-family:var(--font-display);font-size:17px;font-weight:800}
+html[lang="ar"] .paper-scene p{font-family:var(--font-arabic)}
+.paper-scene button{border:1px solid #ffffff4d;border-radius:30px;cursor:pointer}
+.paper-scene button:focus-visible{outline:3px solid #fff3c2;outline-offset:2px}
+.paper-scene .paper-scene__close{padding:11px 26px;border-color:#edc1ef;background:#edc1ef;color:#211231;font:inherit;font-size:14px;font-weight:700}
+.paper-scene .paper-scene__close:hover{background:#f8dbf7}
+.paper-scene__sound{position:absolute;top:14px;inset-inline-end:14px;display:grid;place-items:center;width:42px;height:42px;padding:0;background:#1d0a30a6;color:#fff}
+.paper-scene__sound svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.paper-scene__sound[aria-pressed="true"]{background:#fff3c2;color:#2b0e43}
+.paper-scene__sound[aria-pressed="true"] .is-off,.paper-scene__sound[aria-pressed="false"] .is-on{display:none}
+.paper-corner{position:fixed;z-index:290;bottom:20px;inset-inline-start:20px;width:250px;border-radius:14px;box-shadow:0 18px 40px -14px #14061f99;cursor:pointer}
+.paper-corner canvas{display:block;width:100%;height:auto;aspect-ratio:25/17;border-radius:14px}
+.paper-reading{display:block;flex:none;width:min(300px,100%);height:auto;aspect-ratio:10/11;border-radius:var(--r-l,24px)}
+@media(max-width:600px){.paper-corner{width:190px;bottom:84px}}
+@media(prefers-reduced-motion:no-preference){
+  .paper-scene[open]{animation:paper-in .3s ease}
+  .paper-corner{animation:paper-in .3s ease;transition:opacity .3s ease,translate .3s ease}
+  .paper-corner.is-leaving{opacity:0;translate:0 16px}
+}
+@keyframes paper-in{from{opacity:0;transform:translateY(18px)}}

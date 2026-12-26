@@ -21,7 +21,7 @@ BEGIN
         Role VARCHAR(16) NOT NULL CHECK(Role IN ('employer','expert')),
         Product VARCHAR(24) NOT NULL CHECK(Product IN ('employer_pro','expert_pro')),
         Mode VARCHAR(16) NOT NULL CHECK(Mode IN ('demo','sandbox')),
-        Status VARCHAR(32) NOT NULL CHECK(Status IN ('created','initiating','awaiting_confirmation','confirming','demo_confirmed','sandbox_confirmed','rejected','uncertain')),
+        Status VARCHAR(32) NOT NULL CHECK(Status IN ('created','initiating','awaiting_confirmation','confirming','demo_confirmed','sandbox_confirmed','rejected','uncertain','refunded')),
         Amount DECIMAL(12,3) NOT NULL CHECK(Amount>0),
         Currency CHAR(3) NOT NULL CHECK(Currency='JOD'),
         MessageId NVARCHAR(160) NULL,
@@ -33,6 +33,15 @@ BEGIN
     CREATE INDEX IX_WorkspaceSubscriptionPayments_User ON dbo.WorkspaceSubscriptionPayments(UserId,CreatedAt DESC);
     CREATE UNIQUE INDEX UX_WorkspaceSubscriptionPayments_Message ON dbo.WorkspaceSubscriptionPayments(MessageId) WHERE MessageId IS NOT NULL;
     CREATE UNIQUE INDEX UX_WorkspaceSubscriptionPayments_Confirmation ON dbo.WorkspaceSubscriptionPayments(ConfirmationId) WHERE ConfirmationId IS NOT NULL;
+END;
+-- Older installations: allow the 'refunded' status used when a plan is cancelled within 24 hours.
+DECLARE @statusCheck SYSNAME=(SELECT TOP(1) name FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID('dbo.WorkspaceSubscriptionPayments')
+    AND definition LIKE '%awaiting_confirmation%' AND definition NOT LIKE '%refunded%');
+IF @statusCheck IS NOT NULL
+BEGIN
+    DECLARE @dropStatusCheck NVARCHAR(400)=N'ALTER TABLE dbo.WorkspaceSubscriptionPayments DROP CONSTRAINT '+QUOTENAME(@statusCheck);
+    EXEC(@dropStatusCheck);
+    EXEC(N'ALTER TABLE dbo.WorkspaceSubscriptionPayments ADD CONSTRAINT CK_WorkspaceSubscriptionPayments_Status CHECK(Status IN (''created'',''initiating'',''awaiting_confirmation'',''confirming'',''demo_confirmed'',''sandbox_confirmed'',''rejected'',''uncertain'',''refunded''))');
 END;
 IF OBJECT_ID('dbo.WorkspaceSubscriptionUsage','U') IS NULL
 BEGIN

@@ -72,6 +72,22 @@ public sealed class OfficialResourceService(HttpClient http, IMemoryCache cache,
         return null;
     }
 
+    // Course advertisements are styled cards inside the lesson itself.
+    private static string WithoutPromotions(string body)
+    {
+        while (Regex.Match(body, "<div\\b[^>]*style=[\"'][^\"']*border-radius:\\s*12px;\\s*padding:\\s*28px[^>]*>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)) is { Success: true } card)
+        {
+            var depth = 0; var finish = body.Length;
+            foreach (Match tag in Regex.Matches(body[card.Index..], @"</?div\b[^>]*>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)))
+            {
+                depth += tag.Value.StartsWith("</", StringComparison.Ordinal) ? -1 : 1;
+                if (depth == 0) { finish = card.Index + tag.Index + tag.Length; break; }
+            }
+            body = body.Remove(card.Index, finish - card.Index);
+        }
+        return body;
+    }
+
     public static string Normalize(string text) => Regex.Replace(text, @"\s+", " ").Trim();
 
     public static string LessonHtml(string html, string host)
@@ -80,6 +96,8 @@ public sealed class OfficialResourceService(HttpClient http, IMemoryCache cache,
         {
             // W3Schools uses a nested div, not a main/article element. Exclude the entire tutorial menu.
             html = Regex.Replace(html, @"<(script|style)\b[^>]*>[\s\S]*?</\1>", " ", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+            // Commented-out copies of the layout hold a second id='main' and unbalanced divs.
+            html = Regex.Replace(html, @"<!--[\s\S]*?-->", " ", RegexOptions.None, TimeSpan.FromSeconds(1));
             var start = Regex.Match(html, "<div\\b[^>]*\\bid=[\"']main[\"'][^>]*>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
             if (!start.Success) return "";
             var depth = 1;
@@ -91,7 +109,7 @@ public sealed class OfficialResourceService(HttpClient http, IMemoryCache cache,
             }
             // Ads and course promotions follow the lesson's bottom navigation.
             var end = Regex.Match(body, "<div\\b[^>]*(?:class=[\"'][^\"']*bottomad|id=[\"'](?:bottomads|exercisecontainer))", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
-            return end.Success ? body[..end.Index] : body;
+            return WithoutPromotions(end.Success ? body[..end.Index] : body);
         }
         var main = Regex.Match(html, @"<(?:main|article)\b[^>]*>([\s\S]*?)</(?:main|article)>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
         html = main.Success ? main.Groups[1].Value : html;

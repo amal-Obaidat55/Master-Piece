@@ -30,7 +30,7 @@ public partial class EmployerStore(Database database)
                 p.Headline, p.Location, p.Summary, p.YearsExperience,
                 (SELECT STRING_AGG(CONVERT(nvarchar(max), s.Name), CHAR(31))
                     FROM dbo.UserSkills us JOIN dbo.Skills s ON s.SkillId = us.SkillId WHERE us.UserId = u.UserId),
-                r.FileName, r.ExtractedText, a.Status, a.MatchScore,
+                r.FileName, r.ExtractedText, a.Status,
                 (SELECT STRING_AGG(CONVERT(nvarchar(max), s.Name), CHAR(31))
                     FROM dbo.JobSkills js JOIN dbo.Skills s ON js.SkillId = s.SkillId WHERE js.JobId = j.JobId AND js.IsRequired = 1),
                 j.Requirements
@@ -46,18 +46,11 @@ public partial class EmployerStore(Database database)
 
     private static HiringCandidate Candidate(SqlDataReader row, IReadOnlyList<string> knownSkills)
     {
-        var skills = Skills(Text(row, 9));
-        var required = Skills(Text(row, 14));
-        var requirements = Text(row, 15);
-        if (required.Length == 0 && !string.IsNullOrWhiteSpace(requirements))
-            required = knownSkills.Where(skill => EmployerText.MentionsSkill(requirements, skill)).ToArray();
-        var matched = skills.Intersect(required, StringComparer.OrdinalIgnoreCase).ToArray();
-        decimal? score = Number(row, 13);
-        if (required.Length > 0)
-            score = 100m * matched.Length / required.Length;
+        var resume = Text(row, 11);
+        var overlap = ApplicationSkills.Compare(Skills(Text(row, 9)), resume, Skills(Text(row, 13)), Text(row, 14), knownSkills);
         return new HiringCandidate(row.GetInt32(0), row.GetInt32(1), row.GetString(2), row.GetString(3).Trim(),
-            row.GetString(4), Text(row, 5), Text(row, 6), Text(row, 7), Number(row, 8), skills,
-            Text(row, 10), Text(row, 11), row.GetString(12), score, matched, required.Length > 0);
+            row.GetString(4), Text(row, 5), Text(row, 6), Text(row, 7), Number(row, 8), overlap.Skills,
+            Text(row, 10), resume, row.GetString(12), overlap.Score, overlap.Matched, overlap.Required.Length > 0);
     }
 
     public bool ChangeStage(int owner, int user, int application, string stage, bool shortlist)

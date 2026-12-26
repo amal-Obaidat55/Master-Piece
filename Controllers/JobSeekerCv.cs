@@ -21,7 +21,7 @@ public partial class JobSeekerController
         var listing = int.TryParse(job, out var id) ? jobs.FindJob(UserId, id) : null;
         if (selected?.ResumeId is int savedResume && DraftSource(savedResume, selected.Resume) is { } source)
         {
-            ViewData["Draft"] = CvDraft.Create(source, selected.Review?.Rewrites ?? [], IsPdf(selected.Resume));
+            ViewData["Draft"] = CvDraft.Create(source, selected.Review?.Rewrites ?? [], IsPdf(selected.Resume), selected.Review?.OptimizedSummary);
             ViewData["CompanyKeywords"] = selected.Review?.EmployerResearch?.Keywords
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(keyword => keyword, keyword => EmployerText.MentionsSkill(source, keyword), StringComparer.OrdinalIgnoreCase);
         }
@@ -130,14 +130,23 @@ public partial class JobSeekerController
 
     [Authorize(Roles = "job_seeker")]
     [HttpPost]
-    public IActionResult DeleteCv(int resume) =>
-        Go(nameof(CvAnalyzer), seeker.DeleteResume(UserId, resume) ? "CV deleted. Its reports are in CV history." : "This CV is unavailable.");
+    public IActionResult DeleteCv(int resume)
+    {
+        var name = seeker.Resumes(UserId).Find(item => item.Id == resume)?.Name;
+        return Deleted(nameof(CvAnalyzer), seeker.DeleteResume(UserId, resume), "CV deleted. Its reports are in CV history.", "This CV is unavailable.", name);
+    }
+
+    private IActionResult Deleted(string page, bool deleted, string done, string unavailable, string? name = null)
+    {
+        if (deleted) new PaperScene("crumple", done, name).Show(TempData);
+        return Go(page, deleted ? done : unavailable);
+    }
 
     [Authorize(Roles = "job_seeker")]
     [HttpPost]
     public IActionResult DeleteCvAnalysis(int analysis) => !ModelState.IsValid || analysis <= 0
         ? BadRequest()
-        : Go(nameof(CvHistory), seeker.DeleteAnalysis(UserId, analysis) ? "Analysis deleted." : "This analysis is unavailable.");
+        : Deleted(nameof(CvHistory), seeker.DeleteAnalysis(UserId, analysis), "Analysis deleted.", "This analysis is unavailable.");
 
     [Authorize(Roles = "job_seeker")]
     [HttpGet]
@@ -180,12 +189,21 @@ public partial class JobSeekerController
         });
     }
 
+    // Redraws the page after the text is edited or a suggestion is undone.
+    [Authorize(Roles = "job_seeker")]
+    [HttpPost]
+    [RequestSizeLimit(2_000_000)]
+    public IActionResult PreviewOptimizedCv([FromForm] string? text) =>
+        !ModelState.IsValid || text is null || text.Length > CvDraft.ExportTextLimit
+            ? BadRequest()
+            : PartialView("_CvPaper", CvWordExport.Layout(text));
+
     private IActionResult ExportCv(int analysis, string? text)
     {
         var result = seeker.Analyses(UserId, analysis).SingleOrDefault();
         if (result?.ResumeId is not int resumeId || DraftSource(resumeId, result.Resume) is not { } originalText ||
             string.IsNullOrWhiteSpace(originalText)) return NotFound();
-        text ??= CvDraft.Create(originalText, result.Review?.Rewrites ?? [], IsPdf(result.Resume)).Text;
+        text ??= CvDraft.Create(originalText, result.Review?.Rewrites ?? [], IsPdf(result.Resume), result.Review?.OptimizedSummary).Text;
         Response.Headers.CacheControl = "private, no-store";
         var name = Path.GetFileNameWithoutExtension(result.Resume);
         return File(CvWordExport.Create(text, originalText), CvWordExport.ContentType,

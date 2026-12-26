@@ -473,6 +473,11 @@
     </symbol>
   </svg>
 
+  @if (Model.Interview.Score.HasValue)
+  {
+    ViewData["PaperScenes"] = true;
+    <span hidden data-report-scene="@Model.Interview.Id" data-report-score="@reportPercentage" data-report-title="@Model.Interview.Title"></span>
+  }
   @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
   <script src="../js/report.js"></script>

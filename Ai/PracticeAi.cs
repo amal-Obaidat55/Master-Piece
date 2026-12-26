@@ -105,10 +105,15 @@ public sealed partial class PracticeAi
         };
         // Longer question sets need more generation time on a local model.
         var localTimeout = Math.Clamp(25 + setup.QuestionCount * 6, 65, 180);
-        var generated = await Generate<QuestionSet>("practice_questions", QuestionSchema, instructions, input,
+        // Without a required count the small model can return a single question for the whole session.
+        var schema = System.Text.Json.Nodes.JsonNode.Parse(QuestionSchema.GetRawText())!;
+        schema["properties"]!["questions"]!["minItems"] = setup.QuestionCount;
+        schema["properties"]!["questions"]!["maxItems"] = setup.QuestionCount;
+        var generated = await Generate<QuestionSet>("practice_questions", JsonSerializer.SerializeToElement(schema), instructions, input,
             160 + setup.QuestionCount * (UiLanguage.IsArabic(setup.LanguageId) ? 160 : 110), localTimeout, token);
         var questions = generated?.Output.Questions ?? [];
         var fallback = ResumeQuestionPlan(setup, sources).OrderBy(item => Array.IndexOf(sources, item.ResumeAnchor)).ToArray();
+        if (setup.TypeId == "behavioral") fallback = HrFallback(arabic, questionBank);
         var usedText = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var coveredCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -122,6 +127,13 @@ public sealed partial class PracticeAi
             var anchor = question is not null && question.ResumeRef >= 1 && question.ResumeRef <= sources.Length ? sources[question.ResumeRef - 1] : null;
             PracticeQuestion? planned = null;
             var acceptedGenerated = false;
+            // The model often returns the wrong topic number, so match the question to the resume line it really names.
+            if (text is not null && question!.Category != "hr" && (anchor is null || !RefersToAnchor(text, anchor)))
+                anchor = sources.FirstOrDefault(source => !covered.Contains(source) && RefersToAnchor(text, source))
+                    ?? sources.FirstOrDefault(source => RefersToAnchor(text, source));
+            else if (text is not null && anchor is not null && !RefersToAnchor(text, anchor)) anchor = null;
+            if (hint is not null && !InterviewQuestionLogic.CandidateHint(hint))
+                hint = arabic ? "اذكر مثالًا محددًا وما فعلته فيه." : "Give one specific example and what you did.";
             var mentionsRoleOnlySkill = text is not null && roleOnlySkills.Any(skill => EmployerText.MentionsSkill(text, skill));
             var assumesRoleOnlyExperience = mentionsRoleOnlySkill && AssumesPreviousWork().IsMatch(text!);
             var asksAboutRoleOnlySkill = index > 0 && question?.ResumeRef == 0 && mentionsRoleOnlySkill;
@@ -132,8 +144,8 @@ public sealed partial class PracticeAi
                 (setup.TypeId != "behavioral" || InterviewQuestionLogic.IsHrQuestion(text)) && InterviewQuestionLogic.CandidateHint(hint) &&
                 (setup.TypeId != "general" || plan.Count >= Math.Min(3, setup.QuestionCount) || !coveredCategories.Contains(question!.Category)) &&
                 !usedText.Contains(text!) && !InterviewQuestionLogic.Repeats(text!, (recentQuestions ?? []).Concat(plan.Select(item => item.Text))) &&
-                (sources.Length == 0 || question?.Category == "hr" && question.ResumeRef == 0 || asksAboutRoleOnlySkill ||
-                    anchor is not null && RefersToAnchor(text!, anchor) && (covered.Count == sources.Length || !covered.Contains(anchor))))
+                // A question tied to no resume line is fine as long as it does not claim past work.
+                (sources.Length == 0 || anchor is not null || asksAboutRoleOnlySkill || !AssumesPreviousWork().IsMatch(text!)))
             {
                 planned = new(0, null, text!, hint!, 120, ResumeAnchor: anchor);
                 acceptsGenerated = true;
@@ -151,6 +163,24 @@ public sealed partial class PracticeAi
             plan.Add(planned);
         }
         return (plan.ToArray(), acceptsGenerated ? generated!.Value.Model : "local:cv");
+    }
+
+    private static PracticeQuestion[] HrFallback(bool arabic, IReadOnlyList<string>? bank)
+    {
+        string[] curated = arabic
+            ? [ "ما الذي جذبك إلى هذا الدور؟", "صف خلافًا مع زميل، وكيف توصلتما إلى حل.", "حدّثنا عن خطأ ارتكبته، وماذا غيّرت بعده؟",
+                "كيف ترتّب أولوياتك عندما تتزامن عدة مواعيد للتسليم؟", "حدّثنا عن ملاحظة تلقيتها وغيّرت طريقة عملك.", "صف موقفًا ساعدت فيه زميلًا على حل مشكلة.",
+                "حدّثنا عن مرة تغيّرت فيها الخطة فجأة. كيف تأقلمت؟", "ما نقطة القوة التي تعتمد عليها في هذا الدور؟ أعط مثالًا.", "ما المهارة التي تعمل على تحسينها الآن، وكيف؟",
+                "صف موقفًا تعاملت فيه مع شخص منزعج.", "كيف تتصرف عندما لا تعرف كيف تنجز مهمة مطلوبة منك؟", "حدّثنا عن هدف حددته لنفسك وكيف وصلت إليه.",
+                "كيف تشرح فكرة معقدة لشخص لا يعرف مجالك؟", "ما بيئة العمل التي تساعدك على تقديم أفضل ما لديك؟", "أين ترى نفسك بعد سنتين في هذا المجال؟" ]
+            : [ "What attracted you to this role?", "Describe a disagreement with a teammate and how you resolved it.", "Tell me about a mistake you made and what you changed afterwards.",
+                "How do you set priorities when several deadlines arrive together?", "Tell me about feedback that changed the way you work.", "Describe a time you helped someone solve a problem.",
+                "Tell me about a time a plan changed suddenly. How did you adapt?", "Which strength would you rely on in this role? Give an example.", "Which skill are you working on now, and how?",
+                "Describe a time you dealt with an upset person.", "What do you do when you do not know how to complete a task?", "Tell me about a goal you set for yourself and how you reached it.",
+                "How would you explain a complex idea to someone outside your field?", "What kind of team helps you do your best work?", "Where would you like to be in this field in two years?" ];
+        var hint = arabic ? "اذكر الموقف، وما فعلته، ثم النتيجة." : "Describe the situation, what you did, and the result.";
+        return (bank ?? []).OrderBy(_ => Random.Shared.Next()).Concat(curated.OrderBy(_ => Random.Shared.Next()))
+            .Select(item => new PracticeQuestion(0, null, item, hint, 120)).ToArray();
     }
 
     public async Task<InterviewReview?> Evaluate(PracticeRoom room, IReadOnlyList<PracticeAnswer> answers, CancellationToken token,
@@ -311,10 +341,12 @@ public sealed partial class PracticeAi
                 Feedback = CleanRemarks(item.Feedback, spoken: string.IsNullOrWhiteSpace(answers[index].Text))
             }).ToArray();
         }
+        // The model sometimes copies the schema's field name into a recommendation.
+        var nextSteps = result.NextSteps.Select(item => System.Text.RegularExpressions.Regex.Replace(item, @"^\s*VideoTopic\s*:\s*[\w-]+\s*:\s*", "")).ToArray();
         var review = new InterviewReview(generated!.Value.Model, reviewed, criteria, summary,
             arabic ? WithoutDialectRemarks(result.Strengths) : result.Strengths,
             arabic ? WithoutDialectRemarks(result.Improvements) : result.Improvements,
-            arabic ? WithoutDialectRemarks(result.NextSteps) : result.NextSteps, GroundedTraining(result.Training, result.Answers, room, answers, transcripts), RubricScore: overall);
+            arabic ? WithoutDialectRemarks(nextSteps) : nextSteps, GroundedTraining(result.Training, result.Answers, room, answers, transcripts), RubricScore: overall);
         return InterviewCommunicationReview.AddTo(review, room.Settings.LanguageId, answers, transcripts, language);
     }
 

@@ -17,7 +17,7 @@ public sealed record TrainingLesson(string Analysis, string Explanation, string[
 public sealed record TrainingCriterionFeedback(int Index, bool Met, string Quote, string Feedback);
 public sealed record TrainingPracticeFeedback(int Round, int Score, bool Passed, bool Complete, bool ReadyForQuiz,
     string Summary, TrainingCriterionFeedback[] Criteria, string[] Improvements, string ImprovedAnswer,
-    string FollowUp, string Answer, TrainingVoiceFeedback? Voice = null, bool NeedsClarification = false);
+    string FollowUp, string Answer, TrainingVoiceFeedback? Voice = null, bool NeedsClarification = false, bool Unverified = false);
 
 public sealed class TrainingTutorSession(int user, TrainingItem task, TrainingTutorContext context, string language,
     bool interviewSkill, TrainingLesson lesson, OfficialSource[] sources, string reference)
@@ -276,10 +276,11 @@ public sealed class TrainingTutorService(TrainingResearchService research, Ollam
             var minimum = voice?.DurationSeconds is > 0 ? 2 : 20;
             if (answer.Trim().Length < minimum || answer.Length > 6000) { Failure = "answer-length"; return null; }
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-            deadline.CancelAfter(TimeSpan.FromSeconds(125));
+            deadline.CancelAfter(TimeSpan.FromSeconds(200));
             FeedbackDraft? accepted = null;
             var languagePractice = TrainingLanguagePolicy.Applies(session.Task);
             string? revision = null;
+            var disputed = false;
             for (var assessmentAttempt = 0; assessmentAttempt < 2; assessmentAttempt++)
             {
                 await Report(assessmentAttempt == 0 ? "assessing-answer" : "rechecking-answer", assessmentAttempt == 0 ? 40 : 85);
@@ -307,9 +308,10 @@ public sealed class TrainingTutorService(TrainingResearchService research, Ollam
                     Choose quotes from allowedEvidence exactly as supplied. Never paraphrase, translate, fix spelling or add punctuation inside a quote. Select the snippet that actually demonstrates that criterion.
                     A quote's mere presence does not meet a criterion: it must demonstrate the required skill. Generic claims without an example cannot satisfy criteria requiring actions or results.
                     Reassess this CURRENT answer from scratch. A past weakness does not mean this new answer is weak. An explicit responsibility, concrete action and honest non-numerical outcome count as evidence; numerical statistics are not required.
-                    Natural Arabic dialect is acceptable. Never penalise colloquial Arabic or require formal Arabic in an Arabic interview. The summary must agree with the criterion grades: do not claim a result is missing when its criterion is met.
+                    Natural Arabic dialect is acceptable. Never penalise colloquial Arabic or require formal Arabic in an Arabic interview, and never mention or ask to replace colloquial words in criterion feedback or improvements. The summary must agree with the criterion grades: do not claim a result is missing when its criterion is met.
                     Use reference for technical correctness and respect SQL dialects. For hypothetical scenarios assess the proposed actions, not nonexistent past achievements.
                     Do not invent personal facts or punish a legitimate alternative answer. Never infer pace, pronunciation, emotion, eye contact or vocal confidence from text.
+                    In improvedAnswer never claim past projects, jobs or experiences that currentAnswer and context do not state. Any code in it must implement exactly the condition the question asks, for example "under 18" is age < 18.
                     Give a concise summary, 1-3 actionable improvements, an improved answer based only on provided facts (use labelled placeholders for missing facts), and ONE realistic adaptive follow-up question targeting the biggest remaining gap, or transfer to a new situation if strong.
                     The follow-up must remain answerable using the SAME criteria. Include any new scenario in the question itself. If criteria require a real past outcome, ask about the learner's real example instead of switching to an unanswerable hypothetical outcome.
                     Reply in language. Keep summary under 350 characters, criterion feedback under 230, improvedAnswer under 1200, followUp under 400. Do not include URLs.
@@ -371,9 +373,21 @@ public sealed class TrainingTutorService(TrainingResearchService research, Ollam
                         reference = session.Reference }, deadline.Token,
                     outputBudget: 350, timeoutSeconds: 30, preferredModel: model.EvaluationModel);
                 if (review?.Output.AssessmentIsAccurate != true || languagePractice && review?.Output.MeaningPreserved != true)
-                { Failure = deadline.IsCancellationRequested ? "timeout" : review is null ? "model-unavailable" : "verification"; revision = review?.Output.Feedback ?? "Recheck every judgement against the CURRENT answer only. Do not invent experience or numbers. Use clearly marked placeholders for missing facts."; logger.LogDebug("Practice feedback verification failed: met={Grades}; reason={Reason}", string.Join(',', draft.Criteria.Select(criterion => criterion.Met)), revision); continue; }
+                { disputed |= review is not null; Failure = deadline.IsCancellationRequested ? "timeout" : review is null ? "model-unavailable" : "verification"; revision = review?.Output.Feedback ?? "Recheck every judgement against the CURRENT answer only. Do not invent experience or numbers. Use clearly marked placeholders for missing facts."; logger.LogDebug("Practice feedback verification failed: met={Grades}; reason={Reason}", string.Join(',', draft.Criteria.Select(criterion => criterion.Met)), revision); continue; }
                 accepted = draft;
                 break;
+            }
+            if (accepted is null && disputed && Failure == "verification" && !languagePractice)
+            {
+                // The second check disagreed with both gradings. Say so without a score instead of showing nothing.
+                var unverified = new TrainingPracticeFeedback(round, 0, false, false, false,
+                    session.Language == "ar" ? "تعذّر التأكد من صحة التقييم هذه المرة، فلم تُحسب لك درجة. إجابتك محفوظة، ويمكنك إرسالها مرة أخرى."
+                        : "We could not confirm the grading this time, so no score was recorded. Your answer is kept and you can send it again.",
+                    [], [], "", session.Question, answer, NeedsClarification: true, Unverified: true);
+                session.Feedback.Add(unverified);
+                if (session.Feedback.Count > 4) session.Feedback.RemoveAt(0);
+                session.Round++;
+                return unverified;
             }
             if (accepted is null) return null;
             var criteria = accepted.Criteria.OrderBy(item => item.Index).ToArray();
@@ -391,6 +405,7 @@ public sealed class TrainingTutorService(TrainingResearchService research, Ollam
             var improvements = metCount == criteria.Length
                 ? new[] { (session.Language == "ar" ? "تدرّب على السؤال التالي: " : "Practise the next question: ") + accepted.FollowUp }
                 : accepted.Improvements;
+            if (UiLanguage.IsArabic(session.Language)) improvements = PracticeAi.WithoutDialectRemarks(improvements);
             var feedback = new TrainingPracticeFeedback(round, score, passed, complete, !session.InterviewSkill && passed,
                 summary, criteria, improvements, accepted.ImprovedAnswer, accepted.FollowUp, answer,
                 voice ?? (session.NeedsVoicePractice ? new TrainingVoiceFeedback(true, false, null, null, null) : null));

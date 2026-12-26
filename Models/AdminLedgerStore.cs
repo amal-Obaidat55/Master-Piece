@@ -29,7 +29,7 @@ public sealed record AdminAuditPage(bool Ready,string Action,string Outcome,stri
 
 public sealed class AdminLedgerStore(Database database)
 {
-    public static readonly string[] PaymentStatuses=["all","sandbox_confirmed","created","initiating","awaiting_confirmation","confirming","uncertain","rejected","demo_confirmed"];
+    public static readonly string[] PaymentStatuses=["all","sandbox_confirmed","created","initiating","awaiting_confirmation","confirming","uncertain","rejected","demo_confirmed","refunded"];
     public bool PaymentsReady()
     {
         using var c=database.Open();using var q=Database.Command(c,"SELECT CASE WHEN OBJECT_ID('dbo.SeekerSubscriptionPayments','U') IS NOT NULL AND COL_LENGTH('dbo.SeekerSubscriptionPayments','Product') IS NOT NULL THEN 1 ELSE 0 END");

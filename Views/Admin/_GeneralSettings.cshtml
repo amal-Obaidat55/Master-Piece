@@ -1,0 +1,69 @@
+@model AdminSettings
+@{
+    var options = (IReadOnlyList<AdminOption>)ViewData["GeneralOptions"]!;
+    var cvPolicy = (CvAnalysisPolicy)ViewData["CvPolicy"]!;
+    // Older saved values are the numbers 1, 2 and 3. Interview Setup still reads them, so show them as their matching choice.
+    var defaultChoices = new[]
+    {
+        (Key: "typeId", Type: "interview_type", Label: "Interview type", Initial: "1", Old: new[] { "technical", "behavioral", "general" }),
+        (Key: "levelId", Type: "level", Label: "Level", Initial: "1", Old: new[] { "beginner", "intermediate", "advanced" }),
+        (Key: "difficultyId", Type: "difficulty", Label: "Difficulty", Initial: "2", Old: new[] { "easy", "medium", "hard" })
+    };
+}
+<div data-settings-pane="general" id="general">
+<form class="settings view-in" method="post" action="@Url.Action("SaveSettings", "Admin")">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="general">
+  <section class="panel">
+    <div class="panel__head"><h2 class="panel__title">General</h2></div>
+    <div class="panel__body">
+      <div class="form-grid">
+        <div class="field"><label class="field__label" for="s-siteName">Site name</label><input class="input" id="s-siteName" name="siteName" type="text" required maxlength="40" value="@Model.Get("siteName","SpeakUp")"></div>
+      </div>
+      <label class="switch"><input type="checkbox" name="registrationOpen" checked="@Model.On("registrationOpen",true)"><span>Allow new people to create accounts</span></label>
+      <label class="switch"><input type="checkbox" name="maintenanceMode" checked="@Model.On("maintenanceMode")"><span>Maintenance mode. Only admins can use the platform</span></label>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel__head"><h2 class="panel__title">Limits</h2></div>
+    <div class="panel__body">
+      <div class="form-grid">
+        <div class="field"><label class="field__label" for="s-cvMaxMB">Largest CV file (MB)</label><input class="input" id="s-cvMaxMB" name="cvMaxMB" type="number" required min="1" max="50" value="@Model.Get("cvMaxMB","5")">
+          <span class="field__hint"><span>Current upload limit (MB):</span> <strong>@cvPolicy.MaxMegabytes</strong>. <span>The lower of this setting and the CVs page limit applies.</span> <a class="link" href="@Url.Action("Cv", "Admin")">Open the CVs page</a></span></div>
+        <div class="field"><label class="field__label" for="s-ext">Allowed CV file types</label><input class="input" id="s-ext" name="cvExtensions" type="text" placeholder=".pdf, .docx" value="@Model.Get("cvExtensions",".pdf, .docx, .txt")"><span class="field__hint">Supported types are .pdf, .docx and .txt. Separate with commas.</span></div>
+        <div class="field"><label class="field__label" for="s-jdMaxChars">Longest job description (characters)</label><input class="input" id="s-jdMaxChars" name="jdMaxChars" type="number" required min="500" max="8000" value="@CvAnalysisPolicy.ReadLimit(Model, "jdMaxChars", 8000, 500, 8000)"></div>
+        <div class="field"><label class="field__label" for="s-questionsMin">Fewest questions</label><input class="input" id="s-questionsMin" name="questionsMin" type="number" required min="@PracticeDefaults.MinimumQuestions" max="@PracticeDefaults.MaximumQuestions" value="@CvAnalysisPolicy.ReadLimit(Model, "questionsMin", PracticeDefaults.MinimumQuestions, PracticeDefaults.MinimumQuestions, PracticeDefaults.MaximumQuestions)"></div>
+        <div class="field"><label class="field__label" for="s-questionsMax">Most questions</label><input class="input" id="s-questionsMax" name="questionsMax" type="number" required min="@PracticeDefaults.MinimumQuestions" max="@PracticeDefaults.MaximumQuestions" value="@CvAnalysisPolicy.ReadLimit(Model, "questionsMax", 20, PracticeDefaults.MinimumQuestions, PracticeDefaults.MaximumQuestions)"></div>
+        <div class="field"><label class="field__label" for="s-durationMin2">Shortest interview (minutes)</label><input class="input" id="s-durationMin2" name="durationMin2" type="number" required min="1" value="@Model.Get("durationMin2","5")"></div>
+        <div class="field"><label class="field__label" for="s-durationMax">Longest interview (minutes)</label><input class="input" id="s-durationMax" name="durationMax" type="number" required min="1" max="240" value="@Model.Get("durationMax","60")"></div>
+        <div class="field"><label class="field__label" for="s-durationStep">Time slider step (minutes)</label><input class="input" id="s-durationStep" name="durationStep" type="number" required min="1" value="@Model.Get("durationStep","5")"></div>
+      </div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel__head"><h2 class="panel__title">Defaults in Interview Setup</h2></div>
+    <div class="panel__body">
+      <div class="form-grid">
+        @foreach (var choice in defaultChoices)
+        {
+            var saved = Model.Get(choice.Key, choice.Initial);
+            var current = saved is "1" or "2" or "3" ? choice.Old[int.Parse(saved) - 1] : saved;
+            var items = options.Where(item => item.Type == choice.Type && item.Active).ToList();
+            <div class="field"><label class="field__label" for="s-@choice.Key">@choice.Label</label><select class="select" id="s-@choice.Key" name="@choice.Key">
+              <option value="" selected="@(current == "")">None</option>
+              @foreach (var item in items)
+              {
+                  <option value="@item.Value" selected="@(current == item.Value)">@item.Name</option>
+              }
+              @if (current != "" && items.All(item => item.Value != current))
+              {
+                  <option value="@current" selected>@AdminText.Label(current) (not shown to users)</option>
+              }
+            </select></div>
+        }
+        <a class="link" href="#platform-interviews">Set interview language and question count</a>
+        <a class="link" href="@Url.Action("Schedules", "Admin")#schedule-rules">Set the default session length</a>
+      </div>
+    </div>
+  </section>
+  <div class="savebar"><span class="small faint"></span><button class="btn btn--primary" type="submit">Save settings</button></div>
+</form>
+</div>

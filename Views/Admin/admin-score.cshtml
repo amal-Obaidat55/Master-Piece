@@ -165,48 +165,6 @@
       </div>
     </div>
   </div>
-        <div class="modal" id="modal-user" role="dialog" aria-modal="true" aria-labelledby="modal-user-t" hidden>
-            <div class="modal__dialog">
-                <div class="modal__head">
-                    <h2 class="h3" id="modal-user-t" data-title>Add user</h2><button class="iconBtn" type="button"
-                        data-close aria-label="Close"><svg class="icon" aria-hidden="true">
-                            <use href="#i-x" />
-                        </svg></button>
-                </div>
-                <div class="modal__body">
-                    <form class="form-grid" novalidate onsubmit="return false">
-                        <div class="field"><label class="field__label" for="f-name">Full name</label><input
-                                class="input" id="f-name" name="name" type="text" required minlength="2" maxlength="80">
-                        </div>
-                        <div class="field"><label class="field__label" for="f-email">Email</label><input class="input"
-                                id="f-email" name="email" type="email" required></div>
-                        <div class="field"><label class="field__label" for="f-role">Role</label><select class="select"
-                                id="f-role" name="role" required>
-                                <option value="">Choose one</option>
-                                <option value="user">Job seeker</option>
-                                <option value="employer">Employer</option>
-                                <option value="expert">Expert</option>
-                                <option value="admin">Admin</option>
-                            </select></div>
-                        <div class="field"><label class="field__label" for="f-status">Status</label><select
-                                class="select" id="f-status" name="status" required>
-                                <option value="">Choose one</option>
-                                <option value="active">Active</option>
-                                <option value="suspended">Suspended</option>
-                            </select></div>
-                        <div class="field" data-create-only><label class="field__label"
-                                for="f-password">Password</label><input class="input" id="f-password" name="password"
-                                type="password" required minlength="8" autocomplete="new-password"><span
-                                class="field__hint">At least 8 characters. The
-                                user can change it
-                                later.</span></div>
-                    </form>
-                </div>
-                <div class="modal__foot"><button class="btn btnGhost" type="button" data-close>Cancel</button>
-                    <button class="btn btn--primary" type="button" data-save="Saved.">Save</button>
-                </div>
-            </div>
-        </div>
         <div class="modal" id="modal-criterion" role="dialog" aria-modal="true" aria-labelledby="modal-criterion-t" hidden>
     <div class="modal__dialog">
       <div class="modal__head">

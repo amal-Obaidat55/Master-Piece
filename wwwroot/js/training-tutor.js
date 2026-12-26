@@ -187,7 +187,8 @@
       completed = false;
       quiz.hidden = true;
       next.hidden = false;
-      next.textContent = dialog.lang === 'ar' ? 'وضّح إجابتك' : 'Clarify your answer';
+      next.textContent = value.unverified ? (dialog.lang === 'ar' ? 'أرسل إجابتك مرة أخرى' : 'Send your answer again')
+        : dialog.lang === 'ar' ? 'وضّح إجابتك' : 'Clarify your answer';
       return;
     }
     feedback.append(paragraph(copy.assessed(value.score)), paragraph(value.summary));

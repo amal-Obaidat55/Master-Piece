@@ -16,6 +16,8 @@ public partial class ExpertStore(Database database)
             FROM dbo.ExpertReviews r WHERE r.ExpertUserId=p.UserId
         ) stats
         WHERE u.IsActive=1 AND u.Role='expert'
+            AND NOT EXISTS (SELECT 1 FROM dbo.ContentBlocks b WHERE b.AudienceRole='admin'
+                AND b.ContentKey=CONCAT('account-review:',u.UserId) AND b.IsPublished=0)
         """;
 
     public List<ExpertCard> Directory() => Read(ExpertSelect + """

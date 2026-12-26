@@ -19,6 +19,9 @@ public partial class AdminController
         return RedirectToAction(page, null, null, fragment);
     }
 
+    // A record that has just been created has no ID yet at this point.
+    private static string Target(int id) => id == 0 ? "new" : id.ToString();
+
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static bool SafeLink(string? value) => value is null ||
@@ -58,7 +61,7 @@ public partial class AdminController
             return Back(page,"Practice AI and voice currently support General, Technical, Behavioral and Job-specific interviews in English or Arabic. Choose a supported option or leave this one inactive.",tab);
         try
         {
-            return Back(page,AuditSuccess(store.SaveOption(id,kind,value,name,description,sortOrder,active,dir),"option.save",kind,id.ToString(),active?"Interview option activated or updated.":"Interview option deactivated or updated.")
+            return Back(page,AuditSuccess(store.SaveOption(id,kind,value,name,description,sortOrder,active,dir),"option.save",kind,Target(id),active?"Interview option activated or updated.":"Interview option deactivated or updated.")
                 ? "Option saved." : "Option unavailable.",tab);
         }
         catch (SqlException error) when (error.Number is 2601 or 2627)
@@ -81,7 +84,7 @@ public partial class AdminController
             (difficultyId is not null && !Valid("difficulty",difficultyId)) || (languageId is not null && !Valid("language",languageId)))
             return Back(nameof(Questions),"Choose options from the question bank.");
         var item=new AdminQuestion(id,text,null,typeId,difficultyId,active,hint,levelId,languageId,timeLimitSec,tags,idealAnswer);
-        return Back(nameof(Questions),AuditSuccess(store.SaveQuestion(item,UserId),"question.save","question",id.ToString(),"Question bank item saved.") ? "Question saved." : "Question unavailable.");
+        return Back(nameof(Questions),AuditSuccess(store.SaveQuestion(item,UserId),"question.save","question",Target(id),"Question bank item saved.") ? "Question saved." : "Question unavailable.");
     }
 
     [HttpPost]
@@ -116,7 +119,7 @@ public partial class AdminController
             return Back(page,"Check the criterion and weight.",fragment);
         try
         {
-            return Back(page,AuditSuccess(store.SaveDraftCriterion(new AdminCriterion(id,name,description,weight,active),UserId),"rubric.draft","criterion",id.ToString(),"Rubric draft criterion saved.")
+            return Back(page,AuditSuccess(store.SaveDraftCriterion(new AdminCriterion(id,name,description,weight,active),UserId),"rubric.draft","criterion",Target(id),"Rubric draft criterion saved.")
                 ? "Criterion saved to the draft. Publish the rubric to apply it." : "Criterion unavailable or duplicate.",fragment);
         }
         catch (SqlException error) when (error.Number is 2601 or 2627)
@@ -171,6 +174,7 @@ public partial class AdminController
         var text=new StringBuilder("Document,Owner,Type,Uploaded,Review status\r\n");
         foreach(var item in store.Documents())
             text.AppendLine(string.Join(",",new[]{item.Title,item.Owner,item.Type,item.Uploaded.ToString("yyyy-MM-dd"),item.Status}.Select(CsvCell)));
+        audit.TryAppend(UserId,"admin","document.export","review_queue","all","Review queue exported.");
         return File(Encoding.UTF8.GetBytes(text.ToString()),"text/csv","review-queue.csv");
     }
 
@@ -185,6 +189,7 @@ public partial class AdminController
     {
         var document=store.Documents().FirstOrDefault(item=>item.Id==id && item.Kind=="cv");
         if (document is null) return NotFound();
+        audit.TryAppend(UserId,"admin","document.download","cv",id.ToString(),"CV download requested.");
         var file=document.FileUrl;
         if (file is not null && file.StartsWith("/uploads/",StringComparison.Ordinal) &&
             file.IndexOfAny(['\\','?','#','%'])<0)
@@ -213,7 +218,7 @@ public partial class AdminController
             sortOrder<0 || !SafeLink(href) || (kind=="announcement" && type is not ("info" or "warning")))
             return Back(nameof(Dashboard),"Check the content fields and use a local link.",tab);
         var item=new AdminContent(id,prefix+Guid.NewGuid().ToString("N"),title,body,active,sortOrder,href,type);
-        return Back(nameof(Dashboard),AuditSuccess(store.SaveContent(item,prefix,UserId),"content.save",kind,id.ToString(),"Site content saved.") ? "Content saved." : "Content unavailable.",tab);
+        return Back(nameof(Dashboard),AuditSuccess(store.SaveContent(item,prefix,UserId),"content.save",kind,Target(id),"Site content saved.") ? "Content saved." : "Content unavailable.",tab);
     }
 
     [HttpPost]
@@ -264,7 +269,7 @@ public partial class AdminController
     {
         var (page,fragment,keys)=scope switch
         {
-            "general"=>(nameof(Dashboard),"settings",new[] {"siteName","supportEmail","registrationOpen","maintenanceMode","cvMaxMB","cvExtensions",
+            "general"=>(nameof(Settings),"general",new[] {"siteName","supportEmail","registrationOpen","maintenanceMode","cvMaxMB","cvExtensions",
                 "jdMaxChars","questionsMin","questionsMax","durationMin2","durationMax","durationStep","typeId","levelId","difficultyId"}),
             "platform"=>(nameof(Settings),"platform-access",new[] {"seeker-practice","seeker-cv","seeker-matching",
                 "employer-matching","seeker-bookings","expert-bookings","default-language","question-count","fallback-bank","default-theme","support-email"}),

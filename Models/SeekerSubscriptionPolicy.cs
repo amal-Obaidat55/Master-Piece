@@ -54,8 +54,10 @@ public sealed record SeekerMembership(DateTime? TrialStarted, DateTime? PaidThro
 public sealed record SeekerPayment(Guid Id, string Mode, string Status, decimal Amount, string Currency,
     string? MessageId, string? InstructionId, string? ConfirmationId, DateTime CreatedAt, string Product = SeekerSubscriptionPolicy.MonthlyProduct)
 {
+    public bool IsMeps => MepsGateway.IsMepsOrder(MessageId);
     public bool IsSingleInterview => Product == SeekerSubscriptionPolicy.InterviewProduct;
     public string ProductName => IsSingleInterview ? "Single Interview" : "SpeakUp Pro";
 }
 public sealed record SeekerSubscriptionPage(bool StorageReady, bool SandboxReady, bool DemoAvailable,
-    SeekerMembership Membership, IReadOnlyList<SeekerPayment> Payments, SeekerPayment? Selected, bool TrialCheckout = false);
+    SeekerMembership Membership, IReadOnlyList<SeekerPayment> Payments, SeekerPayment? Selected, bool TrialCheckout = false,
+    ActiveSubscriptionPayment? ActivePayment = null, bool MepsReady = false);

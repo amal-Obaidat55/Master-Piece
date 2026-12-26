@@ -2,7 +2,7 @@
 @{
   var jobs = (IReadOnlyList<Job>)ViewData["Jobs"]!;
   var jobId = ViewData["JobId"] as int?;
-  var scores = (IReadOnlyDictionary<int, decimal?>)ViewData["MatchScores"]!;
+  var matches = (IReadOnlyDictionary<int, (string MatchText, string SkillNote)>)ViewData["SkillMatches"]!;
 }
 <!doctype html>
 <html lang="en" dir="ltr">
@@ -99,7 +99,7 @@
             <div class="dropdown-panel__head"><strong>Notifications</strong><button class="link small" type="button"
                 id="notif-read">Mark all read</button></div>
             <div class="notif__list">
-              <a class="notif__item is-unread" href="@Url.Action("Dashboard", "JobSeeker")"><span>Welcome to SpeakUp ! Your demo workspace is
+              <a class="notif__item is-unread" href="@Url.Action("Dashboard", "Employer")"><span>Welcome to SpeakUp ! Your demo workspace is
                   ready.</span><time class="small faint">Today</time></a>
             </div>
           </div>
@@ -114,7 +114,7 @@
           <div class="dropdown-panel user-menu" id="user-panel" hidden>
             <div class="user-menu__who"><strong>Alex Morgan</strong><span class="small muted">alex@example.com</span>
             </div>
-            <a class="menu-item" href="@Url.Action("Profile", "JobSeeker")"><svg class="icon" aria-hidden="true">
+            <a class="menu-item" href="@Url.Action("CompanyProfile", "Employer")"><svg class="icon" aria-hidden="true">
                 <use href="#i-user" />
               </svg> Profile</a>
             <a class="menu-item" href="@Url.Action("Index", "Home")"><svg class="icon" aria-hidden="true">
@@ -174,7 +174,14 @@
                     <td data-managed-job-search>@application.Title</td>
                     <td><span class="badge @(application.Status == "applied" ? "badge-green" : "") @(application.StatusLabel == "Offer" ? "applicant-offer" : "")">@application.StatusLabel</span></td>
                     <td>@application.Date.ToString("MMM dd, yyyy")</td>
-                    <td><strong>@(scores.GetValueOrDefault(application.Id) is decimal score ? $"{score:0.#}%" : "-")</strong></td>
+                    <td class="applicants-directory__skills">
+                      @if (matches.TryGetValue(application.Id, out var match))
+                      {
+                        <strong>@match.MatchText</strong>
+                        <div class="small muted">@match.SkillNote</div>
+                      }
+                      else { <span class="small muted">Unavailable</span> }
+                    </td>
                     <td><div class="applicants-directory__row-actions">
                       <a class="btn btnOutline" href="@Url.Action("CandidateProfile", "Employer", new { application = application.Id })">View profile</a>
                       <a class="btn btnAccent" href="@Url.Action("AiCandidateMatching", "Employer", new { job = application.JobId })">Open role matching</a>

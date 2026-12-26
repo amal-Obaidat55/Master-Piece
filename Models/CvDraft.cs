@@ -4,11 +4,11 @@ using System.Xml;
 
 namespace SpeakUp.Models;
 
-public sealed partial record CvDraft(string Text, IReadOnlyList<CvRewrite> Changes)
+public sealed partial record CvDraft(string Text, IReadOnlyList<CvRewrite> Changes, string? Summary = null)
 {
     public const int ExportTextLimit = 100_000;
 
-    public static CvDraft Create(string source, IEnumerable<CvRewrite> suggestions, bool fromPdf = false)
+    public static CvDraft Create(string source, IEnumerable<CvRewrite> suggestions, bool fromPdf = false, string? summary = null)
     {
         var applied = new List<CvRewrite>();
         var lines = fromPdf ? PdfParagraphs(source, applied) : Lines(source);
@@ -27,7 +27,17 @@ public sealed partial record CvDraft(string Text, IReadOnlyList<CvRewrite> Chang
             lines[index] = candidate;
             applied.Add(new(original, candidate));
         }
-        return new(string.Join('\n',lines), applied);
+        // A summary is only added to a CV that has none, directly above its first section.
+        var text = lines.ToList();
+        var at = CvWordExport.FirstSection(lines);
+        var added = string.IsNullOrWhiteSpace(summary) || at < 0 || CvWordExport.HasSummary(lines) ? null : summary.Trim();
+        if (added is not null)
+        {
+            var heading = lines.Any(Localization.UiLanguage.HasArabicLetters) && !lines.Any(line => CvWordExport.IsEnglishHeading(line))
+                ? "الملخص المهني" : "Professional Summary";
+            text.InsertRange(at, [heading, added, ""]);
+        }
+        return new(string.Join('\n', text), applied, added);
     }
 
     private static string[] PdfParagraphs(string source, ICollection<CvRewrite> changes)
@@ -61,23 +71,65 @@ public sealed partial record CvDraft(string Text, IReadOnlyList<CvRewrite> Chang
         !IsBullet(next) && !CvText.IsHeading(next) && !BlockBoundary().IsMatch(next) &&
         (previous.EndsWith(',') || PendingWord().IsMatch(previous) || char.IsLower(next[0]) || next.Contains(',') || next.EndsWith('.'));
 
+    // PDF text arrives cut at the page edge. The analysis must see the same whole sentences as the draft.
+    public static string JoinPdfLines(string source) => string.Join('\n', PdfParagraphs(source, []));
+
     public static bool CanPolish(string line)
     {
         var text = WithoutBullet(line);
-        return text.Length is >= 24 and <= 360 && ActionLine().IsMatch(text) &&
+        // A sentence of its own, such as a project description, can be improved as well as a bullet.
+        var sentence = text.EndsWith('.') && Tokens().Count(text) >= 8;
+        // Several items on one line ("• Teamwork • Leadership") are a list, not a sentence to rewrite.
+        return text.Length is >= 24 and <= 600 && !text.Contains('•') && (IsBullet(line) || ActionLine().IsMatch(text) || sentence) &&
             !SensitiveOrConditional().IsMatch(text);
     }
 
     public static bool CanApply(string original, string? suggested)
     {
-        if (!CanPolish(original) || string.IsNullOrWhiteSpace(suggested) || suggested.Length > 500 ||
+        if (!CanPolish(original) || string.IsNullOrWhiteSpace(suggested) || suggested.Length > 700 ||
             suggested.Contains('\n') || suggested.Contains('\r') || SensitiveOrConditional().IsMatch(suggested))
             return false;
-        var before = Tokens().Matches(Simplify(WithoutBullet(original))).Select(token => token.Value)
-            .SkipWhile(token => token.Equals("I", StringComparison.OrdinalIgnoreCase)).ToArray();
-        var after = Tokens().Matches(Simplify(WithoutBullet(suggested))).Select(token => token.Value).ToArray();
-        return before.Length > 0 && before.Length == after.Length &&
-            before[0].Equals(after[0], StringComparison.OrdinalIgnoreCase) && before.Skip(1).SequenceEqual(after.Skip(1));
+        return KeepsFacts(WithoutBullet(original), WithoutBullet(suggested));
+    }
+
+    // A rewrite may change the wording but never the facts: every number and tool stays, none appears, and it
+    // claims no more responsibility or success than the original line did.
+    public static bool KeepsFacts(string original, string suggested)
+    {
+        static string[] Numbers(string text) => Figures().Matches(text).Select(match => match.Value).Order().ToArray();
+        static int Words(string text) => Tokens().Matches(text).Count;
+        if (!Numbers(original).SequenceEqual(Numbers(suggested))) return false;
+        // Ongoing work ("Building ...") is not turned into finished work ("Built ...").
+        if (Ongoing().IsMatch(original) && !Ongoing().IsMatch(suggested)) return false;
+        // The line stays in its language, and help with a task never turns into doing all of it.
+        if (Localization.UiLanguage.HasArabicLetters(original) != Localization.UiLanguage.HasArabicLetters(suggested)) return false;
+        if (SharedWork().IsMatch(original) && !SharedWork().IsMatch(suggested)) return false;
+        if (NewClaims(original, suggested) || NewClaims(suggested, original, namesOnly: true)) return false;
+        return Words(suggested) <= Words(original) * 1.5 + 3 && Words(suggested) >= Words(original) * 0.6;
+    }
+
+    // True when text names a tool, product or achievement that source does not.
+    public static bool NewClaims(string source, string text, bool namesOnly = false)
+    {
+        var known = Tokens().Matches(source).Select(match => match.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var technologies = Ai.CvEvidence.NamedTechnologies(source).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (Ai.CvEvidence.NamedTechnologies(text).Any(name => !technologies.Contains(name))) return true;
+        foreach (Match match in Names().Matches(text))
+        {
+            // The first word of a sentence is capitalised whatever it is.
+            var before = text[..match.Index].TrimEnd();
+            var opensSentence = before.Length == 0 || before[^1] is '.' or '!' or '?' or '\n';
+            var technical = match.Value.Skip(1).Any(letter => char.IsUpper(letter) || char.IsDigit(letter) || letter is '+' or '#' or '.');
+            if (match.Value.Length > 1 && (technical || !opensSentence) && char.IsUpper(match.Value[0]) && !known.Contains(match.Value)) return true;
+        }
+        return !namesOnly && Inflation().Matches(text).Any(claim => !source.Contains(claim.Value, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // True when the only difference is punctuation, spacing, capitals or a dropped "Description:" label.
+    public static bool SameWords(string original, string suggested)
+    {
+        static string Words(string value) => string.Concat(Label().Replace(WithoutBullet(value), "").Where(char.IsLetterOrDigit)).ToLowerInvariant();
+        return Words(original) == Words(suggested);
     }
 
     public static string[] Lines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
@@ -109,6 +161,14 @@ public sealed partial record CvDraft(string Text, IReadOnlyList<CvRewrite> Chang
     });
 
     [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
+    [GeneratedRegex(@"^[A-Za-z]{2,}ing\b")] private static partial Regex Ongoing();
+    [GeneratedRegex(@"^(?:Description|الوصف)\s*:\s*", RegexOptions.IgnoreCase)] private static partial Regex Label();
+    [GeneratedRegex(@"\b(?:help\w*|assist\w*|contribut\w*|participat\w*|support\w*|work(?:ed|ing)? (?:on|with)|collaborat\w*)\b|ساعد|ساهم|شارك|عملت على|تعاون", RegexOptions.IgnoreCase)]
+    private static partial Regex SharedWork();
+    [GeneratedRegex(@"[0-9٠-٩]+(?:[.,][0-9٠-٩]+)*\s*[%٪+]?")] private static partial Regex Figures();
+    [GeneratedRegex(@"(?<![A-Za-z])[A-Za-z][A-Za-z0-9]*(?:[.+#-][A-Za-z0-9+#]+)*[+#]*")] private static partial Regex Names();
+    [GeneratedRegex(@"\b(?:led|leading|lead|managed|managing|owned|spearheaded|architected|directed|oversaw|mentored|expert|expertise|advanced|senior|proficient|successful(?:ly)?|significant(?:ly)?|dramatically|improv\w*|increas\w*|reduc\w*|optimi[sz]\w*|boost\w*|enhanc\w*|scalab\w*|robust|secur\w*|seamless\w*|high[- ]performance|enterprise|production|users?|customers?|clients?|stakeholders?|teams?|efficien\w*|independently|end[- ]to[- ]end|real[- ]time|award\w*|certified)\b|قدت|أدرت|أشرفت|خبير|خبرة|متقدم|بنجاح|حسّنت|حسنت|زدت|زيادة|خفضت|ملحوظ|فريق|المستخدمين|العملاء", RegexOptions.IgnoreCase)]
+    private static partial Regex Inflation();
     [GeneratedRegex(@"^[1-9][0-9]{0,2}$")] private static partial Regex PageNumber();
     [GeneratedRegex(@"\b(?:and|or|with|to|for|of)$", RegexOptions.IgnoreCase)] private static partial Regex PendingWord();
     [GeneratedRegex(@"https?://|[:|@]|\b(?:19|20)\d{2}\b|[–—]|\b(?:trainee|developer|intern|engineer|manager)\s*$", RegexOptions.IgnoreCase)]

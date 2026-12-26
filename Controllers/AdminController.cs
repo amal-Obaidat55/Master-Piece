@@ -30,6 +30,9 @@ public partial class AdminController(Accounts accounts, AdminStore store, AdminA
         if (answer <= 0 || seeker.Recording(answer, user: null) is not { } recording) return NotFound();
         Response.Headers.CacheControl = "private, no-store";
         Response.Headers.XContentTypeOptions = "nosniff";
+        // Players request a recording in pieces, so record it once per admin, answer and hour.
+        audit.TryAppend(UserId,"admin","recording.access","answer",answer.ToString(),"Interview recording opened.",
+            $"recording:{UserId}:{answer}:{DateTime.UtcNow:yyyyMMddHH}");
         return File(recording.Content, recording.Type, enableRangeProcessing: true);
     }
 
@@ -81,10 +84,10 @@ public partial class AdminController(Accounts accounts, AdminStore store, AdminA
     }
 
     [HttpGet]
-    public IActionResult AuditLog(string? action,string? outcome,string? q,string? from,string? to,int p)
+    public IActionResult AuditLog(string? eventAction,string? outcome,string? q,string? from,string? to,int p)
     {
         Response.Headers.CacheControl="private, no-store";
-        return PageView("admin-audit",audit.Events(action,outcome,q,LedgerDate(from),LedgerDate(to),p));
+        return PageView("admin-audit",audit.Events(eventAction,outcome,q,LedgerDate(from),LedgerDate(to),p));
     }
 
     private static DateTime? LedgerDate(string? value) => DateTime.TryParseExact(value,"yyyy-MM-dd",CultureInfo.InvariantCulture,
@@ -191,6 +194,7 @@ public partial class AdminController(Accounts accounts, AdminStore store, AdminA
         foreach (var item in DashboardInterviews(range,type,status,q))
             csv.AppendLine(string.Join(",",new[] {item.Id.ToString(),item.Title,item.Candidate,AdminText.Label(item.Type),
                 AdminText.Label(item.Status),item.Score?.ToString(CultureInfo.InvariantCulture) ?? "",item.Created.ToString("yyyy-MM-dd")}.Select(CsvCell)));
+        audit.TryAppend(UserId,"admin","interview.export","interview_list","filtered","Interview list exported.");
         return File(Encoding.UTF8.GetBytes(csv.ToString()),"text/csv","speakup-interviews.csv");
     }
 

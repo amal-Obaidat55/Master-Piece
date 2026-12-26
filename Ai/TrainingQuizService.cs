@@ -58,7 +58,7 @@ public sealed class TrainingQuizService(OfficialResourceService sources, OllamaC
         {
             if (Ready() is { } existing) return (existing.Id, existing.Quiz);
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-            deadline.CancelAfter(TimeSpan.FromSeconds(90));
+            deadline.CancelAfter(TimeSpan.FromSeconds(180));
             var watch = Stopwatch.StartNew();
             var result = await Generate(user, task, language, topics, deadline.Token);
             logger.LogInformation("Quiz preparation for {Topic} took {Seconds:0.0}s ({Model}, {Result}).", key.Topic, watch.Elapsed.TotalSeconds, model.QuizModel, result is null ? Failure : "ready");

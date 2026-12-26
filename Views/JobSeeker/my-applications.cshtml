@@ -154,7 +154,7 @@
                 @foreach (var application in Model)
                 {
                   var filter = application.Status switch { "applied" or "screening" => "review", "interview" => "interview", "offer" => "offer", _ => "closed" };
-                  <tr data-status="@filter">
+                  <tr data-status="@filter" data-application="@application.Id" data-application-state="@application.Status" data-application-label="@application.CandidateStatus" data-application-title="@application.Title" data-application-company="@application.Company">
                     <td><strong>@application.Title</strong><small>@application.Company</small></td>
                     <td>@application.Date.ToString("MMM dd, yyyy")</td>
                     <td><span class="badge">@application.CandidateStatus</span></td>
@@ -295,6 +295,7 @@
     </symbol>
   </svg>
   <div class="toast" data-toast hidden></div>
+  @{ ViewData["PaperScenes"] = true; }
   @await Html.PartialAsync("_AccountSession")
   <script src="../js/main.js"></script>
   <script src="../js/jobs.js"></script>

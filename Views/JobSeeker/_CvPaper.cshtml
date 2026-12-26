@@ -1,0 +1,24 @@
+@model SpeakUp.Models.CvPaper
+@* Every editable line carries data-line so the page can be read back into the draft text. *@
+<article class="cvpaper__sheet" dir="@(Model.Arabic ? "rtl" : "ltr")" lang="@(Model.Arabic ? "ar" : "en")" translate="no">
+  <header class="cvpaper__head">
+    @if (Model.Name is not null) { <h4 class="cvpaper__name" dir="auto" data-line contenteditable="plaintext-only">@Model.Name</h4> }
+    @if (Model.Headline is not null) { <p class="cvpaper__headline" dir="auto" data-line contenteditable="plaintext-only">@Model.Headline</p> }
+    @if (Model.Contacts.Length > 0)
+    {
+      <ul class="cvpaper__contacts">
+        @foreach (var contact in Model.Contacts) { <li dir="auto" data-line contenteditable="plaintext-only">@contact</li> }
+      </ul>
+    }
+  </header>
+  @foreach (var block in Model.Sections)
+  {
+    <section class="cvpaper__section @(block.Skills ? "cvpaper__section--skills" : null)">
+      @if (block.Title is not null) { <h5 class="cvpaper__title" dir="auto" data-line>@block.Title</h5> }
+      @foreach (var line in block.Lines)
+      {
+        <p class="cvpaper__line cvpaper__line--@line.Kind" dir="auto" data-line data-kind="@line.Kind" contenteditable="plaintext-only">@line.Text</p>
+      }
+    </section>
+  }
+</article>

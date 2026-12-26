@@ -4,7 +4,7 @@
     const box = section.querySelector('[data-match-result]');
     trigger.addEventListener('click', async () => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 95000);
+      const timer = setTimeout(() => controller.abort(), 280000);
       trigger.disabled = true;
       trigger.textContent = 'Analyzing…';
       section.setAttribute('aria-busy', 'true');

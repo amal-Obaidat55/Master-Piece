@@ -128,7 +128,8 @@ public partial class EmployerController(JobStore jobs, Profiles profiles, AdminS
         }
         ViewData["JobId"] = job;
         if (page == "applicants")
-            ViewData["MatchScores"] = employer.Candidates(Owner, job).ToDictionary(item => item.Id, item => item.Match);
+            ViewData["SkillMatches"] = employer.Candidates(Owner, job)
+                .ToDictionary(item => item.Id, item => (item.MatchText, item.SkillNote));
         return PageView(page, jobs.EmployerApplications(Owner, job));
     }
 
@@ -190,7 +191,7 @@ public partial class EmployerController(JobStore jobs, Profiles profiles, AdminS
             }
             catch(Microsoft.Data.SqlClient.SqlException) { /* Usage reporting never blocks existing AI work. */ }
         }
-        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+        return result is null ? StatusCode(503, new { error = "The AI assistant did not respond. Please try again in a moment." })
             : Json(new { result = result.Value.Output, model = result.Value.Model });
     }
 
@@ -206,7 +207,7 @@ public partial class EmployerController(JobStore jobs, Profiles profiles, AdminS
             if (candidate is null || candidate.JobId != job) return NotFound();
         }
         var result = await employerAi.InterviewQuestions(listing, candidate, token);
-        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+        return result is null ? StatusCode(503, new { error = "The AI assistant did not respond. Please try again in a moment." })
             : Json(new { result = result.Value.Output, model = result.Value.Model });
     }
 
@@ -219,7 +220,7 @@ public partial class EmployerController(JobStore jobs, Profiles profiles, AdminS
         if (candidate is null) return NotFound();
         var job = jobs.EmployerJob(Owner, candidate.JobId)!;
         var result = await employerAi.Message(job, candidate, intent, employer.Settings(UserId).Language, token);
-        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+        return result is null ? StatusCode(503, new { error = "The AI assistant did not respond. Please try again in a moment." })
             : Json(new { result = result.Value.Output });
     }
 
@@ -228,7 +229,7 @@ public partial class EmployerController(JobStore jobs, Profiles profiles, AdminS
     {
         var analytics = experience.Analytics(Owner);
         var result = await employerAi.Copilot(analytics, token);
-        return result is null ? StatusCode(503, new { error = "AI is unavailable. Check the local Ollama service and model." })
+        return result is null ? StatusCode(503, new { error = "The AI assistant did not respond. Please try again in a moment." })
             : Json(new { result = result.Value.Output, model = result.Value.Model,
                 metrics = new { analytics.TotalApplicants, analytics.Interviews, analytics.Offers, analytics.ConversionRate } });
     }
@@ -311,7 +312,10 @@ public partial class EmployerController(JobStore jobs, Profiles profiles, AdminS
     public IActionResult MoveApplication(int application, string stage, bool shortlist, int? job)
     {
         if (!EmployerText.Stages.Any(item => item.Value == stage) || shortlist && stage != "screening") return BadRequest();
-        TempData["PageMessage"] = employer.ChangeStage(Owner, UserId, application, stage, shortlist)
+        var moved = employer.ChangeStage(Owner, UserId, application, stage, shortlist);
+        if (moved && jobs.EmployerApplications(Owner, null).Find(item => item.Id == application) is { } row)
+            PaperScene.ForStage(stage, row.Candidate, row.Title)?.Show(TempData);
+        TempData["PageMessage"] = moved
             ? (shortlist ? "Candidate shortlisted." : "Application stage updated.")
             : "This application stage could not be changed.";
         return shortlist ? EmployerPage(nameof(CandidateProfile), application: application) : EmployerPage(nameof(RecruitmentPipeline), job);

@@ -1,0 +1,40 @@
+@model List<AdminAccountReview>
+@{
+    Layout = "_AdminReadOnlyLayout";
+    ViewData["LedgerTitle"] = "Account approvals";
+    ViewData["LedgerSection"] = "approvals";
+}
+<div class="page-head view-in"><div class="page-head__title"><h1 class="h1"><span class="admin-heading-icon"><svg class="admin-icon" viewBox="0 0 24 24"><use href="#admin-i-check-circle" /></svg></span>Account approvals</h1><p class="lead">Check expert and company accounts in one place.</p></div></div>
+<section class="panel ledger-panel">
+    <div class="panel__head"><div><h2 class="h3"><span>Waiting for approval</span> (@Model.Count(account => account.State == "waiting"))</h2><p class="muted small">New company and expert accounts cannot log in until approved. Accounts marked Not reviewed existed before this rule and still work.</p></div>
+        <div class="toolbar"><form class="filters" role="search"><input class="input" type="search" placeholder="Search accounts" aria-label="Search accounts" /></form>
+            <select class="select" data-filter="role" aria-label="Account type"><option value="">All account types</option><option value="employer">Company</option><option value="expert">Expert</option></select>
+            <select class="select" data-filter="state" aria-label="Review state"><option value="">All states</option><option value="waiting">Waiting</option><option value="unreviewed">Not reviewed</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></div></div>
+    <div class="table-wrap"><table class="table ledger-table"><thead><tr><th>Account</th><th>Type</th><th>Profile</th><th>Joined</th><th>State</th><th>Actions</th></tr></thead><tbody>
+    @foreach (var account in Model)
+    {
+        var website = Uri.TryCreate(account.Website, UriKind.Absolute, out var link) && link.Scheme is "http" or "https" ? link : null;
+        <tr data-role="@account.Role" data-state="@account.State">
+            <td data-label="Account"><strong dir="auto">@account.Name</strong><br /><span class="muted small">@account.Email</span>@if (!account.EmailConfirmed) {<br /><span class="pill pill--warn">Email not confirmed</span>}</td>
+            <td data-label="Type">@(account.Role == "employer" ? "Company" : "Expert")</td>
+            <td data-label="Profile" dir="auto">
+                @if (string.IsNullOrWhiteSpace(account.Organisation) && string.IsNullOrWhiteSpace(account.Field) && string.IsNullOrWhiteSpace(account.About)) {<span class="muted">No profile details yet.</span>}
+                else
+                {
+                    <strong>@account.Organisation</strong> <span>@account.Field</span> <span class="muted small">@account.Location</span>
+                    if (website is not null) {<br /><a class="link small" href="@website.AbsoluteUri" target="_blank" rel="noopener noreferrer">@website.Host</a>}
+                    if (!string.IsNullOrWhiteSpace(account.About)) {<details><summary class="small">About</summary><p class="small">@account.About</p></details>}
+                }
+            </td>
+            <td data-label="Joined">@AdminText.Date(account.Created)</td>
+            <td data-label="State"><span class="pill @(account.State == "approved" ? "pill--ok" : account.State == "suspended" ? "pill--bad" : "pill--warn")">@(account.State == "unreviewed" ? "Not reviewed" : AdminText.Label(account.State))</span></td>
+            <td data-label="Actions"><form class="actions" style="flex-wrap:wrap" method="post" action="@Url.Action("ReviewAccount", "Admin")">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@account.Id" />
+                @if (account.State is "waiting" or "unreviewed") {<button class="btn btnAccent btn--sm" type="submit" name="decision" value="approve">Approve</button>}
+                @if (account.State == "approved") {<button class="btn btnOutline btn--sm" type="submit" name="decision" value="withdraw">Withdraw approval</button>}
+                <button class="btn btnOutline btn--sm" type="submit" name="decision" value="@(account.Active ? "suspend" : "activate")">@(account.Active ? "Suspend" : "Activate")</button>
+            </form></td>
+        </tr>
+    }
+    @if (Model.Count == 0) {<tr><td colspan="6" class="ledger-empty-cell">No expert or company accounts yet.</td></tr>}
+    </tbody></table></div>
+</section>

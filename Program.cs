@@ -29,6 +29,11 @@ builder.Services.AddHttpClient<OllamaClient>(client =>
 {
     AllowAutoRedirect = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(3)
 });
+builder.Services.AddSingleton(services => new OllamaModelLoader(new HttpClient(new SocketsHttpHandler
+{
+    AllowAutoRedirect = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(3)
+}) { BaseAddress = new Uri("http://127.0.0.1:11434/"), Timeout = TimeSpan.FromMinutes(4) },
+    services.GetRequiredService<ILogger<OllamaModelLoader>>()));
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<OfficialResourceService>(client => client.Timeout = TimeSpan.FromSeconds(15))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -55,7 +60,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         var accounts = context.HttpContext.RequestServices.GetRequiredService<Accounts>();
         var account = int.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
             ? accounts.Find(id) : null;
-        if (account is null || !account.Active || account.NeedsEmailConfirmation || !context.Principal!.IsInRole(account.Role))
+        if (account is null || !account.Active || account.NeedsEmailConfirmation || account.AwaitingApproval || !context.Principal!.IsInRole(account.Role))
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync();
@@ -99,6 +104,8 @@ builder.Services.AddScoped<AdminLedgerStore>();
 builder.Services.AddScoped<AdminAuditStore>();
 builder.Services.AddHttpClient<JoPaccSubscriptionGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient<MepsGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<PracticeReminderWorker>();
 
 var app = builder.Build();
@@ -127,7 +134,21 @@ if (args is ["--set-password", var email])
 }
 
 app.Use(RequestCancellation.Handle);
-app.UseStaticFiles();
+var staticTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+staticTypes.Mappings[".glb"] = "model/gltf-binary";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = staticTypes });
+// A missing page keeps its 404 status and shows the "page not found" view. Scripts and downloads get the plain status.
+app.UseStatusCodePages(async pages =>
+{
+    var http = pages.HttpContext;
+    if (http.Response.StatusCode != StatusCodes.Status404NotFound || !HttpMethods.IsGet(http.Request.Method) ||
+        !http.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase)) return;
+    http.Request.Path = "/JobSeeker/NotFoundPage";
+    http.Request.QueryString = QueryString.Empty;
+    http.SetEndpoint(null);
+    http.Request.RouteValues.Clear();
+    await pages.Next(http);
+});
 app.Use(LegacyRoutes.Handle);
 app.UseRouting();
 app.UseAuthentication();

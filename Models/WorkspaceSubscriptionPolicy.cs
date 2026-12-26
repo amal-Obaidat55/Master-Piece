@@ -37,7 +37,9 @@ public sealed record WorkspaceMembership(DateTime? PaidThrough)
 public sealed record WorkspacePayment(Guid Id,int UserId,string Role,string Product,string Mode,string Status,decimal Amount,string Currency,
     string? MessageId,string? InstructionId,string? ConfirmationId,DateTime CreatedAt)
 {
+    public bool IsMeps => MepsGateway.IsMepsOrder(MessageId);
     public SeekerPayment GatewayPayment => new(Id,Mode,Status,Amount,Currency,MessageId,InstructionId,ConfirmationId,CreatedAt);
 }
 public sealed record WorkspacePlansPage(string Role,bool StorageReady,bool SandboxReady,bool DemoAvailable,WorkspaceMembership Membership,
-    IReadOnlyList<WorkspacePayment> Payments,WorkspacePayment? Selected,bool Welcome,int JobsThisMonth,int AnalysesThisMonth,int SessionsPublished,int BookingsReceived);
+    IReadOnlyList<WorkspacePayment> Payments,WorkspacePayment? Selected,bool Welcome,int JobsThisMonth,int AnalysesThisMonth,int SessionsPublished,int BookingsReceived,
+    ActiveSubscriptionPayment? ActivePayment=null,bool MepsReady=false);

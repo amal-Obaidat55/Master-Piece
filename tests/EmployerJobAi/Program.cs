@@ -8,6 +8,13 @@ using SpeakUp.Ai;
 using SpeakUp.Models;
 
 var count = 0;
+var cvOverlap = ApplicationSkills.Compare(["SQL"], "Skills: SQL, React.js, JavaScript", ["SQL", "React", "Java"], null, []);
+Check(cvOverlap.Matched.SequenceEqual(["SQL", "React"]) && cvOverlap.Skills.Length == 3 && cvOverlap.Score == 200m / 3,
+    "Profile and CV skills combine without duplicates or matching JavaScript as Java.");
+Check(ApplicationSkills.Compare([], "Skills: C#, Docker", [], "Docker and Python", []).Score == 50m, "CV-only application and requirements text support matching.");
+Check(ApplicationSkills.Compare([], "No experience with Java", ["Java"], null, []).Score is null &&
+    ApplicationSkills.Compare(["SQL"], null, [], null, []).Score is null, "Missing or negated evidence is not a zero score.");
+Check(ApplicationSkills.Compare(["SQL"], null, ["Java"], null, []).Score == 0m, "Known skills with no overlap show zero.");
 void Check(bool ok, string message) { if (!ok) throw new Exception(message); Console.WriteLine("PASS " + message); count++; }
 var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
     ["Ollama:Model"] = "test", ["Ollama:QuizModel"] = "test" }).Build();
@@ -181,6 +188,31 @@ Check(await Route("/JobSeeker/ResearchEmployer", "/job seeker/interview-setup.ht
     await Route("/JobSeeker/ResearchEmployer", "/job seeker/cv-analyzer.html") is (true, 200) &&
     await Route("/JobSeeker/ResearchEmployer", null, maintenance: true) is (false, 503),
     "Shared research reaches its purpose-specific controller gate except during maintenance");
+var slowModel = new SlowModel();
+var loader = new OllamaModelLoader(new HttpClient(slowModel) { BaseAddress = new Uri("http://localhost/") }, NullLogger<OllamaModelLoader>.Instance);
+using (var leaving = new CancellationTokenSource(50)) await loader.Ready("test", 8192, leaving.Token);
+Check(slowModel.Loads == 1 && !slowModel.Cancelled, "A caller that gives up does not stop the model from loading");
+var waiting = Task.WhenAll(loader.Ready("test", 8192, CancellationToken.None), loader.Ready("test", 8192, CancellationToken.None));
+await Task.Delay(50); slowModel.Finish(); await waiting;
+Check(slowModel.Loads == 1, "Requests that arrive while the model loads share one load");
+await loader.Ready("test", 8192, CancellationToken.None);
+Check(slowModel.Loads == 1, "A loaded model is not loaded again");
+await loader.Ready("test", 16384, CancellationToken.None);
+Check(slowModel.Loads == 2, "A larger context loads before the answer's time limit starts");
+var offline = new OllamaModelLoader(new HttpClient(new Offline()) { BaseAddress = new Uri("http://localhost/") }, NullLogger<OllamaModelLoader>.Instance);
+await offline.Ready("test", 8192, CancellationToken.None);
+Check(true, "A stopped AI service leaves the normal error handling in charge");
+var applicant = new HiringCandidate(1, 1, job.Title, "Lina", "lina@example.test", null, null, null, 0, [], null, null, "applied", null, [], false);
+var callsBefore = handler.Calls;
+handler.Queue.Enqueue(new { subject = "Your application", message = "Dear Hiring Team,\nThank you, I have decided to decline.\nLina" });
+handler.Queue.Enqueue(new { subject = "Your application", message = "Hi Lina,\nThank you for your response. You are not interested.\nThe hiring team" });
+var decline = (await service.Message(job, applicant, "Decline", "en", CancellationToken.None))!.Value.Output;
+Check(decline.Message.StartsWith("Hi Lina") && decline.Message.Contains("we won't be moving forward") && handler.Calls == callsBefore + 2,
+    "A reversed email is rewritten once, then replaced by the reviewed wording");
+handler.Queue.Enqueue(new { subject = "Your application", message = "Hi Lina,\nThank you for applying. We will not be moving forward with your application.\nThe hiring team" });
+handler.Queue.Enqueue(new { writtenByHiringTeamToCandidate = true, matchesPurpose = true, inventsNothing = true });
+var written = (await service.Message(job, applicant, "Decline", "en", CancellationToken.None))!.Value.Output;
+Check(written.Message.Contains("We will not be moving forward with your application."), "A correct generated email is kept");
 Console.WriteLine($"Passed {count} checks.");
 if (args.Contains("--live") || args.Contains("--live-copilot") || args.Contains("--live-long") || args.Contains("--live-sections"))
 {
@@ -229,6 +261,28 @@ if (args.Contains("--live") || args.Contains("--live-copilot") || args.Contains(
     }
 }
 
+sealed class SlowModel : HttpMessageHandler
+{
+    private readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int loaded;
+    public int Loads { get; private set; }
+    public bool Cancelled { get; private set; }
+    public void Finish() => ready.TrySetResult();
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        if (request.RequestUri!.AbsolutePath == "/api/ps")
+            return new(HttpStatusCode.OK) { Content = new StringContent(loaded == 0 ? "{\"models\":[]}" : $"{{\"models\":[{{\"name\":\"test\",\"context_length\":{loaded}}}]}}", System.Text.Encoding.UTF8, "application/json") };
+        Loads++;
+        using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
+        try { await ready.Task.WaitAsync(token); } catch (OperationCanceledException) { Cancelled = true; throw; }
+        loaded = body.RootElement.GetProperty("options").GetProperty("num_ctx").GetInt32();
+        return new(HttpStatusCode.OK) { Content = new StringContent("{}") };
+    }
+}
+sealed class Offline : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) => throw new HttpRequestException("refused");
+}
 sealed class Responses : HttpMessageHandler
 {
     public Queue<object> Queue { get; } = new();

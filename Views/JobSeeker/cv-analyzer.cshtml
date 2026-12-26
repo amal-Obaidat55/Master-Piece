@@ -3,6 +3,7 @@
   Layout = "_CandidateWorkspaceLayout";
   ViewData["Title"] = "CV analyzer";
   ViewData["CvWorkspaceDesign"] = true;
+  ViewData["PaperScenes"] = true;
   var result = Model.Selected;
   var standaloneReview = result is { Score: null } && (result.Review is { Requirements.Length: 0 } || string.IsNullOrWhiteSpace(result.Description));
   var arabic = UiLanguage.IsArabic(UiLanguage.Current(Context));
@@ -109,9 +110,7 @@
 
 <section class="panel analyzing" id="analyzing" hidden aria-live="polite">
   <div class="panel__body analyzing__in">
-    <div class="analyzing__doc" aria-hidden="true"><i class="ln w60"></i><i class="ln"></i><i
-        class="ln s"></i><i class="ln"></i><i class="ln"></i><i class="ln s"></i><span class="cv__scan"></span>
-    </div>
+    <canvas class="paper-reading" data-paper-reading aria-hidden="true"></canvas>
     <div class="stack" style="--gap:6px">
       <h2 class="h3">Reading your CV</h2>
       <p class="muted" id="cv-progress-message">Checking how clearly your CV text can be read.</p>
@@ -124,6 +123,9 @@ var aiReview = result.AiModel is not null;
 var review = result.Review;
 var employerBrief = review?.EmployerResearch;
 var draft = ViewData["Draft"] as CvDraft;
+// Joined PDF lines, page numbers and punctuation are tidying, not rewriting, so they are not listed one by one.
+
+var edits = draft?.Changes.Where(item => item.Suggested.Length > 0 && !item.Original.Contains('\n') && !CvDraft.SameWords(item.Original, item.Suggested)).ToArray() ?? [];
 var gaps = review?.Requirements.Where(item => item.Coverage != "demonstrated").ToArray() ?? [];
 var score = result.Score?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 var showSkills = !standaloneReview && policy.ShowSkills;
@@ -390,7 +392,7 @@ int TabIndex(string key) => firstTab == key ? 0 : -1;
             </svg></div>
           <h3 class="empty__title">Optimized CV</h3>
           <p class="empty__text">@(result.ResumeId is null ? "The original file was deleted. Upload a CV and analyze it to create a new Word draft."
-              : draft is null ? "Upload a CV with readable text to create a Word copy." : "Review your editable draft and download it as Word.")</p>
+              : draft is null ? "Upload a CV with readable text to create a Word copy." : "See your CV rebuilt as a clean page, edit it, and download it as Word.")</p>
           @if (draft is not null)
           {
             <div class="row"><button class="btn btnAccent" type="button" id="btn-optimize"><svg class="icon"
@@ -409,7 +411,7 @@ int TabIndex(string key) => firstTab == key ? 0 : -1;
           @Html.AntiForgeryToken()
           <input type="hidden" name="analysis" value="@result.Id" />
           <div class="panel__head">
-            <h3 class="panel__title">Editable CV draft</h3>
+            <h3 class="panel__title">Your optimized CV</h3>
             <div class="row" style="--gap:8px">
               <button class="btn btnGhost btn--sm" type="button" id="opt-copy"><svg class="icon"
                   aria-hidden="true">
@@ -422,10 +424,11 @@ int TabIndex(string key) => firstTab == key ? 0 : -1;
             </div>
           </div>
           <div class="panel__body">
-            <label class="sr-only" for="opt-text">Optimized CV text</label>
-            <textarea class="textarea opt__text" id="opt-text" name="text" dir="auto" required
-              maxlength="@CvDraft.ExportTextLimit" rows="22">@draft.Text</textarea>
-            <p class="small faint" style="margin-top:8px">Your edits are included in the Word file.</p>
+            <p class="small faint">Click any line on the page to edit it. The Word file matches what you see.</p>
+            <div class="cvpaper" id="opt-paper" data-preview-url="@Url.Action("PreviewOptimizedCv", "JobSeeker")" aria-label="Optimized CV page">
+              @await Html.PartialAsync("_CvPaper", CvWordExport.Layout(draft.Text))
+            </div>
+            <textarea id="opt-text" name="text" hidden maxlength="@CvDraft.ExportTextLimit">@draft.Text</textarea>
             @if (showSkills && !string.IsNullOrWhiteSpace(result.Description))
             {
               <section class="panel" id="opt-match" aria-live="polite" style="margin-top:16px">
@@ -452,19 +455,30 @@ int TabIndex(string key) => firstTab == key ? 0 : -1;
         </form>
         <div class="panel">
           <div class="panel__head">
-            <h3 class="panel__title">Edits applied to your draft</h3>
+            <h3 class="panel__title">What changed</h3>
           </div>
           <div class="panel__body panel__body--flush">
-            @foreach (var rewrite in draft.Changes)
+            @if (draft.Summary is not null)
             {
-              <div class="change">
-                <div class="change__row change__row--before" dir="auto">@string.Join(" ↵ ", CvDraft.Lines(rewrite.Original))</div>
-                <div class="change__row change__row--after" dir="auto">@(rewrite.Suggested.Length == 0 ? "Removed PDF page number from the text" : rewrite.Suggested)</div>
+              <div class="change" data-change data-before="" data-after="@draft.Summary">
+                <p class="small muted">Summary written only from what is already in your CV. Check that it describes you.</p>
+                <div class="change__row change__row--after" dir="auto">@draft.Summary</div>
+                <button class="btn btnGhost btn--sm change__undo" type="button" data-undo>Remove the summary</button>
               </div>
             }
-            @if (draft.Changes.Count == 0)
+            @foreach (var rewrite in edits)
             {
-              <div class="change"><p class="small muted">No automatic wording edits were suitable. You can edit the draft and download it as Word.</p></div>
+              <div class="change" data-change data-before="@rewrite.Original" data-after="@rewrite.Suggested">
+                <div class="change__row change__row--before" dir="auto">@string.Join(" ↵ ", CvDraft.Lines(rewrite.Original))</div>
+                <div class="change__row change__row--after" dir="auto">@rewrite.Suggested</div>
+                <button class="btn btnGhost btn--sm change__undo" type="button" data-undo>Keep my wording</button>
+              </div>
+            }
+            @if (draft.Changes.Count > edits.Length)
+            { <div class="change"><p class="small muted">The layout was also tidied: broken lines, page numbers and punctuation. Your words did not change there.</p></div> }
+            @if (edits.Length == 0 && draft.Summary is null)
+            {
+              <div class="change"><p class="small muted">No sentence was reworded. If this analysis is old, choose Analyze again.</p></div>
             }
           </div>
         </div>

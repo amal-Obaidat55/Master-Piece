@@ -145,12 +145,13 @@
     { const token=document.querySelector('input[name="__RequestVerificationToken"]')?.value; if(token) payload.__RequestVerificationToken=token; }
     if(!box) return;
     trigger.disabled=true; box.classList.remove('copilot-result-ready'); const old=trigger.textContent; trigger.textContent='Working…'; box.textContent='Generating a draft…';
+    const slow=setTimeout(()=>{ box.textContent='The AI is starting up. The first request can take a minute or two.'; },8000);
     try {
       const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams(payload),credentials:'same-origin'});
       const data=await response.json(); if(!response.ok) throw new Error(data.error||'The AI request could not be completed.');
-      render(box,data,form,kind);
+      clearTimeout(slow); render(box,data,form,kind);
     } catch(error) { box.textContent=error.message||'The AI request could not be completed.'; }
-    finally { trigger.disabled=false; trigger.textContent=old; }
+    finally { clearTimeout(slow); trigger.disabled=false; trigger.textContent=old; }
   });
   document.addEventListener('change', (event) => {
     if (!event.target.matches('[data-question-candidate]')) return;

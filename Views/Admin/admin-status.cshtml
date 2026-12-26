@@ -1,0 +1,15 @@
+@model SystemCheck[]
+@{
+    Layout = "_AdminReadOnlyLayout";
+    ViewData["LedgerTitle"] = "System status";
+    ViewData["LedgerSection"] = "status";
+}
+<div class="page-head view-in"><div class="page-head__title"><h1 class="h1"><span class="admin-heading-icon"><svg class="admin-icon" viewBox="0 0 24 24"><use href="#admin-i-target" /></svg></span>System status</h1><p class="lead">The services SpeakUp depends on, checked when this page opens.</p></div><a class="btn btnOutline" href="@Url.Action("SystemStatus", "Admin")">Check again</a></div>
+<section class="panel ledger-panel">
+    <div class="table-wrap"><table class="table ledger-table"><thead><tr><th>Service</th><th>Status</th><th>Details</th></tr></thead><tbody>
+    @foreach (var check in Model)
+    {
+        <tr><td data-label="Service"><strong>@check.Name</strong></td><td data-label="State"><span class="pill @(check.Ok ? "pill--ok" : "pill--warn")">@(check.Ok ? "Ready" : "Unavailable")</span></td><td data-label="Details">@check.Detail</td></tr>
+    }
+    </tbody></table></div>
+</section>

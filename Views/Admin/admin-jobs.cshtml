@@ -1,0 +1,31 @@
+@model AdminJobsPage
+@{
+    Layout = "_AdminReadOnlyLayout";
+    ViewData["LedgerTitle"] = "Jobs & applications";
+    ViewData["LedgerSection"] = "jobs";
+}
+<div class="page-head view-in"><div class="page-head__title"><h1 class="h1"><span class="admin-heading-icon"><svg class="admin-icon" viewBox="0 0 24 24"><use href="#admin-i-briefcase" /></svg></span>Jobs &amp; applications</h1><p class="lead">Every job posting and application on the platform.</p></div><span class="ledger-mode">READ ONLY</span></div>
+<section class="panel ledger-panel">
+    <div class="panel__head"><div><h2 class="h3"><span>Job postings</span> (@Model.Jobs.Count)</h2><p class="muted small">Flag or approve a posting from <a class="link" href="@Url.Action("Cv", "Admin")">CVs and job descriptions</a>.</p></div>
+        <div class="toolbar"><form class="filters" role="search"><input class="input" type="search" placeholder="Search jobs" aria-label="Search jobs" /></form>
+            <select class="select" data-filter="status" aria-label="Job status"><option value="">All statuses</option>@foreach (var status in Model.Jobs.Select(job => job.Status).Distinct().Order()) {<option value="@status">@AdminText.Label(status)</option>}</select></div></div>
+    <div class="table-wrap"><table class="table ledger-table"><thead><tr><th>Job</th><th>Company</th><th>Status</th><th>Review</th><th>Posted</th><th>Closes</th><th>Applications</th></tr></thead><tbody>
+    @foreach (var job in Model.Jobs)
+    {
+        <tr data-status="@job.Status"><td data-label="Job"><strong dir="auto">@job.Title</strong></td><td data-label="Company" dir="auto">@job.Company</td><td data-label="Status"><span class="pill">@AdminText.Label(job.Status)</span></td><td data-label="Review"><span class="pill @AdminText.Style(job.ReviewStatus)">@job.ReviewStatus</span></td><td data-label="Posted">@(job.Posted is { } posted ? AdminText.Date(posted) : "—")</td><td data-label="Closes">@(job.Expires is { } expires ? AdminText.Date(expires) : "—")</td><td data-label="Applications">@job.Applications</td></tr>
+    }
+    @if (Model.Jobs.Count == 0) {<tr><td colspan="7" class="ledger-empty-cell">No job postings yet.</td></tr>}
+    </tbody></table></div>
+</section>
+<section class="panel ledger-panel">
+    <div class="panel__head"><div><h2 class="h3"><span>Applications</span> (@Model.Applications.Count)</h2><p class="muted small">Cover letters and employer notes are not shown here.</p></div>
+        <div class="toolbar"><form class="filters" role="search"><input class="input" type="search" placeholder="Search applications" aria-label="Search applications" /></form>
+            <select class="select" data-filter="status" aria-label="Application status"><option value="">All statuses</option>@foreach (var status in Model.Applications.Select(item => item.Status).Distinct().Order()) {<option value="@status">@AdminText.Label(status)</option>}</select></div></div>
+    <div class="table-wrap"><table class="table ledger-table"><thead><tr><th>Candidate</th><th>Job</th><th>Company</th><th>Status</th><th>Match</th><th>Applied</th></tr></thead><tbody>
+    @foreach (var item in Model.Applications)
+    {
+        <tr data-status="@item.Status"><td data-label="Candidate" dir="auto">@item.Candidate</td><td data-label="Job" dir="auto">@item.JobTitle</td><td data-label="Company" dir="auto">@item.Company</td><td data-label="Status"><span class="pill">@AdminText.Label(item.Status)</span></td><td data-label="Match">@(item.Match is { } match ? match.ToString("0") + "%" : "—")</td><td data-label="Applied">@AdminText.Date(item.Applied)</td></tr>
+    }
+    @if (Model.Applications.Count == 0) {<tr><td colspan="6" class="ledger-empty-cell">No applications yet.</td></tr>}
+    </tbody></table></div>
+</section>

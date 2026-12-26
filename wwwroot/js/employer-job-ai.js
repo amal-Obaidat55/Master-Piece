@@ -39,7 +39,7 @@
     }
     const current = ++version;
     const controller = request = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 135000);
+    const timer = setTimeout(() => controller.abort(), 255000);
     const started = Date.now();
     const original = { description: field('description').value, requirements: field('requirements').value };
     trigger.disabled = true; trigger.textContent = 'Improving…'; trigger.setAttribute('aria-busy', 'true');

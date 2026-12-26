@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 namespace SpeakUp.Models;
 
 public record Account(int Id, string Email, string FirstName, string LastName, string Role, string PasswordHash, bool Active,
-    bool NeedsEmailConfirmation = false)
+    bool NeedsEmailConfirmation = false, bool AwaitingApproval = false)
 {
     public string Name => $"{FirstName} {LastName}".Trim();
 }
@@ -32,12 +32,15 @@ public class Accounts(Database database)
         using var connection = database.Open();
         using var command = Database.Command(connection, $"""
             SELECT UserId, Email, FirstName, LastName, Role, PasswordHash, IsActive,
-                CONVERT(bit, CASE WHEN EmailConfirmationRequired=1 AND EmailConfirmedAt IS NULL THEN 1 ELSE 0 END)
+                CONVERT(bit, CASE WHEN EmailConfirmationRequired=1 AND EmailConfirmedAt IS NULL THEN 1 ELSE 0 END),
+                CONVERT(bit, CASE WHEN Role IN ('employer','expert') AND EXISTS (SELECT 1 FROM dbo.ContentBlocks b
+                    WHERE b.AudienceRole='admin' AND b.ContentKey=CONCAT('account-review:',dbo.Users.UserId) AND b.IsPublished=0)
+                    THEN 1 ELSE 0 END)
             FROM dbo.Users WHERE {filter}
             """, ("@value", value));
         using var reader = command.ExecuteReader();
         return reader.Read() ? new Account(reader.GetInt32(0), reader.GetString(1), reader.GetString(2),
-            reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.GetBoolean(6), reader.GetBoolean(7)) : null;
+            reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.GetBoolean(6), reader.GetBoolean(7), reader.GetBoolean(8)) : null;
     }
 
     public bool MatchesPassword(Account account, string password)
@@ -140,8 +143,19 @@ public class Accounts(Database database)
                     onboarding.Transaction=transaction;onboarding.ExecuteNonQuery();
                 }
             }
+            // Companies and experts who sign up themselves wait for an admin. Accounts an admin creates do not.
+            var awaitingApproval = requireEmailConfirmation && role is "employer" or "expert";
+            if (awaitingApproval)
+            {
+                using var review = Database.Command(connection, """
+                    INSERT dbo.ContentBlocks (AudienceRole,ContentKey,Title,Body,IsPublished)
+                    VALUES ('admin',CONCAT('account-review:',@id),'account-review','pending',0)
+                    """, ("@id", id));
+                review.Transaction = transaction;
+                review.ExecuteNonQuery();
+            }
             transaction.Commit();
-            return new Account(id, email, firstName, lastName, role, hash, active, requireEmailConfirmation);
+            return new Account(id, email, firstName, lastName, role, hash, active, requireEmailConfirmation, awaitingApproval);
         }
         catch (SqlException error) when (error.Number is 2601 or 2627)
         {
@@ -161,6 +175,17 @@ public class Accounts(Database database)
             FROM dbo.SeekerPlanOnboarding o INNER JOIN dbo.Users u ON u.UserId=o.UserId
             WHERE o.UserId=@user AND o.PresentedAt IS NULL AND u.Role='job_seeker' AND u.IsActive=1
               AND (u.EmailConfirmationRequired=0 OR u.EmailConfirmedAt IS NOT NULL)
+            """, ("@user", user));
+        return claim.ExecuteNonQuery() == 1;
+    }
+
+    /// <summary>True once per approval: the first login after an admin approved this company or expert.</summary>
+    public bool TryWelcomeApproved(int user)
+    {
+        using var connection = database.Open();
+        using var claim = Database.Command(connection, """
+            UPDATE dbo.ContentBlocks SET Body='welcomed'
+            WHERE AudienceRole='admin' AND ContentKey=CONCAT('account-review:',@user) AND IsPublished=1 AND Body='approved'
             """, ("@user", user));
         return claim.ExecuteNonQuery() == 1;
     }

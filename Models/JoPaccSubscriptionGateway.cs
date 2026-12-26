@@ -38,6 +38,11 @@ public sealed class JoPaccSubscriptionGateway(HttpClient http, IConfiguration co
     }
     public static string? Text(JsonElement e,string property) =>
         e.ValueKind==JsonValueKind.Object && e.TryGetProperty(property,out var v) && v.ValueKind==JsonValueKind.String && v.GetString() is {Length:>0 and <=160} s ? s:null;
+    public const string UnreachableMessage = "JoPACC could not be reached, so nothing was sent or charged. Please try again.";
+    // True only when no connection was opened, so JoPACC cannot have received the request and a retry is safe.
+    // Timeouts and dropped responses stay uncertain because the request may have arrived.
+    public static bool NeverSent(Exception error) =>
+        error is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError };
     public static bool Accepted(JsonElement root) => Text(root,"totalResult")=="Accepted";
     public static string? ValidateConfirmation(JsonElement root,SeekerPayment payment)
     {

@@ -249,6 +249,36 @@ try
     var firstPlans=ledger.Payments(null,null,null,1,"all",1);var secondPlans=ledger.Payments(null,null,null,1,"all",2);
     Check(firstPlans.PlanPages==2&&firstPlans.Plans!.Count==20&&secondPlans.Plans!.Count==13&&
         !firstPlans.Plans.Select(x=>x.UserId).Intersect(secondPlans.Plans.Select(x=>x.UserId)).Any(),"admin membership pagination covers all role accounts");
+    // Cancellation: a full refund during the first 24 hours, none afterwards.
+    Check(SubscriptionRefundPolicy.Eligible(DateTime.UnixEpoch,DateTime.UnixEpoch.AddHours(24).AddTicks(-1))&&
+        !SubscriptionRefundPolicy.Eligible(DateTime.UnixEpoch,DateTime.UnixEpoch.AddHours(24)),"refund window closes at exactly 24 hours");
+    void Sql(string text){using var c=db.Open();using var q=new SqlCommand(text,c);q.ExecuteNonQuery();}
+    Sql("INSERT dbo.Users(UserId,Role) VALUES(201,'job_seeker'),(202,'employer'),(203,'expert')");
+    var plans=new (string Role,Func<Guid> Buy,Func<bool,SubscriptionCancelOutcome> Cancel,Func<Guid,string> Status,Func<ActiveSubscriptionPayment?> Active,Func<bool> Paid,string Table)[]
+    {
+        ("job_seeker",()=>{var id=subscriptions.CreateOrReuse(201,"demo");Check(subscriptions.CompleteTestPayment(201,id,"demo",null,"demo-visa","demo-expiry","demo-code"),"job_seeker buys Pro");return id;},
+            promised=>subscriptions.Cancel(201,promised),id=>subscriptions.Payment(201,id)!.Status,()=>subscriptions.ActivePayment(201),()=>subscriptions.HasActivePaid(201),"SeekerSubscriptionPayments"),
+        ("employer",()=>{var id=workspace.CreateOrReuse(202,"employer","demo");Check(workspace.Complete(202,"employer",id,"demo",null,"demo-visa","demo-expiry","demo-code"),"employer buys Pro");return id;},
+            promised=>workspace.Cancel(202,"employer",promised),id=>workspace.Payment(202,"employer",id)!.Status,()=>workspace.ActivePayment(202,"employer"),()=>workspace.HasActivePaid(202,"employer"),"WorkspaceSubscriptionPayments"),
+        ("expert",()=>{var id=workspace.CreateOrReuse(203,"expert","demo");Check(workspace.Complete(203,"expert",id,"demo",null,"demo-visa","demo-expiry","demo-code"),"expert buys Pro");return id;},
+            promised=>workspace.Cancel(203,"expert",promised),id=>workspace.Payment(203,"expert",id)!.Status,()=>workspace.ActivePayment(203,"expert"),()=>workspace.HasActivePaid(203,"expert"),"WorkspaceSubscriptionPayments")
+    };
+    foreach(var plan in plans)
+    {
+        Check(plan.Cancel(false)==SubscriptionCancelOutcome.NotActive,plan.Role+" without Pro has nothing to cancel");
+        var first=plan.Buy();
+        Check(plan.Active() is {} active&&active.Id==first&&active.Refundable(DateTime.UtcNow),plan.Role+" new plan is refundable");
+        // Even if the dialog was opened without a refund promise, an eligible payment is refunded.
+        Check(plan.Cancel(plan.Role!="expert")==SubscriptionCancelOutcome.Refunded&&!plan.Paid()&&plan.Status(first)=="refunded",plan.Role+" cancels early with refund");
+        Check(plan.Cancel(true)==SubscriptionCancelOutcome.NotActive,plan.Role+" cannot be refunded twice");
+        var second=plan.Buy();
+        Sql($"UPDATE dbo.{plan.Table} SET UpdatedAt=DATEADD(second,-1,DATEADD(hour,-24,SYSUTCDATETIME())) WHERE PaymentId='{second}'");
+        Check(plan.Cancel(true)==SubscriptionCancelOutcome.RefundWindowClosed&&plan.Paid(),plan.Role+" expired refund promise cancels nothing");
+        Check(plan.Cancel(false)==SubscriptionCancelOutcome.CancelledWithoutRefund&&!plan.Paid()&&plan.Status(second)=="demo_confirmed",plan.Role+" cancels late without refund");
+        Check(plan.Buy()!=second&&plan.Paid(),plan.Role+" can subscribe again after cancelling");
+    }
+    Check(workspace.Cancel(202,"expert",false)==SubscriptionCancelOutcome.NotActive&&workspace.HasActivePaid(202,"employer"),"cancellation is role bound");
+    Check(ledger.Payments("refunded",null,null,1).Total==3&&audit.Events("subscription.cancelled",null,null,null,null,1).Total==6,"refunds and cancellations are visible to admin");
     Console.WriteLine($"{checks} checks passed against disposable SQL database.");
 }
 

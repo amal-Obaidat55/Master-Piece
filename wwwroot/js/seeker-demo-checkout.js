@@ -2,7 +2,7 @@
 (() => {
     "use strict";
     function isTestCard({ holder, number, expiry, cvv }) {
-        return holder.trim().toUpperCase() === "DEMO USER"
+        return holder.trim().length >= 3
             && number.replace(/\s/g, "") === "4242424242424242"
             && expiry.trim() === "12/30" && cvv === "123";
     }
@@ -16,7 +16,7 @@
         const safeExpiry = expiry.replace(/\D/g,"");
         return {
             number: masked,
-            holder: safeName && "DEMO USER".startsWith(safeName) ? safeName : "CARDHOLDER",
+            holder: safeName || "CARDHOLDER",
             expiry: safeExpiry && "1230".startsWith(safeExpiry)
                 ? (safeExpiry.padEnd(4,"·").slice(0,2)+"/"+safeExpiry.padEnd(4,"·").slice(2)) : "MM/YY",
             cvv: Array.from({length:3},(_,i)=>i<cvv.length?"●":"•").join("")
@@ -66,7 +66,7 @@
             if (!window.SpeakUpPayment?.available) return;
             event.preventDefault();
             const card = form.querySelector("template[data-pay-card]").content.querySelector("[data-card-stage]").cloneNode(true);
-            const shown = previewDetails({ holder: "DEMO USER", number: "4242424242424242", expiry: "1230", cvv: "" });
+            const shown = previewDetails({ holder: "CARDHOLDER", number: "4242424242424242", expiry: "1230", cvv: "" });
             card.querySelector("[data-card-preview]").textContent = shown.number;
             card.querySelector("[data-name-preview]").textContent = shown.holder;
             card.querySelector("[data-expiry-preview]").textContent = shown.expiry;
@@ -77,7 +77,9 @@
     }
     function bindCardForm(form) {
         const fields = Object.fromEntries([...form.querySelectorAll("[data-demo-field]")].map(input => [input.dataset.demoField, input]));
+        // With JoPACC off, the card form has only the MEPS button.
         const button = form.querySelector("button[type=submit]");
+        const mepsButton = form.querySelector("[data-meps-pay]");
         const error = form.querySelector("[data-demo-error]");
         const processing = form.querySelector("[data-demo-processing]");
         const holder = form.querySelector("[data-name-preview]");
@@ -116,7 +118,8 @@
         });
         function reset() {
             busy = false;
-            button.disabled = false;
+            if (button) button.disabled = false;
+            if (mepsButton) mepsButton.disabled = false;
             error.hidden = true;
             processing.hidden = true;
             focusPart("");
@@ -129,7 +132,8 @@
         }
         function preview() {
             const formatted=previewDetails(Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,input.value])));
-            holder.textContent=formatted.holder;
+            // The name is sent to MEPS, so the card shows it as typed.
+            holder.textContent=mepsButton && fields.holder.value.trim() ? fields.holder.value.trim().toUpperCase() : formatted.holder;
             number.textContent=formatted.number;
             expiry.textContent=formatted.expiry;
             cvv.textContent=formatted.cvv;
@@ -143,7 +147,7 @@
             if (busy) return;
             const values = Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,input.value]));
             if (!isTestCard(values)) {
-                error.textContent = "Test card declined. Use only the fictional details under ‘View test card details’.";
+                error.textContent = "Card declined. Check the card number, expiry date and CVV.";
                 error.hidden = false;
                 Object.values(fields).forEach(input=>input.value="");
                 preview();
@@ -157,7 +161,7 @@
             focusPart("");
             resetTilt();
             stage.classList.add("is-verifying");
-            processing.querySelector("[data-processing-label]").textContent = form.dataset.demoKind === "trial" ? "Starting local trial…" : form.dataset.demoKind === "sandbox" ? "Starting CliQ sandbox request…" : "Processing test payment…";
+            processing.querySelector("[data-processing-label]").textContent = form.dataset.demoKind === "trial" ? "Starting trial…" : form.dataset.demoKind === "sandbox" ? "Starting CliQ request…" : "Processing payment…";
             Object.values(fields).forEach(input=>{input.value="";input.disabled=true;});
             const markers = {card:"demo-visa",expiry:"demo-expiry",verification:"demo-code"};
             // A sandbox request is only accepted at the separate confirm step, so its scene plays there.
@@ -175,6 +179,24 @@
                 HTMLFormElement.prototype.submit.call(form);
             },motion.matches ? 100 : 1250);
         });
+        mepsButton?.addEventListener("click", () => {
+            if (busy) return;
+            const name = fields.holder.value.trim();
+            if (name.length < 3) {
+                error.textContent = "Enter the cardholder name first.";
+                error.hidden = false;
+                fields.holder.focus();
+                return;
+            }
+            busy = true;
+            mepsButton.disabled = true;
+            if (button) button.disabled = true;
+            form.querySelector("[data-meps-name]").value = name;
+            // Card fields have no name attribute; only the holder name, payment ID and CSRF token are sent.
+            Object.values(fields).forEach(input=>{input.value="";input.disabled=true;});
+            form.action = mepsButton.dataset.mepsPay;
+            HTMLFormElement.prototype.submit.call(form);
+        });
         window.addEventListener("pageshow", reset);
         reset();
     }
@@ -187,4 +209,24 @@
         });
     }
     bindForms();
+    // The server has already verified the payment; this only plays the receipt over the final card.
+    const paid = document.querySelector("[data-meps-receipt]");
+    if (paid && window.SpeakUpPayment?.available) {
+        const { payItem, payAmount, payReference, payPayer } = paid.dataset;
+        const card = paid.querySelector("template[data-pay-card]").content.querySelector("[data-card-stage]").cloneNode(true);
+        const shown = previewDetails({ holder: "CARDHOLDER", number: "4242424242424242", expiry: "1230", cvv: "" });
+        card.querySelector("[data-card-preview]").textContent = shown.number;
+        card.querySelector("[data-name-preview]").textContent = payPayer.toUpperCase();
+        card.querySelector("[data-expiry-preview]").textContent = shown.expiry;
+        const amountText = window.speakUpLocale?.translate(payAmount) ?? payAmount;
+        window.SpeakUpPayment.play({
+            card,
+            details: { item: payItem, amount: payAmount, reference: payReference, badge: "PAID", start: `Pay ${amountText}`, paid: `Paid · ${amountText}` },
+            request: async () => true
+        }).then(async scene => {
+            await scene.close();
+            const title = document.querySelector(".demo-receipt h3");
+            if (title) { title.tabIndex = -1; title.focus(); }
+        });
+    }
 })();

@@ -30,6 +30,7 @@
             <span class="pt-knob"><svg class="pt-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="pt-tick" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
           </div></div>
         </div>
+        <button type="button" class="pt-sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="is-on" d="M15 9a4 4 0 0 1 0 6M17.5 6.5a8 8 0 0 1 0 11"/><path class="is-off" d="m15.5 9.5 5 5m0-5-5 5"/></svg></button>
         <button type="button" class="pt-skip">Continue</button>
       </div>
       <span class="pt-status" role="status"></span>`;
@@ -47,16 +48,17 @@
         const rule = y => { c.strokeStyle = "#cbb9d2"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(16, y); c.lineTo(PAPER.w - 16, y); c.stroke(); c.setLineDash([]); };
         const body = getComputedStyle(document.body).fontFamily, sans = rtl() ? body : '"Instrument Sans",system-ui,sans-serif', head = rtl() ? body : "Archivo,system-ui,sans-serif", mid = PAPER.w / 2, right = PAPER.w - 16;
         text("SpeakUp", mid, 42, "800 21px Archivo,system-ui,sans-serif", "#2b0e43", "center");
-        text(tr("TEST RECEIPT"), mid, 57, `600 8.5px ${sans}`, "#76637f", "center");
+        text(tr("RECEIPT"), mid, 57, `600 8.5px ${sans}`, "#76637f", "center");
         rule(68);
         text(tr(details.item), 16, 87, `600 11.5px ${sans}`, "#4c3759", "left", 100);
         text(tr(details.amount), right, 87, `600 11.5px ${sans}`, "#4c3759", "right");
         rule(98);
         text(tr("Total"), 16, 120, `800 13px ${sans}`);
         text(tr(details.amount), right, 121, `800 17px ${head}`, "#2b0e43", "right");
-        text(ar ? "\u200e•••• 4242" : "•••• 4242", 16, 141, `700 10.5px ${sans}`, "#4c3759");
-        c.fillStyle = "#edc1ef"; c.beginPath(); c.roundRect(ar ? 16 : right - 42, 130, 42, 16, 5); c.fill();
-        text(tr(details.badge), ar ? 37 : right - 21, 141.5, `800 9px ${sans}`, "#57208c", "center");
+        if (!details.noCard) text(ar ? "\u200e•••• 4242" : "•••• 4242", 16, 141, `700 10.5px ${sans}`, "#4c3759");
+        c.font = `800 9px ${sans}`; const badge = Math.max(42, c.measureText(tr(details.badge)).width + 14);
+        c.fillStyle = "#edc1ef"; c.beginPath(); c.roundRect(ar ? 16 : right - badge, 130, badge, 16, 5); c.fill();
+        text(tr(details.badge), ar ? 16 + badge / 2 : right - badge / 2, 141.5, `800 9px ${sans}`, "#57208c", "center");
         // Decorative bars seeded by the order reference; this is not a scannable code.
         let seed = [...details.reference].reduce((sum, char) => sum * 31 + char.charCodeAt(0) >>> 0, 7);
         c.fillStyle = "#2b0e43";
@@ -108,7 +110,7 @@
     async function play({ card, from, details, request }) {
         const overlay = document.createElement("div");
         overlay.className = "pt-overlay"; overlay.tabIndex = -1;
-        overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", "Test payment");
+        overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", "Payment");
         overlay.innerHTML = markup;
         const $ = selector => overlay.querySelector(selector);
         $(".pt-label--start").textContent = tr(details.start); $(".pt-label--paid").textContent = tr(details.paid);
@@ -131,9 +133,23 @@
         };
         const fade = (target, to, duration, delay = 0) => move(target, { opacity: [getComputedStyle($(target)).opacity, to] }, duration, "ease", delay);
 
+        // Each step of the scene sounds as it happens, because the middle waits for the server.
+        const sound = window.SpeakUpInvoiceSound, speaker = $(".pt-sound");
+        let over = false, held = false;
+        const hear = (...cues) => { if (!over) sound?.add(cues.map(([type, at = 0, length]) => ({ type, at, length }))); };
+        const label = () => { speaker.setAttribute("aria-pressed", String(sound.allowed && !held)); speaker.title = tr("Sound"); speaker.setAttribute("aria-label", tr("Sound")); };
+        if (sound) {
+            label();
+            speaker.addEventListener("click", () => { if (!held) sound.enabled = !sound.allowed; held = false; label(); });
+            // Any other click lets the sound through as well, so the button follows.
+            overlay.addEventListener("click", event => { if (held && !speaker.contains(event.target)) { held = false; label(); } });
+            setTimeout(() => { held = sound.blocked; label(); }, 400);
+        } else speaker.remove();
+
         const printer = receiptPrinter($(".pt-receipt"), details);
         document.fonts?.load("800 21px Archivo").catch(() => {});
         async function close() {
+            over = true;
             removeEventListener("resize", resize);
             await overlay.animate({ opacity: [1, 0] }, { duration: 320, easing: "ease", fill: "both" }).finished;
             printer.stop(); overlay.remove(); document.body.classList.remove("pt-open");
@@ -150,6 +166,7 @@
         move(".pt-panel", { opacity: [0, 1], transform: ["translateY(18px) scale(.97)", "none"] }, 520, "cubic-bezier(.2,.8,.25,1)");
         for (const part of [".pt-rear", ".pt-front"]) move(part, { opacity: [0, 1], transform: ["translateY(34px)", "none"] }, 560, "cubic-bezier(.2,.8,.25,1)", 60);
         if (!from?.width) holder.animate({ opacity: [0, 1] }, { duration: 260 });
+        hear(["swish", 120]);
         await move(holder, { transform: [at(begin), at(REST)] }, 760, "cubic-bezier(.3,.75,.2,1)");
         scene.classList.add("is-clipped"); slot.classList.add("is-clipped");
         await pause(260);
@@ -161,8 +178,9 @@
         const timed = (node, frames, backwards) => node.animate(frames, { ...slide, duration: backwards ? 800 : slide.duration, direction: backwards ? "reverse" : "normal", fill: "both" }).finished;
         const knobFrames = [{ transform: "translateX(0)" }, { transform: `translateX(${KNOB}px)` }], fillFrames = [{ transform: "translateX(-246px)" }, { transform: "translateX(0)" }];
         stage.classList.add("is-verifying");
-        say("Processing test payment");
+        say("Processing payment");
         fade(".pt-label--start", 0, 330, 160); fade(".pt-glow", 1, 700, 520); fade(".pt-label--busy", 1, 240, 980);
+        hear(["card", 0, slide.duration], ["reading", slide.duration + 260]);
         await Promise.all([timed(holder, entering), timed($(".pt-knob"), knobFrames), timed($(".pt-fill"), fillFrames)]);
 
         move(".pt-ring", { opacity: [0, 1], transform: ["scale(.82)", "scale(1)"] }, 300, "cubic-bezier(.2,.8,.3,1)");
@@ -171,10 +189,12 @@
 
         const reinsert = async () => {
             stage.classList.remove("is-verifying");
+            hear(["eject", 0, 800]);
             await Promise.all([timed(holder, entering, true), timed($(".pt-knob"), knobFrames, true), timed($(".pt-fill"), fillFrames, true), fade(".pt-label--start", 1, 260, 500)]);
         };
         if (!accepted) {
             say("The payment was not confirmed");
+            hear(["declined"]);
             fade(".pt-ring", 0, 220); fade(".pt-label--busy", 0, 200); fade(".pt-glow", 0, 400);
             await reinsert(); await pause(200);
             return { accepted, close };
@@ -184,6 +204,7 @@
         skip.addEventListener("click", finish, { once: true });
         overlay.addEventListener("keydown", event => { if (event.key === "Escape") finish(); });
         async function celebrate() {
+            hear(["approved", 90]);
             fade(".pt-dots", 0, 120);
             move(".pt-check", { strokeDashoffset: [100, 0] }, 260, "ease-out", 110);
             move(".pt-arc", { strokeDashoffset: [42, 0] }, 380, "ease-out");
@@ -196,10 +217,12 @@
             fade(".pt-ring", 0, 270);
             await pause(190);
             printer.start();
+            hear(["feed", 0, 1050], ["feed", 1450, 600]); // the two pulls of feedAt
             await pause(2430);
             // Tear off, then sweep up and out to the right.
             const receipt = $(".pt-receipt");
             receipt.style.transformOrigin = "50% 60%";
+            hear(["tear"], ["flutter", 170]);
             fade(".pt-label--paid", 0, 180); fade(".pt-paid", 0, 260); fade(".pt-tick", 0, 160); fade(".pt-arrow", 1, 200, 60);
             fade(".pt-glow", 0, 600);
             await move(receipt, [
@@ -210,8 +233,8 @@
             await reinsert();
             await pause(350);
         }
-        await Promise.race([celebrate(), skipped]);
+        await Promise.race([celebrate(), skipped.then(() => { over = true; sound?.stop(); })]);
         return { accepted, close };
     }
-    window.SpeakUpPayment = { play, get available() { return !reduced.matches && typeof Element.prototype.animate === "function" && "inert" in HTMLElement.prototype; } };
+    window.SpeakUpPayment = { play, paper: drawPaper, get available() { return !reduced.matches && typeof Element.prototype.animate === "function" && "inert" in HTMLElement.prototype; } };
 })();

@@ -15,36 +15,94 @@ public sealed partial class PracticeAi
         var resumeLines = CvEvidence.Segments(resume);
         var requirements = MatchRequirements(description, resume);
 
-        var candidates = resumeLines.Where(line => CvDraft.CanPolish(line.Text)).Take(10).ToArray();
+        var sentences = document.Readability.Format == "PDF" ? CvEvidence.Segments(CvDraft.JoinPdfLines(resume)) : resumeLines;
+        var candidates = sentences.Where(line => CvDraft.CanPolish(line.Text)).Take(24).ToArray();
         var rewrites = new List<CvRewrite>();
         string model = "local:evidence";
         if (candidates.Length > 0)
         {
             var generated = await ollama.Generate<RewriteDrafts>(CvRewriteSchema, DocumentRule + """
-                Polish up to three CV lines for the job title. Return each original line ID and the revised sentence.
-                Make each bullet action-first and easier to read. Keep the original language, technical terms, names, dates,
-                quantities, negation and meaning. Keep the order of the facts. Fix punctuation, remove first-person framing,
-                and simplify wordy phrasing such as "in order to" or "utilized".
-                Never add an accomplishment or upgrade involvement to ownership. Skip lines already clear.
+                You are a professional CV editor. Rewrite every supplied CV line that can be stronger, and return its ID with the new sentence.
+                A strong CV line starts with a precise past-tense action verb, says what was made and with which tools, and ends with
+                the purpose or result only when the line already states it. Remove first-person wording, filler and repetition, and
+                turn a label such as "Library system: built with X" into one natural sentence that keeps the project's name.
+                Use ONLY facts in that one line. Keep every tool, name and number, add none, and never add results, users, teamwork,
+                leadership, quality words or anything the line does not say. Do not upgrade "helped" or "worked on" to ownership.
+                For a project description or profile paragraph, write it tighter and more direct, and drop a leading label such as
+                "Description:". Do not add "Developed" or "Built" to a description that does not say who made it.
+                Never change the tense: a line about ongoing work that starts with an "-ing" verb keeps it. Returning a line with only
+                punctuation or a label changed is not a rewrite; leave that line out.
+                Keep the language of the line: an Arabic line is rewritten in formal Arabic, never translated. Keep words such as
+                "helped", "worked on", "ساعدت" or "ساهمت" that limit the person's part. Skip a line only if it is already strong.
                 Keep the wording consistent with the requested feedback tone without changing any facts.
-                """, new { title = RemoveCvContacts(title), resume = CvEvidence.Numbered(candidates), tone }, token);
-            if (generated is { } result)
+                """, new { title = RemoveCvContacts(title), resume = CvEvidence.Numbered(candidates), tone,
+                    outputLanguage = candidates.All(line => Localization.UiLanguage.HasArabicLetters(line.Text))
+                        ? "Arabic. اكتب كل جملة باللغة العربية الفصحى، ولا تترجمها إلى الإنجليزية." : "the language of each line" }, token,
+                outputBudget: 3200, timeoutSeconds: 120, preferredModel: ollama.EvaluationModel);
+            var proposed = new List<(int Id, string Original, string Suggested)>();
+            foreach (var item in (generated?.Output.Rewrites ?? []).Where(item => item is not null).DistinctBy(item => item.OriginalId))
             {
-                foreach (var item in (result.Output.Rewrites ?? []).Take(3))
-                {
-                    if (item is null) continue;
-                    var original = candidates.FirstOrDefault(line => line.Id == item.OriginalId)?.Text;
-                    if (original is not null && CvDraft.CanApply(original, item.Suggested) &&
-                        CvDraft.Normalize(CvDraft.WithoutBullet(original)) != CvDraft.Normalize(CvDraft.WithoutBullet(item.Suggested)))
-                        rewrites.Add(new(original, item.Suggested.Trim()));
-                }
-                if (rewrites.Count > 0) model = "ollama:" + result.Model;
+                var original = candidates.FirstOrDefault(line => line.Id == item.OriginalId)?.Text;
+                if (original is not null && CvDraft.CanApply(original, item.Suggested) &&
+                    !CvDraft.SameWords(original, item.Suggested))
+                    proposed.Add((item.OriginalId, original, item.Suggested.Trim()));
             }
+            var faithful = await Faithful(proposed.Select(item => new Claim(item.Id, item.Original, item.Suggested)).ToArray(), token);
+            rewrites.AddRange(proposed.Where(item => faithful.Contains(item.Id)).Select(item => new CvRewrite(item.Original, item.Suggested)));
+            if (rewrites.Count > 0) model = "ollama:" + generated!.Value.Model;
         }
+        var summary = await WriteSummary(title, resume, token);
+        if (summary is not null && model == "local:evidence") model = "ollama:" + ollama.EvaluationModel;
         return (new CvReview(null, requirements, rewrites.ToArray(),
             document.Readability with { Truncated = document.Readability.Truncated || truncated }, EvidenceVersion: 1,
-            GeneralTips: requirements.Length == 0 ? CvTips(document) : null), model);
+            GeneralTips: requirements.Length == 0 ? CvTips(document) : null) { OptimizedSummary = summary }, model);
     }
+
+    // A second reading rejects any rewrite that says more than its source. Nothing is kept if it cannot be checked.
+    private async Task<HashSet<int>> Faithful(Claim[] claims, CancellationToken token)
+    {
+        if (claims.Length == 0) return [];
+        var checkedClaims = await ollama.Generate<ClaimChecks>(CvCheckSchema, DocumentRule + """
+            For each item compare rewritten with source. supported=true only if every statement in rewritten is stated in source:
+            the same work, tools, scope and level of responsibility. Any added result, purpose, quality, audience, role or skill
+            means supported=false. Different wording, word order, translation of a degree into "graduate", and combining or
+            leaving out source lines are fine.
+            """, new { items = claims }, token, outputBudget: 1000, timeoutSeconds: 60, preferredModel: ollama.EvaluationModel);
+        return (checkedClaims?.Output.Checks ?? []).Where(item => item is { Supported: true }).Select(item => item.Id).ToHashSet();
+    }
+
+    private async Task<string?> WriteSummary(string title, string resume, CancellationToken token)
+    {
+        if (CvWordExport.HasSummary(CvDraft.Lines(resume)) || CvWordExport.FirstSection(CvDraft.Lines(resume)) < 0 || resume.Trim().Length < 150) return null;
+        var source = resume.Replace("[contact details removed]", "");
+        var name = CvDraft.Lines(source).Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0) ?? "";
+        var language = Localization.UiLanguage.HasArabicLetters(source) && !source.Split('\n').Any(CvWordExport.IsEnglishHeading)
+            ? "Arabic (العربية الفصحى)" : "English";
+        string? correction = null;
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var generated = await ollama.Generate<SummaryDraft>(CvSummarySchema, DocumentRule + """
+                Write the professional summary for this CV: two sentences, 25 to 55 words, in the style printed on a CV.
+                Never use a name or a pronoun (no "I", "he", "she", "his", "her"): start with the degree or role, for example
+                "Computer Science graduate who built ..." or "خريج علم حاسوب أنشأ ...".
+                Name what was studied, then the tools and work that the projects or experience lines show. Where a line says
+                "helped" or "ساعدت", keep that limit. Restate only, with the CV's own verbs; combine and shorten lines.
+                In Arabic use verbal nouns that fit any gender, for example "بكالوريوس علم الحاسوب مع بناء ... والمساعدة في إصلاح ...".
+                Use ONLY facts in the CV. No years of experience, adjectives about quality, goals, results or skills the CV does not state.
+                Write in outputLanguage. targetTitle only helps you choose which facts come first; never claim it as their role.
+                """, new { cv = source.Replace(name, ""), targetTitle = RemoveCvContacts(title), outputLanguage = language, correction }, token, outputBudget: 300, timeoutSeconds: 40, preferredModel: ollama.EvaluationModel);
+            var summary = generated?.Output.Summary?.Trim();
+            if (summary is not { Length: >= 40 and <= 500 }) return null;
+            if (!Figures(summary).Except(Figures(source)).Any() && !CvDraft.NewClaims(source, summary) && !Pronoun().IsMatch(summary) &&
+                (await Faithful([new(1, source, summary)], token)).Contains(1)) return summary;
+            correction = "This draft used a pronoun or said more than the CV does. Write it again closer to the CV lines: " + summary;
+        }
+        return null;
+    }
+
+    [GeneratedRegex(@"\b(?:I|[Hh]e|[Ss]he|[Hh]is|[Hh]er|[Mm]y)\b")] private static partial Regex Pronoun();
+
+    private static IEnumerable<string> Figures(string text) => System.Text.RegularExpressions.Regex.Matches(text, @"\d+(?:[.,]\d+)*").Select(match => match.Value);
 
     private static string[] CvTips(CvDocument document)
     {
@@ -135,10 +193,23 @@ public sealed partial class PracticeAi
 
     private sealed record RewriteDrafts(RewriteDraft[] Rewrites);
     private sealed record RewriteDraft(int OriginalId, string Suggested);
+    private sealed record Claim(int Id, string Source, string Rewritten);
+    private sealed record ClaimChecks(ClaimCheck[] Checks);
+    private sealed record ClaimCheck(int Id, bool Supported);
+    private sealed record SummaryDraft(string Summary);
     private static readonly JsonElement CvRewriteSchema = JsonSerializer.Deserialize<JsonElement>("""
         {"type":"object","additionalProperties":false,"required":["rewrites"],"properties":{
-          "rewrites":{"type":"array","maxItems":3,"items":{"type":"object","additionalProperties":false,
+          "rewrites":{"type":"array","maxItems":24,"items":{"type":"object","additionalProperties":false,
             "required":["originalId","suggested"],"properties":{"originalId":{"type":"integer"},"suggested":{"type":"string"}}}}
         }}
+        """);
+    private static readonly JsonElement CvCheckSchema = JsonSerializer.Deserialize<JsonElement>("""
+        {"type":"object","additionalProperties":false,"required":["checks"],"properties":{
+          "checks":{"type":"array","items":{"type":"object","additionalProperties":false,
+            "required":["id","supported"],"properties":{"id":{"type":"integer"},"supported":{"type":"boolean"}}}}
+        }}
+        """);
+    private static readonly JsonElement CvSummarySchema = JsonSerializer.Deserialize<JsonElement>("""
+        {"type":"object","additionalProperties":false,"required":["summary"],"properties":{"summary":{"type":"string","maxLength":500}}}
         """);
 }

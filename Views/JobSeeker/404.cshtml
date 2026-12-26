@@ -11,8 +11,9 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="../css/base.css">
-  <link rel="stylesheet" href="../css/shell.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/shell.css">
+  <link rel="stylesheet" href="/css/interview-coach.css">
   <style>
     .nf {
       min-height: 100vh;
@@ -80,6 +81,58 @@
       animation-delay: -2.6s;
     }
 
+    .nf__search {
+      position: absolute;
+      inset-inline-end: clamp(16px, 6vw, 110px);
+      bottom: 6vh;
+      width: min(400px, 38vw);
+    }
+
+    .nf__search canvas {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 38 / 35;
+    }
+
+    /* The coach looks over the cabinet, one drawer at a time. */
+    .nf__robot {
+      width: 46%;
+      margin: 0 auto -23%;
+    }
+
+    .nf__robot .coach-robot .coach-face--happy { display: none; }
+    .nf__robot .coach-robot .coach-face--thinking { display: inline; }
+
+    .nf__robot svg {
+      display: block;
+      width: 100%;
+    }
+
+    @@media (prefers-reduced-motion: no-preference) {
+      .nf__robot {
+        animation: look 4.5s ease-in-out infinite;
+      }
+    }
+
+    @@keyframes look {
+      0%, 12% { transform: translate(-38%, 0) rotate(-7deg); }
+      33%, 45% { transform: translate(34%, 5%) rotate(8deg); }
+      66%, 78% { transform: translate(0, -5%) rotate(0); }
+      100% { transform: translate(-38%, 0) rotate(-7deg); }
+    }
+
+    @@media (max-width: 900px) {
+      .nf__search {
+        position: static;
+        width: min(300px, 80vw);
+        order: -1;
+        margin: 0 auto;
+      }
+
+      .nf__code { display: none; }
+    }
+
     .nf p {
       color: rgba(255, 255, 255, .86);
       max-width: 44ch;
@@ -100,11 +153,12 @@
     <div class="nf__top"><a class="brand" href="@Url.Action("Index", "Home")" aria-label="SpeakUp  home"><img class="brandMark" src="@Url.Content("~/images/speakup-mark-v2.webp")" alt="" aria-hidden="true" width="32" height="32" /><span class="brandName">SpeakUp </span></a></div>
     <main class="nf__body" id="main">
       <div class="nf__code" aria-hidden="true"><span>4</span><span>0</span><span>4</span></div>
+      <div class="nf__search" aria-hidden="true"><div class="nf__robot">@await Html.PartialAsync("_CoachRobot", false)</div><canvas data-paper-search></canvas></div>
       <h1 class="h1" style="color:#fff">This page doesn’t exist</h1>
       <p>The link may be broken or the page may have moved. Head back to somewhere that does.</p>
       <div class="row">
         <a class="btn btnAccent lagreBtn" href="@Url.Action("Index", "Home")">Go to home</a>
-        <a class="btn btnOutline lagreBtn" style="color:#fff" href="@Url.Action("Dashboard", "JobSeeker")">Open dashboard</a>
+        <a class="btn btnOutline lagreBtn" style="color:#fff" href="@(WorkspaceAccess.HomeForRole(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value) ?? Url.Action("Dashboard", "JobSeeker"))">Open dashboard</a>
       </div>
     </main>
   </div>
@@ -144,8 +198,9 @@
     </symbol>
   </svg>
 
+  @{ ViewData["PaperScenes"] = true; ViewData["HideInterviewCoach"] = true; }
   @await Html.PartialAsync("_AccountSession")
-  <script src="../js/main.js"></script>
+  <script src="/js/main.js"></script>
 </body>
 
 </html>

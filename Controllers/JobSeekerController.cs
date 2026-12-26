@@ -148,6 +148,7 @@ public partial class JobSeekerController(JobStore jobs, AdminStore admin, Employ
     {
         jobs.ChangeSaved(UserId, job, save);
         TempData["PageMessage"] = save ? "Job saved." : "Job removed from saved jobs.";
+        if (save && jobs.FindJob(UserId, job) is { Saved: true } saved) new PaperScene("pin", "Job saved.", saved.Title, saved.Company).Show(TempData);
         return page switch
         {
             "job-details" => RedirectToAction(nameof(JobDetails), new { job }),
@@ -169,6 +170,8 @@ public partial class JobSeekerController(JobStore jobs, AdminStore admin, Employ
         if (jobs.Apply(UserId, job) is int application)
         {
             TempData["PageMessage"] = "Application submitted.";
+            var applied = jobs.FindJob(UserId, job);
+            new PaperScene("apply", "Application submitted.", applied?.Title, applied?.Company).Show(TempData);
             return LocalRedirect(CandidateApplication.Link(application));
         }
         journey = seeker.Journey(UserId);

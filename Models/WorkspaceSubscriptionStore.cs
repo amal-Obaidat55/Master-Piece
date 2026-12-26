@@ -34,9 +34,9 @@ public sealed class WorkspaceSubscriptionStore(Database database,AdminAuditStore
         using var q=Cmd(c,tx,"SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.WorkspaceSubscriptions WITH (UPDLOCK,HOLDLOCK) WHERE UserId=@u AND Role=@role AND TestPaidThrough>SYSUTCDATETIME()) THEN 1 ELSE 0 END",("@u",user),("@role",role));
         return (int)q.ExecuteScalar()! == 1;
     }
-    public IReadOnlyList<WorkspacePayment> Payments(int user,string role)
+    public IReadOnlyList<WorkspacePayment> Payments(int user,string role,bool all=false)
     {
-        using var c=database.Open();using var q=Database.Command(c,$"SELECT TOP(20) {QualifiedColumns} FROM dbo.WorkspaceSubscriptionPayments p JOIN dbo.Users u ON u.UserId=p.UserId AND u.Role=p.Role WHERE p.UserId=@u AND p.Role=@role ORDER BY p.CreatedAt DESC",("@u",user),("@role",role));
+        using var c=database.Open();using var q=Database.Command(c,$"SELECT {(all?"":"TOP(20)")} {QualifiedColumns} FROM dbo.WorkspaceSubscriptionPayments p JOIN dbo.Users u ON u.UserId=p.UserId AND u.Role=p.Role WHERE p.UserId=@u AND p.Role=@role ORDER BY p.CreatedAt DESC",("@u",user),("@role",role));
         using var r=q.ExecuteReader();var list=new List<WorkspacePayment>();while(r.Read())list.Add(Read(r));return list;
     }
     public WorkspacePayment? Payment(int user,string role,Guid id)
@@ -78,6 +78,12 @@ public sealed class WorkspaceSubscriptionStore(Database database,AdminAuditStore
         if(changed)audit.TryAppend(user,role,"payment.status","workspace_payment",id.ToString(),mode+": "+from+" to "+to,"workspace-payment:"+id+":"+from+":"+to);
         return changed;
     }
+    // With JoPACC off, an untouched gateway checkout can still be paid by the local simulation.
+    public bool UseLocalDemo(int user,string role,Guid id)
+    {
+        using var c=database.Open();using var q=Database.Command(c,"UPDATE dbo.WorkspaceSubscriptionPayments SET Mode='demo',UpdatedAt=SYSUTCDATETIME() WHERE UserId=@u AND Role=@role AND PaymentId=@id AND Mode='sandbox' AND Status='created' AND MessageId IS NULL",("@u",user),("@role",role),("@id",id));
+        return q.ExecuteNonQuery()==1;
+    }
     public bool Complete(int user,string role,Guid id,string mode,string? confirmation,string? markerCard=null,string? markerExpiry=null,string? markerCode=null)
     {
         if(!WorkspaceSubscriptionPolicy.ValidRole(role)||mode is not ("demo" or "sandbox")||
@@ -106,6 +112,43 @@ public sealed class WorkspaceSubscriptionStore(Database database,AdminAuditStore
                 Role=@role WHERE UserId=@u;
             """,("@u",user),("@role",role)))grant.ExecuteNonQuery();
         tx.Commit();audit.TryAppend(user,role,"payment.confirmed","workspace_payment",id.ToString(),mode+" "+role+" Pro test payment confirmed.","workspace-payment:"+id+":confirmed");return true;
+    }
+    private const string ActivePaymentSql="""
+        SELECT TOP(1) p.PaymentId,p.Amount,p.Currency,p.UpdatedAt FROM dbo.WorkspaceSubscriptionPayments p
+        JOIN dbo.WorkspaceSubscriptions s ON s.UserId=p.UserId AND s.Role=p.Role AND s.TestPaidThrough>SYSUTCDATETIME()
+        JOIN dbo.Users u ON u.UserId=p.UserId AND u.Role=p.Role
+        WHERE p.UserId=@u AND p.Role=@role AND p.Status IN ('demo_confirmed','sandbox_confirmed') ORDER BY p.UpdatedAt DESC
+        """;
+    // A confirmed payment is only updated again by a refund, so UpdatedAt is when the subscription started.
+    private static ActiveSubscriptionPayment? ReadActive(SqlCommand q)
+    {
+        using var r=q.ExecuteReader();
+        return r.Read()?new(r.GetGuid(0),r.GetDecimal(1),r.GetString(2).Trim(),DateTime.SpecifyKind(r.GetDateTime(3),DateTimeKind.Utc)):null;
+    }
+    public ActiveSubscriptionPayment? ActivePayment(int user,string role)
+    {
+        using var c=database.Open();using var q=Database.Command(c,ActivePaymentSql,("@u",user),("@role",role));return ReadActive(q);
+    }
+    // refundPromised is what the confirmation dialog told the user; a refund is never silently dropped.
+    public SubscriptionCancelOutcome Cancel(int user,string role,bool refundPromised)
+    {
+        using var c=database.Open();using var tx=c.BeginTransaction(IsolationLevel.Serializable);
+        if(!LockRole(c,tx,user,role)||!ActivePaid(c,tx,user,role))return SubscriptionCancelOutcome.NotActive;
+        ActiveSubscriptionPayment? payment;
+        using(var q=Cmd(c,tx,ActivePaymentSql,("@u",user),("@role",role)))payment=ReadActive(q);
+        using var clock=Cmd(c,tx,"SELECT SYSUTCDATETIME()");
+        var refund=payment?.Refundable(DateTime.SpecifyKind((DateTime)clock.ExecuteScalar()!,DateTimeKind.Utc))==true;
+        if(refundPromised&&!refund)return SubscriptionCancelOutcome.RefundWindowClosed;
+        if(refund)
+        {
+            using var refunded=Cmd(c,tx,"UPDATE dbo.WorkspaceSubscriptionPayments SET Status='refunded',UpdatedAt=SYSUTCDATETIME() WHERE UserId=@u AND Role=@role AND PaymentId=@id AND Status IN ('demo_confirmed','sandbox_confirmed')",("@u",user),("@role",role),("@id",payment!.Id));
+            if(refunded.ExecuteNonQuery()!=1)return SubscriptionCancelOutcome.NotActive;
+        }
+        using var end=Cmd(c,tx,"UPDATE dbo.WorkspaceSubscriptions SET TestPaidThrough=SYSUTCDATETIME() WHERE UserId=@u AND Role=@role",("@u",user),("@role",role));
+        end.ExecuteNonQuery();tx.Commit();
+        audit.TryAppend(user,role,"subscription.cancelled","workspace_payment",payment?.Id.ToString()??user.ToString(),
+            refund?"Pro cancelled within 24 hours; test payment refunded.":"Pro cancelled after 24 hours; no refund.",payment is null?null:"workspace-payment:"+payment.Id+":cancelled");
+        return refund?SubscriptionCancelOutcome.Refunded:SubscriptionCancelOutcome.CancelledWithoutRefund;
     }
     public void RecordAnalysis(int user,string role,string operationId)
     {

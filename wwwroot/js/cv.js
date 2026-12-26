@@ -5,6 +5,7 @@ const cvError = $('#cv-error');
 const descriptionBox = cvForm.jobDescription;
 const analyzing = $('#analyzing');
 const analyzeButton = $('#btn-analyze');
+let stopReading;
 
 function takeFile(file) {
   if (!file) return;
@@ -83,11 +84,18 @@ cvForm.addEventListener('submit', event => {
   if (descriptionBox.value.trim()) $('#cv-progress-message').textContent = 'Comparing your CV with the job posting.';
   cvForm.hidden = true;
   analyzing.hidden = false;
+  // The desk scene replaces the general loading window here.
+  cvForm.setAttribute('data-no-loading', '');
+  const saved = $('input[name="savedCv"]:checked')?.closest('label')?.querySelector('.item__title')?.textContent.trim();
+  stopReading = window.SpeakUpPaper?.loop($('[data-paper-reading]'), 'reading', fileInput.files[0]?.name ?? saved);
+  analyzing.scrollIntoView({ block: 'center' });
   analyzeButton.disabled = true;
 });
 
 window.addEventListener('pageshow', () => {
   if (analyzing.hidden) return;
+  stopReading?.();
+  cvForm.removeAttribute('data-no-loading');
   analyzing.hidden = true;
   analyzeButton.disabled = false;
   cvForm.hidden = false;
@@ -131,12 +139,72 @@ $('#btn-optimize')?.addEventListener('click', () => {
 });
 
 const optimizedText = $('#opt-text');
+const optimizedPaper = $('#opt-paper');
 let matchTimer;
 let matchRequest;
-optimizedText?.addEventListener('input', () => {
+function queueMatch() {
   clearTimeout(matchTimer);
   matchTimer = setTimeout(recheckOptimizedMatch, 350);
+}
+
+// The page is the editor; the hidden field keeps the plain text that is checked and downloaded.
+function readPaper() {
+  const lines = [];
+  for (const line of optimizedPaper.querySelectorAll('[data-line]')) {
+    const value = line.textContent.replace(/\s+/g, ' ').trim();
+    if (!value) continue;
+    if (line.matches('.cvpaper__title')) lines.push('');
+    lines.push(line.dataset.kind === 'bullet' ? `• ${value}` : value);
+  }
+  optimizedText.value = lines.join('\n');
+}
+
+optimizedPaper?.addEventListener('input', () => {
+  readPaper();
+  queueMatch();
 });
+optimizedPaper?.addEventListener('keydown', event => {
+  if (event.key === 'Enter') event.preventDefault();
+});
+
+async function redrawPaper() {
+  const body = new FormData($('#opt-export'));
+  const response = await fetch(optimizedPaper.dataset.previewUrl, {
+    method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' }
+  });
+  if (!response.ok) throw new Error('Preview failed');
+  optimizedPaper.innerHTML = await response.text();
+}
+
+for (const button of document.querySelectorAll('[data-undo]')) {
+  button.addEventListener('click', async () => {
+    const change = button.closest('[data-change]');
+    const bare = value => value.replace(/^\s*(?:[•●▪‣]|[-*]\s)\s*/, '').replace(/\s+/g, ' ').trim();
+    const after = bare(change.dataset.after);
+    const before = bare(change.dataset.before);
+    const lines = optimizedText.value.split(/\r?\n/);
+    const index = lines.findIndex(line => bare(line) === after);
+    if (index < 0) {
+      showToast('That line was already edited on the page.', 'bad');
+      return;
+    }
+    // Undoing the summary also removes its heading.
+    if (before) lines[index] = lines[index].replace(after, () => before);
+    else lines.splice(index > 0 ? index - 1 : index, index > 0 ? 2 : 1);
+    const previous = optimizedText.value;
+    optimizedText.value = lines.join('\n');
+    button.disabled = true;
+    try {
+      await redrawPaper();
+      change.hidden = true;
+      queueMatch();
+    } catch {
+      optimizedText.value = previous;
+      button.disabled = false;
+      showToast('Could not update the page. Try again.', 'bad');
+    }
+  });
+}
 
 async function recheckOptimizedMatch() {
   const form = $('#opt-export');

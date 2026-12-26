@@ -1,0 +1,56 @@
+@model PaymentHistoryPage
+@{
+    var real = Model.Items.Where(item => !item.Example).ToList();
+    var paid = real.Where(item => item.State == "paid").Sum(item => item.Amount);
+    var refunded = real.Where(item => item.State == "refunded").Sum(item => item.Amount);
+    var latest = Model.Items.Count == 0 ? default : Model.Items.Max(item => new DateTime(item.CreatedAt.Year, item.CreatedAt.Month, 1));
+    var culture = System.Globalization.CultureInfo.InvariantCulture;
+}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>Payment history — SpeakUp</title><link rel="icon" href="/images/speakup-icon-v2.ico" /><link rel="preconnect" href="https://fonts.googleapis.com" /><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet" /><link rel="stylesheet" href="/css/seeker-subscriptions.css?v=checkout-only-6" /><link rel="stylesheet" href="/css/plans-design.css" asp-append-version="true" /><link rel="stylesheet" href="/css/payment-history.css" asp-append-version="true" /></head>
+<body class="plans-page" data-background="b">
+<div class="background-canvas" aria-hidden="true"></div>
+<header class="plans-nav"><a class="plans-logo" href="@Url.Action("Dashboard",Model.Controller)"><img src="/images/speakup-mark-v2.webp" alt="" />SpeakUp</a><a class="plans-back" href="@Url.Action("Subscriptions",Model.Controller)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg> Back to plans</a></header>
+<main class="plans-shell">
+    <section class="plans-heading"><h1>Payment history</h1><p>Open any invoice to see it again.</p></section>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="history-empty">No payments yet.</p>
+    }
+    else
+    {
+        <div class="history-summary">
+            <div>Total paid<strong>@paid.ToString("0.00") JOD</strong></div>
+            <div>Total refunded<strong>@refunded.ToString("0.00") JOD</strong></div>
+            <div>Invoices<strong>@real.Count</strong></div>
+        </div>
+        <div class="cabinet">
+            @foreach (var month in Model.Items.GroupBy(item => new DateTime(item.CreatedAt.Year, item.CreatedAt.Month, 1)).OrderByDescending(group => group.Key))
+            {
+                <details class="drawer" open="@(month.Key == latest)">
+                    <summary>
+                        <span class="drawer__label"><strong><span>@month.Key.ToString("MMMM", culture)</span> <span>@month.Key.Year</span></strong><small><span>Invoices</span>: <span>@month.Count()</span></small></span>
+                        <span class="drawer__handle" aria-hidden="true"></span>
+                    </summary>
+                    <div class="invoice-list">
+                        @foreach (var item in month)
+                        {
+                            <a class="invoice-ticket" href="@(item.Example ? Url.Action("PaymentHistory",Model.Controller) : Url.Action("Subscriptions",Model.Controller,new{payment=item.Id}))" data-invoice data-example="@(item.Example ? "true" : null)" data-state="@item.State" data-item="@item.Name" data-amount="@(item.Amount.ToString("0.00")) @item.Currency" data-reference="@item.Reference" data-date="@item.CreatedAt.ToString("dd MMM yyyy")">
+                                <span class="invoice-ticket__hint" aria-hidden="true">&#8599;</span>
+                                <span class="invoice-ticket__name">@item.Name</span>
+                                <small><bdi dir="ltr">@item.CreatedAt.ToString("dd MMM yyyy") · #@item.Reference</bdi></small>
+                                <span class="invoice-ticket__amount">@item.Amount.ToString("0.00") @item.Currency</span>
+                                <span class="invoice-ticket__stamp">@item.StampText</span>
+                                <span class="invoice-ticket__bars" aria-hidden="true"></span>
+                            </a>
+                        }
+                    </div>
+                </details>
+            }
+        </div>
+    }
+</main>
+<script src="/js/payment-terminal.js" asp-append-version="true"></script>
+<script src="/js/invoice-sound.js" asp-append-version="true"></script>
+<script src="/js/payment-history.js" asp-append-version="true"></script>
+</body></html>

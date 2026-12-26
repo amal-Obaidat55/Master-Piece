@@ -26,6 +26,19 @@ internal static partial class CvEvidence
         .Select(aliases => aliases.Where(name => EmployerText.MentionsSkill(line, name)).MaxBy(name => name.Length))
         .OfType<string>();
 
+    internal static string[] ApplicationSkills(string? resume, IEnumerable<string> catalog)
+    {
+        if (string.IsNullOrWhiteSpace(resume)) return [];
+        var evidence = string.Join("\n", resume.Split('\n').Where(line =>
+            !Denial().IsMatch(line) && !LearningOnly().IsMatch(line)));
+        return NamedTechnologies(evidence).Concat(catalog.Where(skill =>
+                !string.IsNullOrWhiteSpace(skill) && EmployerText.MentionsSkill(evidence, skill)))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    internal static string CanonicalSkill(string skill) =>
+        TechnicalNames.FirstOrDefault(group => group.Contains(skill, StringComparer.OrdinalIgnoreCase))?[0] ?? skill;
+
     public static Source[] Segments(string text, bool posting = false)
     {
         var parts = posting ? PostingBreaks().Split(text) : text.Split('\n');
@@ -42,7 +55,8 @@ internal static partial class CvEvidence
                 "requirements" or "qualifications" or "required qualifications" or "required skills" or "minimum qualifications" or
                 "required skills and qualifications" or "المتطلبات" or "المتطلبات الإلزامية" => "required",
                 "responsibilities" or "key responsibilities" or "job responsibilities" or "what you'll do" or "المسؤوليات" or "المهام" => "responsibility",
-                "preferred qualifications" or "nice to have" or "preferred skills" or "soft skills" or "المؤهلات المفضلة" or "المهارات الشخصية" => "preferred",
+                "preferred" or "preferred qualifications" or "nice to have" or "good to have" or "bonus" or "bonus points" or "preferred skills" or "soft skills" or
+                "يفضل" or "يُفضل" or "يُفضّل" or "يفضّل" or "المفضلة" or "مهارات إضافية" or "المؤهلات المفضلة" or "المهارات الشخصية" => "preferred",
                 "job overview" or "about us" or "benefits" or "what we offer" or "how to apply" or "المزايا" => "ignore",
                 _ => null
             };
